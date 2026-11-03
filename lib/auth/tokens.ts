@@ -1,4 +1,5 @@
 import {symmetricDecrypt, symmetricEncrypt} from "better-auth/crypto";
+import {getDirectusApiUrl} from "@/lib/directus-url";
 
 /**
  * Directus tokens live in their own encrypted, httpOnly cookie so the refresh token never reaches
@@ -59,7 +60,7 @@ export function needsRefresh(tokens: DirectusTokens): boolean {
 /** Exchange a refresh token for new tokens. Returns null if Directus rejects it. */
 export async function refreshDirectusTokens(tokens: DirectusTokens): Promise<DirectusTokens | null> {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_DIRECTUS_API}/auth/refresh`, {
+        const res = await fetch(getDirectusApiUrl("/auth/refresh"), {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({refresh_token: tokens.refreshToken, mode: "json"}),

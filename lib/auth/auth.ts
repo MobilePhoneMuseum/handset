@@ -159,7 +159,6 @@ export const auth = betterAuth({
         },
     },
     plugins: [
-        nextCookies(),
         directusAuthPlugin(),
         customSession(async ({user, session}) => {
             const {firstName, lastName} = user as typeof user & { firstName?: string; lastName?: string };
@@ -173,5 +172,7 @@ export const auth = betterAuth({
             };
             return {user: sessionUser, session};
         }),
+        // Must be last: plugins with after hooks that run later would set cookies it never forwards.
+        nextCookies(),
     ],
 });
