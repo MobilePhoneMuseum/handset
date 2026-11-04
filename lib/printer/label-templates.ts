@@ -2,9 +2,7 @@ import type {IDocument} from 'webzlp';
 import {LabelDocumentBuilder, ReadyToPrintDocuments} from 'webzlp';
 import {DATAMatrix, encodeToMatrix} from 'datamatrix-svg-ts';
 import icon from '@/public/icon.svg';
-import type {LabelDimensions, LabelSize, PrintOptions} from './types';
-import {Product} from "@/types/gql/schema";
-import {escapeXml} from "@/lib/utils";
+import type {LabelDimensions, LabelRenderContext, LabelSize, LabelTemplate, PrintOptions} from './types';
 
 export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
     small_47x20: {
@@ -28,6 +26,43 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
     //     dotsPerMm: 8,
     // },
 };
+
+export const LABEL_SIZE_LABELS: Record<LabelSize, string> = {
+    small_47x20: '47mm x 20mm (Standard Small)',
+};
+
+function escapeXml(value: string): string {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
+}
+
+function truncateText(value: string, maxLength: number, truncatedLength: number): string {
+    return value.length > maxLength ? `${value.substring(0, truncatedLength)}...` : value;
+}
+
+export function resolveLabelSize<T, Content>(
+    template: LabelTemplate<T, Content>,
+    requestedSize?: LabelSize,
+): LabelSize {
+    const labelSize = requestedSize ?? template.supportedSizes[0];
+    if (!labelSize || !template.supportedSizes.includes(labelSize) || !LABEL_DIMENSIONS[labelSize]) {
+        throw new Error(`The label template does not support label size "${labelSize ?? ''}".`);
+    }
+    return labelSize;
+}
+
+function createRenderContext(labelSize: LabelSize): LabelRenderContext {
+    return {
+        labelSize,
+        dimensions: LABEL_DIMENSIONS[labelSize],
+        renderDataMatrix: renderDataMatrixSvg,
+        renderMuseumLogo,
+    };
+}
 
 /**
  * Renders a DataMatrix barcode SVG block using datamatrix-svg-ts.
@@ -80,8 +115,7 @@ function renderDataMatrixSvg(
 </svg>
     `.trim();
     } catch (err) {
-        console.error('Failed to generate DataMatrix SVG:', err);
-        return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="none" stroke="black" stroke-width="1" />`;
+        throw new Error('Failed to generate DataMatrix SVG.', {cause: err});
     }
 }
 
@@ -104,26 +138,12 @@ function renderMuseumLogo(
   `.trim();
 }
 
-/**
- * Generate an SVG representation of the label layout.
- * Used for both on-screen visual preview and WebZLP GRF bitmap compilation.
- */
-export function generateProductLabelSvg(
-    product: Product,
-    options: PrintOptions = {}
-): string {
-    const sizeKey = options.labelSize || 'small_47x20';
-    const dimensions = LABEL_DIMENSIONS[sizeKey] || LABEL_DIMENSIONS.small_47x20;
-    const {widthDots, heightDots} = dimensions;
-
-    const productModelName = escapeXml(product.model_id?.name || 'MPM Asset'
-    );
-    const productModelManu = escapeXml(product.model_id?.brand_id?.name || '');
-    const productId = escapeXml(product.id || '');
-    const imei = product.imei ? escapeXml(product.imei) : '';
-    const targetUrl = product.id
-        ? `https://i.mpm.ax/pr/${product.id}`
-        : 'https://i.mpm.ax';
+function renderProductLabelContent(content: ProductLabelContent, context: LabelRenderContext): string {
+    const {widthDots, heightDots} = context.dimensions;
+    const productModelName = escapeXml(truncateText(content.modelName, 25, 23));
+    const productModelManu = escapeXml(truncateText(content.manufacturer, 25, 23));
+    const productId = escapeXml(content.encodedId);
+    const imei = content.imei ? escapeXml(content.imei) : '';
 
     const isCompact = heightDots <= 203;
     const qrMargin = isCompact ? 8 : 20;
@@ -133,14 +153,14 @@ export function generateProductLabelSvg(
     const qrX = qrMargin;
     const qrY = isCompact ? qrMargin : 55;
 
-    const qrSvgBlock = renderDataMatrixSvg(targetUrl, qrX, qrY, qrSize);
+    const qrSvgBlock = context.renderDataMatrix(content.targetUrl, qrX, qrY, qrSize);
 
     if (isCompact) {
         const textX = qrX + qrSize + 10;
         const textRight = widthDots - 8;
         const logoHeight = 16;
         const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
-        const logoSvg = renderMuseumLogo(textX, 8, logoHeight, logoWidth);
+        const logoSvg = context.renderMuseumLogo(textX, 8, logoHeight, logoWidth);
         const brandingTextX = textX + logoWidth + 6;
 
         return `
@@ -160,12 +180,12 @@ export function generateProductLabelSvg(
 
   <!-- Device Manufacturer -->
   <text x="${textX}" y="48" font-family="sans-serif" font-size="15" fill="black">
-    ${productModelManu.length > 25 ? productModelManu.substring(0, 23) + '...' : productModelManu}
+    ${productModelManu}
   </text>
 
   <!-- Device Title -->
   <text x="${textX}" y="75" font-family="sans-serif" font-size="18" font-weight="bold" fill="black">
-    ${productModelName.length > 25 ? productModelName.substring(0, 23) + '...' : productModelName}
+    ${productModelName}
   </text>
   
 
@@ -189,7 +209,7 @@ export function generateProductLabelSvg(
     const textX = qrX + qrSize + 20;
     const logoHeight = 22;
     const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
-    const logoSvg = renderMuseumLogo(20, 14, logoHeight, logoWidth);
+    const logoSvg = context.renderMuseumLogo(20, 14, logoHeight, logoWidth);
     const brandingTextX = 20 + logoWidth + 8;
 
     return `
@@ -209,12 +229,12 @@ export function generateProductLabelSvg(
 
   <!-- Device Manufacturer -->
   <text x="${textX}" y="80" font-family="sans-serif" font-size="15" fill="black">
-    ${productModelManu.length > 25 ? productModelManu.substring(0, 23) + '...' : productModelManu}
+    ${productModelManu}
   </text>
 
   <!-- Device Title -->
   <text x="${textX}" y="115" font-family="sans-serif" font-size="18" font-weight="bold" fill="black">
-    ${productModelName.length > 25 ? productModelName.substring(0, 23) + '...' : productModelName}
+    ${productModelName}
   </text>
 
   <!-- Product IMEI -->
@@ -227,27 +247,162 @@ export function generateProductLabelSvg(
 
   <!-- Short URL -->
   <text x="${textX}" y="${imei ? 175 : 145}" font-family="monospace, sans-serif" font-size="12" fill="black">
-    i.mpm.ax/pr/${productId}
   </text>
 </svg>
   `.trim();
 }
 
+interface LocationLabelContent {
+    name: string;
+    type?: string;
+    slug: string;
+    encodedId: string;
+    targetUrl: string;
+}
+
+function renderLocationLabelContent(content: LocationLabelContent, context: LabelRenderContext): string {
+    const {widthDots, heightDots} = context.dimensions;
+    const locationName = escapeXml(truncateText(content.name, 20, 17));
+    const locationType = content.type ? escapeXml(truncateText(content.type, 24, 21)) : '';
+    const locationId = escapeXml(content.encodedId);
+    const locationSlug = escapeXml(content.slug);
+
+    const qrMargin = 8;
+    const qrSize = Math.max(heightDots - qrMargin * 2, 60);
+    const qrX = qrMargin;
+    const qrY = qrMargin;
+    const qrSvgBlock = context.renderDataMatrix(content.targetUrl, qrX, qrY, qrSize);
+
+    const textX = qrX + qrSize + 10;
+    const textRight = widthDots - 8;
+    const logoHeight = 16;
+    const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
+    const logoSvg = context.renderMuseumLogo(textX, 8, logoHeight, logoWidth);
+    const brandingTextX = textX + logoWidth + 6;
+
+    return `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${widthDots} ${heightDots}" width="${widthDots}" height="${heightDots}">
+  <rect width="${widthDots}" height="${heightDots}" fill="white" />
+  <rect x="4" y="4" width="${widthDots - 8}" height="${heightDots - 8}" fill="none" />
+
+  <!-- Location barcode -->
+  ${qrSvgBlock}
+
+  <!-- Compact Header / Branding with Museum Logo -->
+  ${logoSvg}
+  <text x="${brandingTextX}" y="21" font-family="sans-serif" font-size="14" font-weight="bold" fill="black" letter-spacing="0.5">
+    Mobile Phone Museum
+  </text>
+  <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
+
+  ${locationType ? `<text x="${textRight}" y="50"  text-anchor="end" font-family="monospace, sans-serif" font-weight="bolder" font-size="20" fill="black">${locationType.toUpperCase()}</text>` : ''}
+
+  <text x="${textX}" y="75" font-family="sans-serif" font-size="16" font-weight="bold" fill="black">
+    ${locationName}
+  </text>
+  
+  <text x="${textX}" y="98" font-family="monospace, sans-serif" font-size="13" fill="black">${locationSlug}</text>
+
+  <line x1="${textX}" y1="110" x2="${textRight}" y2="110" stroke="black" stroke-width="1" />
+
+  <!-- Short URL -->
+  <text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="22" fill="black">
+    i.mpm.ax/loc/${locationId}
+  </text>
+</svg>
+    `.trim();
+}
+
+export interface ProductLabelItem {
+    id: string;
+    imei?: string | null;
+    model_id?: {
+        name?: string | null;
+        display_name?: string | null;
+        brand_id?: { name?: string | null } | null;
+    } | null;
+}
+
+export interface LocationLabelItem {
+    id: string;
+    name?: string | null;
+    type?: string | null;
+    slug?: string | null;
+}
+
+interface ProductLabelContent {
+    manufacturer: string;
+    modelName: string;
+    imei?: string;
+    encodedId: string;
+    targetUrl: string;
+}
+
+export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelContent> = {
+    supportedSizes: ['small_47x20'],
+    displayName: (item) => item.model_id?.display_name || item.model_id?.name || item.id,
+    getContent: (item) => {
+        const encodedId = encodeURIComponent(item.id);
+        return {
+            manufacturer: item.model_id?.brand_id?.name || '',
+            modelName: item.model_id?.name || 'MPM Asset',
+            imei: item.imei || undefined,
+            encodedId,
+            targetUrl: `https://i.mpm.ax/pr/${encodedId}`,
+        };
+    },
+    render: renderProductLabelContent,
+};
+
+export const locationLabelTemplate: LabelTemplate<LocationLabelItem, LocationLabelContent> = {
+    supportedSizes: ['small_47x20'],
+    displayName: (item) => item.name?.trim() || item.id || 'Unnamed location',
+    getContent: (item) => {
+        const encodedId = encodeURIComponent(item.id);
+        return {
+            name: item.name?.trim() || 'Unnamed location',
+            type: item.type?.trim() || undefined,
+            slug: item.slug?.trim() || undefined,
+            encodedId,
+            targetUrl: `https://i.mpm.ax/loc/${encodedId}`,
+        };
+    },
+    render: renderLocationLabelContent,
+};
+
+function renderLabelSvgAtSize<T, Content>(
+    item: T,
+    template: LabelTemplate<T, Content>,
+    labelSize: LabelSize,
+): string {
+    return template.render(template.getContent(item), createRenderContext(labelSize));
+}
+
+export function generateLabelSvg<T, Content>(
+    item: T,
+    template: LabelTemplate<T, Content>,
+    options: PrintOptions = {},
+): string {
+    const labelSize = resolveLabelSize(template, options.labelSize);
+    return renderLabelSvgAtSize(item, template, labelSize);
+}
+
 /**
  * Builds a printable label document for WebZLP.
  */
-export async function buildProductLabelDocument(
-    product: Product,
-    options: PrintOptions = {}
+export async function buildLabelDocument<T, Content>(
+    item: T,
+    template: LabelTemplate<T, Content>,
+    options: PrintOptions = {},
 ): Promise<IDocument> {
-    const sizeKey = options.labelSize || 'small_47x20';
-    const dimensions = LABEL_DIMENSIONS[sizeKey] || LABEL_DIMENSIONS.small_47x20;
+    const labelSize = resolveLabelSize(template, options.labelSize);
+    const dimensions = LABEL_DIMENSIONS[labelSize];
     const builder = new LabelDocumentBuilder();
 
     builder.startNewLabel();
     builder.clearImageBuffer();
 
-    const svg = generateProductLabelSvg(product, options);
+    const svg = renderLabelSvgAtSize(item, template, labelSize);
     await builder.addImageFromSVG(svg, dimensions.widthDots, dimensions.heightDots);
 
     const copies = options.copies && options.copies > 1 ? options.copies : 1;

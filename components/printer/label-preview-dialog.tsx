@@ -2,8 +2,8 @@
 
 import React, {useMemo, useState} from 'react';
 import {usePrinter} from '@/hooks/use-printer';
-import type {LabelSize} from '@/lib/printer/types';
-import {generateProductLabelSvg} from '@/lib/printer/label-templates';
+import type {LabelSize, LabelTemplate} from '@/lib/printer/types';
+import {generateLabelSvg, LABEL_SIZE_LABELS} from '@/lib/printer/label-templates';
 import {
     Dialog,
     DialogContent,
@@ -18,30 +18,42 @@ import {Label} from '@/components/ui/label';
 import {toast} from '@/components/ui/toast';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Alert02Icon, Loading03Icon, PrinterIcon, UsbIcon,} from '@hugeicons/core-free-icons';
-import {Product} from "@/types/gql/schema";
 
-interface LabelPreviewDialogProps {
-    product: Product | null;
+interface LabelPreviewDialogProps<T, Content> {
+    item: T | null;
+    template: LabelTemplate<T, Content>;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-export function LabelPreviewDialog({
-                                       product,
-                                       open,
-                                       onOpenChange,
-                                   }: LabelPreviewDialogProps) {
-    const {isConnected, isPrinting, isSupported, printProductLabel} = usePrinter();
-    const [labelSize, setLabelSize] = useState<LabelSize>('small_47x20');
+export function LabelPreviewDialog<T, Content>({
+                                                   item,
+                                                   template,
+                                                   open,
+                                                   onOpenChange,
+                                               }: LabelPreviewDialogProps<T, Content>) {
+    const {isConnected, isPrinting, isSupported, printLabel} = usePrinter();
+    const [labelSize, setLabelSize] = useState<LabelSize>(template.supportedSizes[0] ?? 'small_47x20');
     const [copies, setCopies] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
+    const selectedLabelSize = template.supportedSizes.includes(labelSize)
+        ? labelSize
+        : template.supportedSizes[0];
 
-    const previewSvg = useMemo(() => {
-        if (!product) return '';
-        return generateProductLabelSvg(product, {labelSize, copies});
-    }, [product, labelSize, copies]);
+    const preview = useMemo(() => {
+        if (!item || !selectedLabelSize) return {svg: '', error: 'This label template has no supported sizes.'};
+        try {
+            return {svg: generateLabelSvg(item, template, {labelSize: selectedLabelSize}), error: null};
+        } catch (err) {
+            return {
+                svg: '',
+                error: err instanceof Error ? err.message : 'Failed to render label preview.',
+            };
+        }
+    }, [item, template, selectedLabelSize]);
 
-    if (!product) return null;
+    if (!item) return null;
+    const displayName = template.displayName(item);
 
     const handlePrint = async () => {
         if (!isConnected) {
@@ -51,14 +63,14 @@ export function LabelPreviewDialog({
 
         setLoading(true);
         try {
-            const ok = await printProductLabel(product, {
-                labelSize,
+            const ok = await printLabel(item, template, {
+                labelSize: selectedLabelSize,
                 copies,
             });
             if (ok) {
                 toast.add({
                         type: 'success',
-                        description: `Printed label for ${product.model_id?.display_name || product.model_id?.name || product.id}`
+                        description: `Printed label for ${displayName}`
                     }
                 );
                 onOpenChange(false);
@@ -82,9 +94,7 @@ export function LabelPreviewDialog({
                     </DialogTitle>
                     <DialogDescription>
                         Preview label layout and adjust print parameters for{' '}
-                        <span className="font-medium text-foreground">
-              {product.model_id?.display_name || product.model_id?.name || product.id}
-            </span>
+                        <span className="font-medium text-foreground">{displayName}</span>
                         .
                     </DialogDescription>
                 </DialogHeader>
@@ -93,10 +103,12 @@ export function LabelPreviewDialog({
                     {/* Label SVG Preview */}
                     <div
                         className="flex items-center justify-center rounded-none border bg-zinc-100 p-4 dark:bg-zinc-900/50 min-h-[160px] overflow-hidden">
-                        {previewSvg ? (
+                        {preview.error ? (
+                            <p className="text-sm text-destructive" role="alert">{preview.error}</p>
+                        ) : preview.svg ? (
                             <div
                                 className="max-h-56 max-w-full shadow-md transition-all"
-                                dangerouslySetInnerHTML={{__html: previewSvg}}
+                                dangerouslySetInnerHTML={{__html: preview.svg}}
                             />
                         ) : null}
                     </div>
@@ -109,14 +121,13 @@ export function LabelPreviewDialog({
                             </Label>
                             <select
                                 id="label-size"
-                                value={labelSize}
+                                value={selectedLabelSize}
                                 onChange={(e) => setLabelSize(e.target.value as LabelSize)}
                                 className="flex h-9 w-full rounded-none border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             >
-                                <option value="small_47x20">47mm x 20mm (Standard Small)</option>
-                                <option value="small_50x25">50mm x 25mm (Standard 50 x 25mm)</option>
-                                <option value="medium_57x32">57mm x 32mm (Medium 57 x 32mm)</option>
-                                <option value="large_100x150">100mm x 150mm (Large 100 x 150mm)</option>
+                                {template.supportedSizes.map((size) => (
+                                    <option key={size} value={size}>{LABEL_SIZE_LABELS[size]}</option>
+                                ))}
                             </select>
                         </div>
 
@@ -159,7 +170,7 @@ export function LabelPreviewDialog({
                     </Button>
                     <Button
                         onClick={handlePrint}
-                        disabled={!isConnected || loading || isPrinting}
+                        disabled={!isConnected || loading || isPrinting || !!preview.error}
                         className="gap-1.5"
                     >
                         {loading || isPrinting ? (

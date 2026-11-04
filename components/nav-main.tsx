@@ -11,16 +11,9 @@ import {HugeiconsIcon} from "@hugeicons/react"
 import {PlusSignCircleIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {useSession} from "@/lib/auth/auth-client"
+import * as React from "react";
 
-export function NavMain({
-                            items,
-                        }: {
-    items: {
-        title: string
-        url: string
-        icon?: React.ReactNode
-    }[]
-}) {
+export function NavMain({...props}) {
     const {data: session} = useSession()
 
     if (!session?.user) {
@@ -42,20 +35,6 @@ export function NavMain({
                             </SidebarMenuButton>
                         </Link>
                     </SidebarMenuItem>
-                </SidebarMenu>
-                <SidebarMenu>
-                    {items.map((item) => (
-                        <SidebarMenuItem key={item.title}>
-                            <Link href={item.url}>
-                                <SidebarMenuButton tooltip={item.title}>
-                                    {item.icon}
-                                    <span>{item.title}</span>
-
-                                </SidebarMenuButton>
-                            </Link>
-
-                        </SidebarMenuItem>
-                    ))}
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>

@@ -14,6 +14,7 @@ import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {columns, type Product} from '@/app/products/columns';
+import {productLabelTemplate} from '@/lib/printer/label-templates';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
@@ -130,7 +131,7 @@ export default function Page() {
         }
 
         try {
-            const res = await printBatchLabels(selectedProducts);
+            const res = await printBatchLabels(selectedProducts, productLabelTemplate);
             if (res.success > 0) {
                 toast.add({
                     type: 'success', description: `Printed ${res.success} label${res.success > 1 ? 's' : ''}${

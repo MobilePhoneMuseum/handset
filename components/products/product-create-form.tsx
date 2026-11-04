@@ -44,6 +44,7 @@ import {ProductImageCapture} from '@/components/products/product-image-capture';
 import {ButtonGroup, ButtonGroupText} from "../ui/button-group";
 import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
+import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 export interface CreatedProductItem {
@@ -90,8 +91,8 @@ interface ExistingProductLookup {
 
 export function ProductCreateForm() {
     const router = useRouter();
+    const {isConnected, isPrinting, printLabel} = usePrinter();
     const apolloClient = useApolloClient();
-    const {isConnected, isPrinting, printProductLabel} = usePrinter();
 
     const [scanImei, setScanImei] = React.useState('');
     const [checkedImei, setCheckedImei] = React.useState<string | null>(null);
@@ -256,7 +257,7 @@ export function ProductCreateForm() {
         }
 
         try {
-            const ok = await printProductLabel(createdProduct as unknown as Product, {
+            const ok = await printLabel(createdProduct, productLabelTemplate, {
                 labelSize: 'small_47x20',
                 copies: copies,
             });

@@ -1,0 +1,185 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import {useParams} from 'next/navigation';
+import {useQuery} from '@apollo/client/react';
+import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-table';
+import {DataTable} from '@/components/data-table';
+import PageHeadbar from '@/components/page-headbar';
+import {HugeiconsIcon} from '@hugeicons/react';
+import {Location08Icon} from '@hugeicons/core-free-icons';
+import {Badge} from '@/components/ui/badge';
+import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
+import {
+    buildLocationFilterVariables,
+    LOCATION_LIST_QUERY,
+    LOCATION_PARENT_QUERY
+} from '@/app/locations/location-queries';
+import {createLocationColumns} from '@/app/locations/columns';
+import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
+
+export default function LocationPage() {
+    const params = useParams<{ id: string }>();
+    const locationId = params.id;
+    const [pagination, setPagination] = React.useState<PaginationState>({pageIndex: 0, pageSize: 20});
+    const [sorting, setSorting] = React.useState<SortingState>([{id: 'name', desc: false}]);
+
+    const sortVariables = React.useMemo(() => {
+        const sort = sorting.length > 0 ? sorting : [{id: 'name', desc: false}];
+        const fields = sort.map((item) => (item.desc ? `-${item.id}` : item.id));
+        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
+        return fields;
+    }, [sorting]);
+    const childFilter = React.useMemo(
+        () => buildLocationFilterVariables(locationId, '', 'all'),
+        [locationId],
+    );
+
+    const locationQuery = useQuery(LOCATION_PARENT_QUERY, {
+        variables: {id: locationId},
+    });
+    const location = locationQuery.data?.archive_location_by_id;
+    const childrenQuery = useQuery(LOCATION_LIST_QUERY, {
+        variables: {
+            limit: pagination.pageSize,
+            page: pagination.pageIndex + 1,
+            filter: childFilter,
+            sort: sortVariables,
+        },
+        skip: !location,
+        notifyOnNetworkStatusChange: true,
+    });
+
+    const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+        setSorting(updater);
+        setPagination((prev) => ({...prev, pageIndex: 0}));
+    };
+    const handleLocationNavigate = React.useCallback(() => {
+        setPagination((prev) => ({...prev, pageIndex: 0}));
+    }, []);
+    const handleBreadcrumbNavigate = React.useCallback(() => {
+    }, []);
+    const columns = React.useMemo(() => createLocationColumns(handleLocationNavigate), [handleLocationNavigate]);
+
+    const children = childrenQuery.data?.archive_location ?? [];
+    const childCount = childrenQuery.data?.archive_location_aggregated?.[0]?.count?.id ?? 0;
+    const locationMissing = Boolean(locationId && !locationQuery.loading && !locationQuery.error && !location);
+
+    return (
+        <>
+            <PageHeadbar title={(location?.type ?? 'Location') + ' - ' + (location?.name ?? '')}
+                         icon={<HugeiconsIcon icon={Location08Icon}/>}/>
+
+            <main className="space-y-6 p-4">
+                <LocationBreadcrumb
+                    locationId={locationId}
+                    location={location}
+                    loading={locationQuery.loading}
+                    onNavigate={handleBreadcrumbNavigate}
+                />
+
+                {locationQuery.loading && !location && <p role="status">Loading location...</p>}
+                {locationQuery.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        Unable to load this location: {locationQuery.error.message}
+                    </p>
+                )}
+                {locationMissing && (
+                    <div role="alert" className="space-y-2 text-sm text-destructive">
+                        <p>This location is missing or you do not have permission to view it.</p>
+                        <Link href="/locations" className="text-primary underline">Return to locations</Link>
+                    </div>
+                )}
+
+                {location && (
+                    <>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>{location.name || 'Unnamed location'}</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                                    <DetailField label="ID"><span
+                                        className="font-mono">{location.id}</span></DetailField>
+                                    <DetailField label="Status">
+                                        {location.status ? <Badge>{location.status}</Badge> : '—'}
+                                    </DetailField>
+                                    <DetailField label="Slug">{location.slug || '—'}</DetailField>
+                                    <DetailField label="Type">{location.type || '—'}</DetailField>
+                                    <DetailField label="Parent">
+                                        {location.location ? (
+                                            <Link
+                                                href={`/location/${encodeURIComponent(location.location.id)}`}
+                                                className="text-primary underline-offset-4 hover:underline"
+                                            >
+                                                {location.location.name || 'Unnamed parent'}
+                                            </Link>
+                                        ) : '—'}
+                                    </DetailField>
+                                    <DetailField label="Description" className="sm:col-span-2">
+                                        {location.description || '—'}
+                                    </DetailField>
+                                    <DetailField label="Geography" className="sm:col-span-2">
+                                        {location.geo == null ? (
+                                            '—'
+                                        ) : (
+                                            <pre
+                                                className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
+                                                {JSON.stringify(location.geo, null, 2) ?? String(location.geo)}
+                                            </pre>
+                                        )}
+                                    </DetailField>
+                                </dl>
+                            </CardContent>
+                        </Card>
+
+                        <section aria-labelledby="contains-heading" className="space-y-3">
+                            <div>
+                                <h2 id="contains-heading" className="text-lg font-semibold">Contains</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Locations directly contained by {location.name || 'this location'}.
+                                </p>
+                            </div>
+                            {childrenQuery.error ? (
+                                <p role="alert" className="text-sm text-destructive">
+                                    Unable to load contained locations: {childrenQuery.error.message}
+                                </p>
+                            ) : (
+                                <DataTable
+                                    columns={columns}
+                                    data={children}
+                                    isLoading={childrenQuery.loading}
+                                    pagination={pagination}
+                                    onPaginationChange={setPagination}
+                                    rowCount={childCount}
+                                    manualPagination
+                                    sorting={sorting}
+                                    onSortingChange={handleSortingChange}
+                                    manualSorting
+                                />
+                            )}
+                        </section>
+                    </>
+                )}
+            </main>
+        </>
+    );
+}
+
+function DetailField({
+                         label,
+                         className,
+                         children,
+                     }: {
+    label: string;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className={className}>
+            <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
+            <dd className="mt-1 break-words">{children}</dd>
+        </div>
+    );
+}

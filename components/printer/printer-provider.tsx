@@ -2,9 +2,9 @@
 
 import React, {createContext, useCallback, useEffect, useState} from 'react';
 import {PrinterService, printerService} from '@/lib/printer/printer-service';
-import {buildFeedDocument, buildProductLabelDocument} from '@/lib/printer/label-templates';
-import type {PrinterContextValue, PrinterState, PrintOptions,} from '@/lib/printer/types';
-import {Product} from "@/types/gql/schema";
+import {processBatchPrint} from '@/lib/printer/batch-print';
+import {buildFeedDocument, buildLabelDocument} from '@/lib/printer/label-templates';
+import type {LabelTemplate, PrinterContextValue, PrinterState, PrintOptions} from '@/lib/printer/types';
 
 export const PrinterContext = createContext<PrinterContextValue | null>(null);
 
@@ -112,8 +112,12 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
         }));
     }, []);
 
-    const printProductLabel = useCallback(
-        async (product: Product, options?: PrintOptions): Promise<boolean> => {
+    const printLabel = useCallback(
+        async <T, Content>(
+            item: T,
+            template: LabelTemplate<T, Content>,
+            options?: PrintOptions,
+        ): Promise<boolean> => {
             const activePrinter = printerService.getActivePrinter() || state.printer;
             if (!activePrinter) {
                 setState((prev) => ({...prev, error: 'No printer connected.'}));
@@ -121,7 +125,7 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
             }
             setState((prev) => ({...prev, isPrinting: true, error: null}));
             try {
-                const document = await buildProductLabelDocument(product, options);
+                const document = await buildLabelDocument(item, template, options);
                 await activePrinter.sendDocument(document);
                 return true;
             } catch (err) {
@@ -136,32 +140,31 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
     );
 
     const printBatchLabels = useCallback(
-        async (
-            products: Product[],
-            options?: PrintOptions
+        async <T, Content>(
+            items: readonly T[],
+            template: LabelTemplate<T, Content>,
+            options?: PrintOptions,
         ): Promise<{ success: number; failed: number }> => {
             const activePrinter = printerService.getActivePrinter() || state.printer;
             if (!activePrinter) {
                 setState((prev) => ({...prev, error: 'No printer connected.'}));
-                return {success: 0, failed: products.length};
+                return {success: 0, failed: items.length};
             }
 
             setState((prev) => ({...prev, isPrinting: true, error: null}));
-            let success = 0;
-            let failed = 0;
-
-            for (const product of products) {
-                try {
-                    const document = await buildProductLabelDocument(product, options);
-                    await activePrinter.sendDocument(document);
-                    success++;
-                } catch {
-                    failed++;
-                }
+            try {
+                return await processBatchPrint(
+                    items,
+                    (item) => buildLabelDocument(item, template, options),
+                    (document) => activePrinter.sendDocument(document),
+                    (err) => {
+                        const errorMessage = err instanceof Error ? err.message : 'Print job failed.';
+                        setState((prev) => ({...prev, error: errorMessage}));
+                    },
+                );
+            } finally {
+                setState((prev) => ({...prev, isPrinting: false}));
             }
-
-            setState((prev) => ({...prev, isPrinting: false}));
-            return {success, failed};
         },
         [state.printer]
     );
@@ -181,7 +184,7 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
         ...state,
         connect,
         disconnect,
-        printProductLabel,
+        printLabel,
         printBatchLabels,
         feedLabel,
     };
