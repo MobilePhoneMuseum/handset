@@ -1,6 +1,7 @@
 import type {IDocument} from 'webzlp';
 import {LabelDocumentBuilder, ReadyToPrintDocuments} from 'webzlp';
 import {DATAMatrix, encodeToMatrix} from 'datamatrix-svg-ts';
+import qrcode from 'qrcode-generator';
 import icon from '@/public/icon.svg';
 import type {LabelDimensions, LabelRenderContext, LabelSize, LabelTemplate, PrintOptions} from './types';
 
@@ -28,7 +29,7 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
 };
 
 export const LABEL_SIZE_LABELS: Record<LabelSize, string> = {
-    small_47x20: '47mm x 20mm (Standard Small)',
+    small_47x20: '47mm x 20mm (small)',
 };
 
 function escapeXml(value: string): string {
@@ -116,6 +117,18 @@ function renderDataMatrixSvg(
     `.trim();
     } catch (err) {
         throw new Error('Failed to generate DataMatrix SVG.', {cause: err});
+    }
+}
+
+function renderQrCodeSvg(message: string, x: number, y: number, size: number): string {
+    try {
+        const qrCode = qrcode(0, 'M');
+        qrCode.addData(message);
+        qrCode.make();
+        const svg = qrCode.createSvgTag({cellSize: 1, margin: 0, scalable: true});
+        return svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${size}" height="${size}" `);
+    } catch (err) {
+        throw new Error('Failed to generate QR code SVG.', {cause: err});
     }
 }
 
@@ -263,15 +276,15 @@ interface LocationLabelContent {
 function renderLocationLabelContent(content: LocationLabelContent, context: LabelRenderContext): string {
     const {widthDots, heightDots} = context.dimensions;
     const locationName = escapeXml(truncateText(content.name, 20, 17));
-    const locationType = content.type ? escapeXml(truncateText(content.type, 24, 21)) : '';
-    const locationId = escapeXml(content.encodedId);
+    const locationType = content.type ? escapeXml(truncateText(content.type.toUpperCase(), 24, 21)) : '';
+    const locationId = escapeXml(truncateText(content.encodedId, 17, 14));
     const locationSlug = escapeXml(content.slug);
 
     const qrMargin = 8;
     const qrSize = Math.max(heightDots - qrMargin * 2, 60);
     const qrX = qrMargin;
     const qrY = qrMargin;
-    const qrSvgBlock = context.renderDataMatrix(content.targetUrl, qrX, qrY, qrSize);
+    const qrSvgBlock = renderQrCodeSvg(content.targetUrl, qrX, qrY, qrSize);
 
     const textX = qrX + qrSize + 10;
     const textRight = widthDots - 8;
@@ -285,7 +298,8 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
   <rect width="${widthDots}" height="${heightDots}" fill="white" />
   <rect x="4" y="4" width="${widthDots - 8}" height="${heightDots - 8}" fill="none" />
 
-  <!-- Location barcode -->
+  <!-- Location QR code -->
+  <!-- This is intentional - we want these to be obviously scannable by people, and differentiated from Products. -->
   ${qrSvgBlock}
 
   <!-- Compact Header / Branding with Museum Logo -->
@@ -295,7 +309,7 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
   </text>
   <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
 
-  ${locationType ? `<text x="${textRight}" y="50"  text-anchor="end" font-family="monospace, sans-serif" font-weight="bolder" font-size="20" fill="black">${locationType.toUpperCase()}</text>` : ''}
+  ${locationType ? `<text x="${textRight}" y="50"  text-anchor="end" font-family="monospace, sans-serif" font-weight="bolder" font-size="20" fill="black">${locationType}</text>` : ''}
 
   <text x="${textX}" y="75" font-family="sans-serif" font-size="16" font-weight="bold" fill="black">
     ${locationName}
@@ -362,7 +376,7 @@ export const locationLabelTemplate: LabelTemplate<LocationLabelItem, LocationLab
         return {
             name: item.name?.trim() || 'Unnamed location',
             type: item.type?.trim() || undefined,
-            slug: item.slug?.trim() || undefined,
+            slug: item.slug?.trim() || 'UNKNOWN',
             encodedId,
             targetUrl: `https://i.mpm.ax/loc/${encodedId}`,
         };
