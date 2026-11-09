@@ -6,21 +6,21 @@ import {DataTableFeatures} from '@/components/data-table-features';
 import {Badge} from '@/components/ui/badge';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {
-  ClipboardCopy,
-  Journal,
-  MoreHorizontalIcon,
-  PrinterIcon,
-  RecycleIcon,
-  RocketIcon,
+    ClipboardCopy,
+    Journal,
+    MoreHorizontalIcon,
+    PrinterIcon,
+    RecycleIcon,
+    RocketIcon,
 } from '@hugeicons/core-free-icons';
 import {DataTableColumnHeader} from '@/components/data-table-column-header';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {Button} from '@/components/ui/button';
 import {Checkbox} from '@/components/ui/checkbox';
@@ -29,10 +29,14 @@ import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
+import Link from "next/link";
+import env from "@/lib/env";
 
 export type Product = QueryProductsQuery['product'][number];
 
 const columnHelper = createColumnHelper<DataTableFeatures, Product>();
+
+const product_slug = `${new URL(env.appShortUrl).host}/pr/`;
 
 function ProductRowActions({product}: { product: Product }) {
     const {isConnected, printLabel} = usePrinter();
@@ -73,7 +77,7 @@ function ProductRowActions({product}: { product: Product }) {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => navigator.clipboard.writeText(`i.mpm.ax/pr/${encodeURIComponent(product.id)}`)}
+                            onClick={() => navigator.clipboard.writeText(product_slug + `${encodeURIComponent(product.id)}`)}
                         >
                             <HugeiconsIcon icon={ClipboardCopy}/> Copy Slug
                         </DropdownMenuItem>
@@ -122,10 +126,13 @@ export const columns = columnHelper.columns([
         header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
         cell: ({row}) => {
             return (
-                <div className="flex gap-2">
-          <span className="font-mono">
-            {row.original.id}
-          </span>
+                <div className="flex items-center">
+                    <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                        {product_slug}
+                    </span>
+                    <span className="font-mono">
+                        {row.original.id}
+                    </span>
                 </div>
             );
         },
@@ -155,6 +162,22 @@ export const columns = columnHelper.columns([
             {row.original.description}
           </span>
                 </div>
+            );
+        },
+    }),
+    columnHelper.accessor((row) => row.location?.name, {
+        id: 'location',
+        header: ({column}) => <DataTableColumnHeader column={column} title="Location"/>,
+        cell: ({row}) => {
+            const parent = row.original.location;
+            if (!parent) return <span>—</span>;
+            return (
+                <Link
+                    href={`/location/${encodeURIComponent(parent.id)}`}
+                    className="text-primary underline-offset-4 hover:underline"
+                >
+                    {parent.name || 'Unnamed parent'}
+                </Link>
             );
         },
     }),

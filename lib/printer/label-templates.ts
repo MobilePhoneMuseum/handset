@@ -4,6 +4,8 @@ import {DATAMatrix, encodeToMatrix} from 'datamatrix-svg-ts';
 import qrcode from 'qrcode-generator';
 import icon from '@/public/icon.svg';
 import type {LabelDimensions, LabelRenderContext, LabelSize, LabelTemplate, PrintOptions} from './types';
+import {createLabelFontFaceStyles} from './label-fonts';
+import env from "@/lib/env";
 
 export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
     small_47x20: {
@@ -153,7 +155,7 @@ function renderMuseumLogo(
 
 function renderProductLabelContent(content: ProductLabelContent, context: LabelRenderContext): string {
     const {widthDots, heightDots} = context.dimensions;
-    const productModelName = escapeXml(truncateText(content.modelName, 25, 23));
+    const productModelName = escapeXml(truncateText(content.modelName, 24, 21));
     const productModelManu = escapeXml(truncateText(content.manufacturer, 25, 23));
     const productId = escapeXml(content.encodedId);
     const imei = content.imei ? escapeXml(content.imei) : '';
@@ -186,18 +188,18 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
 
   <!-- Compact Header / Branding with Museum Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="21" font-family="sans-serif" font-size="14" font-weight="bold" fill="black" letter-spacing="0.5">
+  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="0.5">
     Mobile Phone Museum
   </text>
   <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
 
   <!-- Device Manufacturer -->
-  <text x="${textX}" y="48" font-family="sans-serif" font-size="15" fill="black">
+  <text x="${textX}" y="48" font-family="Galano Grotesque, sans-serif" font-size="15" font-weight="400" fill="black">
     ${productModelManu}
   </text>
 
   <!-- Device Title -->
-  <text x="${textX}" y="75" font-family="sans-serif" font-size="18" font-weight="bold" fill="black">
+  <text x="${textX}" y="75" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black">
     ${productModelName}
   </text>
   
@@ -213,7 +215,7 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
 
   <!-- Short URL -->
   <text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="22" fill="black">
-    i.mpm.ax/pr/${productId}
+    ${new URL(env.appShortUrl).host}/pr/${productId}
   </text>
 </svg>
     `.trim();
@@ -232,7 +234,7 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
   
   <!-- Header / Museum Branding with Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="31" font-family="monospace, sans-serif" font-size="14" font-weight="bold" fill="black" letter-spacing="1">
+  <text x="${brandingTextX}" y="31" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="1">
     Mobile Phone Museum
   </text>
   <line x1="20" y1="40" x2="${widthDots - 20}" y2="40" stroke="black" stroke-width="1" />
@@ -241,12 +243,12 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
   ${qrSvgBlock}
 
   <!-- Device Manufacturer -->
-  <text x="${textX}" y="80" font-family="sans-serif" font-size="15" fill="black">
+  <text x="${textX}" y="80" font-family="Galano Grotesque, sans-serif" font-size="15" font-weight="400" fill="black">
     ${productModelManu}
   </text>
 
   <!-- Device Title -->
-  <text x="${textX}" y="115" font-family="sans-serif" font-size="18" font-weight="bold" fill="black">
+  <text x="${textX}" y="115" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black">
     ${productModelName}
   </text>
 
@@ -304,14 +306,14 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
 
   <!-- Compact Header / Branding with Museum Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="21" font-family="sans-serif" font-size="14" font-weight="bold" fill="black" letter-spacing="0.5">
+  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="0.5">
     Mobile Phone Museum
   </text>
   <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
 
   ${locationType ? `<text x="${textRight}" y="50"  text-anchor="end" font-family="monospace, sans-serif" font-weight="bolder" font-size="20" fill="black">${locationType}</text>` : ''}
 
-  <text x="${textX}" y="75" font-family="sans-serif" font-size="16" font-weight="bold" fill="black">
+  <text x="${textX}" y="75" font-family="Galano Grotesque, sans-serif" font-size="16" font-weight="700" fill="black">
     ${locationName}
   </text>
   
@@ -321,7 +323,7 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
 
   <!-- Short URL -->
   <text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="22" fill="black">
-    i.mpm.ax/loc/${locationId}
+    ${new URL(env.appShortUrl).host}loc/${locationId}
   </text>
 </svg>
     `.trim();
@@ -362,7 +364,7 @@ export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelC
             modelName: item.model_id?.name || 'MPM Asset',
             imei: item.imei || undefined,
             encodedId,
-            targetUrl: `https://i.mpm.ax/pr/${encodedId}`,
+            targetUrl: `${env.appShortUrl}/pr/${encodedId}`,
         };
     },
     render: renderProductLabelContent,
@@ -378,7 +380,7 @@ export const locationLabelTemplate: LabelTemplate<LocationLabelItem, LocationLab
             type: item.type?.trim() || undefined,
             slug: item.slug?.trim() || 'UNKNOWN',
             encodedId,
-            targetUrl: `https://i.mpm.ax/loc/${encodedId}`,
+            targetUrl: `${env.appShortUrl}/loc/${encodedId}`,
         };
     },
     render: renderLocationLabelContent,
@@ -392,13 +394,16 @@ function renderLabelSvgAtSize<T, Content>(
     return template.render(template.getContent(item), createRenderContext(labelSize));
 }
 
-export function generateLabelSvg<T, Content>(
+export async function generateLabelSvg<T, Content>(
     item: T,
     template: LabelTemplate<T, Content>,
     options: PrintOptions = {},
-): string {
+): Promise<string> {
     const labelSize = resolveLabelSize(template, options.labelSize);
-    return renderLabelSvgAtSize(item, template, labelSize);
+    const svg = renderLabelSvgAtSize(item, template, labelSize);
+    const fontFaceStyles = await createLabelFontFaceStyles();
+    const rootTagEnd = svg.indexOf('>');
+    return `${svg.slice(0, rootTagEnd + 1)}<defs><style>${fontFaceStyles}</style></defs>${svg.slice(rootTagEnd + 1)}`;
 }
 
 /**
@@ -416,7 +421,7 @@ export async function buildLabelDocument<T, Content>(
     builder.startNewLabel();
     builder.clearImageBuffer();
 
-    const svg = renderLabelSvgAtSize(item, template, labelSize);
+    const svg = await generateLabelSvg(item, template, {labelSize});
     await builder.addImageFromSVG(svg, dimensions.widthDots, dimensions.heightDots);
 
     const copies = options.copies && options.copies > 1 ? options.copies : 1;

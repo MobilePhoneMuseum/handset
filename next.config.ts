@@ -2,7 +2,20 @@ import type {NextConfig} from "next";
 import {initOpenNextCloudflareForDev} from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
-    /* config options here */
+    async redirects() {
+        return [
+            {
+                source: "/pr/:id",
+                destination: "/product/:id",
+                permanent: true,
+            },
+            {
+                source: "/loc/:id",
+                destination: "/location/:id",
+                permanent: true,
+            },
+        ];
+    }
 };
 
 export default nextConfig;

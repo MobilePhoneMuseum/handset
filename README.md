@@ -104,6 +104,27 @@ followed by `.env.development.local`, `.env.local`, `.env.development`, and `.en
 override a value in `.env.local`. Do not dump or share the full environment, which may contain secrets. Restart Next.js
 after changing these settings so both the server configuration and client bundle use the updated values.
 
+## Label printer fonts
+
+Product and location label SVGs embed the bundled Galano Grotesque regular and bold files so the preview and `webzlp`
+SVG-image rasterizer use the same fonts. Font paths, family names, and weights are allowlisted in
+`lib/printer/label-fonts.ts`; add or change a font there and include its licensed asset under `public/fonts`. Do not
+accept font paths or font files from label data or user uploads. Check the font's redistribution and embedding terms
+before bundling it. The current Galano license in `public/fonts/README.md` permits commercial use by the Mobile Phone
+Museum and non-commercial public use.
+
+The label renderer fetches `/fonts/...` in the browser and embeds the returned bytes as data URLs. If deploying a
+Content Security Policy, allow same-origin font fetches and the embedded SVG resources (for example,
+`connect-src 'self'`,
+`font-src data:`, and `img-src data:`); ensure `style-src` also permits the SVG's embedded font-face rules. The
+automated
+Chromium check requires the Playwright browser binary:
+
+```sh
+npx playwright install chromium
+npm run test:printer-fonts
+```
+
 ## Local CMS data
 
 The first Directus startup creates an empty CMS and a local administrator using the bootstrap credentials in

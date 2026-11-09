@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {usePrinter} from '@/hooks/use-printer';
 import type {LabelSize, LabelTemplate} from '@/lib/printer/types';
 import {generateLabelSvg, LABEL_SIZE_LABELS} from '@/lib/printer/label-templates';
@@ -26,6 +26,15 @@ interface LabelPreviewDialogProps<T, Content> {
     onOpenChange: (open: boolean) => void;
 }
 
+interface LabelPreviewState<T, Content> {
+    item: T;
+    template: LabelTemplate<T, Content>;
+    labelSize?: LabelSize;
+    svg: string;
+    error: string | null;
+    loading: boolean;
+}
+
 export function LabelPreviewDialog<T, Content>({
                                                    item,
                                                    template,
@@ -36,26 +45,49 @@ export function LabelPreviewDialog<T, Content>({
     const [labelSize, setLabelSize] = useState<LabelSize>(template.supportedSizes[0] ?? 'small_47x20');
     const [copies, setCopies] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
+    const [previewState, setPreviewState] = useState<LabelPreviewState<T, Content> | null>(null);
     const selectedLabelSize = template.supportedSizes.includes(labelSize)
         ? labelSize
         : template.supportedSizes[0];
 
-    const preview = useMemo(() => {
-        if (!item || !selectedLabelSize) return {svg: '', error: 'This label template has no supported sizes.'};
-        try {
-            return {svg: generateLabelSvg(item, template, {labelSize: selectedLabelSize}), error: null};
-        } catch (err) {
-            return {
-                svg: '',
-                error: err instanceof Error ? err.message : 'Failed to render label preview.',
-            };
+    useEffect(() => {
+        let isCurrent = true;
+        if (open && item && selectedLabelSize) {
+            const previewBase = {item, template, labelSize: selectedLabelSize, svg: '', error: null};
+            generateLabelSvg(item, template, {labelSize: selectedLabelSize})
+                .then((svg) => {
+                    if (isCurrent) setPreviewState({...previewBase, svg, loading: false});
+                })
+                .catch((err: unknown) => {
+                    if (isCurrent) {
+                        setPreviewState({
+                            ...previewBase,
+                            error: err instanceof Error ? err.message : 'Failed to render label preview.',
+                            loading: false,
+                        });
+                    }
+                });
         }
-    }, [item, template, selectedLabelSize]);
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [open, item, template, selectedLabelSize]);
+
+    const previewMatches = previewState?.item === item
+        && previewState.template === template
+        && previewState.labelSize === selectedLabelSize;
+    const previewIsLoading = Boolean(open && item && selectedLabelSize && (!previewMatches || previewState?.loading));
+    const previewError = !selectedLabelSize
+        ? 'This label template has no supported sizes.'
+        : previewMatches ? previewState.error : null;
+    const previewSvg = previewMatches ? previewState.svg : '';
 
     if (!item) return null;
     const displayName = template.displayName(item);
 
     const handlePrint = async () => {
+        if (previewIsLoading || previewError || !selectedLabelSize) return;
         if (!isConnected) {
             toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
             return;
@@ -103,12 +135,14 @@ export function LabelPreviewDialog<T, Content>({
                     {/* Label SVG Preview */}
                     <div
                         className="flex items-center justify-center rounded-none border bg-zinc-100 p-4 dark:bg-zinc-900/50 min-h-[160px] overflow-hidden">
-                        {preview.error ? (
-                            <p className="text-sm text-destructive" role="alert">{preview.error}</p>
-                        ) : preview.svg ? (
+                        {previewError ? (
+                            <p className="text-sm text-destructive" role="alert">{previewError}</p>
+                        ) : previewIsLoading ? (
+                            <p className="text-sm text-muted-foreground" role="status">Loading label preview…</p>
+                        ) : previewSvg ? (
                             <div
                                 className="max-h-56 max-w-full shadow-md transition-all"
-                                dangerouslySetInnerHTML={{__html: preview.svg}}
+                                dangerouslySetInnerHTML={{__html: previewSvg}}
                             />
                         ) : null}
                     </div>
@@ -170,10 +204,10 @@ export function LabelPreviewDialog<T, Content>({
                     </Button>
                     <Button
                         onClick={handlePrint}
-                        disabled={!isConnected || loading || isPrinting || !!preview.error}
+                        disabled={!isConnected || loading || isPrinting || previewIsLoading || !!previewError || !selectedLabelSize}
                         className="gap-1.5"
                     >
-                        {loading || isPrinting ? (
+                        {loading || isPrinting || previewIsLoading ? (
                             <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
                         ) : (
                             <HugeiconsIcon icon={PrinterIcon} className="size-4"/>

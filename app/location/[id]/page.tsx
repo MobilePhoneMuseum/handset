@@ -105,7 +105,7 @@ export default function LocationPage() {
                                     <DetailField label="Status">
                                         {location.status ? <Badge>{location.status}</Badge> : '—'}
                                     </DetailField>
-                                    <DetailField label="Slug">{location.slug || '—'}</DetailField>
+                                    <DetailField label="Slug" className="font-mono">{location.slug || '—'}</DetailField>
                                     <DetailField label="Type">{location.type || '—'}</DetailField>
                                     <DetailField label="Parent">
                                         {location.location ? (
@@ -136,9 +136,9 @@ export default function LocationPage() {
 
                         <section aria-labelledby="contains-heading" className="space-y-3">
                             <div>
-                                <h2 id="contains-heading" className="text-lg font-semibold">Contains</h2>
+                                <h2 id="contains-heading" className="text-lg font-semibold">Parent of...</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Locations directly contained by {location.name || 'this location'}.
+                                    Locations belonging to {location.name || 'this location'}.
                                 </p>
                             </div>
                             {childrenQuery.error ? (

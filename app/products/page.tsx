@@ -35,6 +35,12 @@ const GET_PRODUCTS = gql(`
             status
             imei
             description
+            location {
+                id
+                slug
+                name
+                type
+            }
             model_id {
                 id
                 name

@@ -22,6 +22,7 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
         <html
             lang="en"
             className={cn("h-full", "antialiased", mono.variable, "font-sans", montserrat.variable, monoHeading.variable, nokiaFC22.variable, galanoGrotesque.variable)}
+            suppressHydrationWarning
         >
         <head>
             <meta name="apple-mobile-web-app-title" content="Handset"/>
