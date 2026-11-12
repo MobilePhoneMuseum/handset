@@ -7,6 +7,7 @@ import Link from "next/link";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {UserIcon} from "@hugeicons/core-free-icons";
 import {AppEnvBadge} from "@/components/app-env-badge";
+import {AppDbBadge} from "@/components/app-db-badge";
 
 export default function HomeHero() {
     const {data: session} = useSession();
@@ -21,8 +22,9 @@ export default function HomeHero() {
                     A suite of tools for the <span
                     className={galanoGrotesque.className}>Mobile Phone Museum</span> librarian.
                 </h1>
-                <div className="mt-6 flex justify-center">
+                <div className="mt-6 flex justify-center gap-2">
                     <AppEnvBadge/>
+                    <AppDbBadge/>
                 </div>
                 {!session?.user && (
                     <div className="mt-10 flex items-center justify-center gap-x-6">

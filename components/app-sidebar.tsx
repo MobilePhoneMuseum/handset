@@ -18,6 +18,7 @@ import {BoxIcon, FlipPhoneIcon} from "@hugeicons/core-free-icons"
 import {NavSecondary} from "@/components/nav-secondary";
 import Link from "next/link";
 import {AppEnvBadge} from "@/components/app-env-badge";
+import {cn} from "@/lib/utils";
 
 const data = {
     user: {
@@ -52,7 +53,7 @@ export function AppSidebar({...props}: React.ComponentProps<typeof Sidebar>) {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
-                            className="data-[slot=sidebar-menu-button]:p-1.5!"
+                            className={cn("data-[slot=sidebar-menu-button]:p-1.5! bg-red-500/25",)}
                             render={<Link href="/"/>}
                         >
                             <HugeiconsIcon icon={FlipPhoneIcon} strokeWidth={2} className="size-5!"/>

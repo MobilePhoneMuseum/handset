@@ -9,6 +9,7 @@ import {Alert, AlertTitle} from "./ui/alert";
 import {UserWarning01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {InputOTP, InputOTPGroup, InputOTPSlot} from "./ui/input-otp";
+import {AppDbBadge} from "@/components/app-db-badge";
 
 interface Data {
     email: string;
@@ -61,6 +62,7 @@ export default function AuthForm({
                     <CardTitle>{title || "Login to MPM Directus"}</CardTitle>
                     <CardDescription>
                         Use <b>Directus</b> credentials, please.
+                        <AppDbBadge size="sm"/>
                     </CardDescription>
                 </CardHeader>
                 {error ?
