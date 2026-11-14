@@ -79,7 +79,7 @@ function ProductRowActions({product}: { product: Product }) {
                         <DropdownMenuItem
                             onClick={() => navigator.clipboard.writeText(product_slug + `${encodeURIComponent(product.id)}`)}
                         >
-                            <HugeiconsIcon icon={ClipboardCopy}/> Copy Slug
+                            <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={handleQuickPrint}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 2 labels)

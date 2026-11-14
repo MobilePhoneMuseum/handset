@@ -22,11 +22,13 @@ import {Button} from "@/components/ui/button";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {ClipboardCopy, MoreHorizontalIcon, PrinterIcon} from "@hugeicons/core-free-icons";
 import {LabelPreviewDialog} from "@/components/printer/label-preview-dialog";
+import env from "@/lib/env";
 
 export type Location = LocationRow;
 
 const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 
+const location_slug = `${new URL(env.appShortUrl).host}/loc/`;
 
 function LocationRowActions({location}: { location: Location }) {
     const {isConnected, printLabel} = usePrinter();
@@ -67,9 +69,9 @@ function LocationRowActions({location}: { location: Location }) {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => navigator.clipboard.writeText(`i.mpm.ax/loc/${encodeURIComponent(location.id)}`)}
+                            onClick={() => navigator.clipboard.writeText(location_slug + encodeURIComponent(location.id))}
                         >
-                            <HugeiconsIcon icon={ClipboardCopy}/> Copy Slug
+                            <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={handleQuickPrint}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
@@ -94,9 +96,19 @@ function LocationRowActions({location}: { location: Location }) {
 export function createLocationColumns(onNavigate: () => void) {
     return columnHelper.columns([
         columnHelper.accessor('id', {
-            header: 'ID',
-            cell: ({row}) => <span className="font-mono">{row.original.id}</span>,
-            enableSorting: false,
+            header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
+            cell: ({row}) => {
+                return (
+                    <div className="flex items-center">
+                    <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                        {location_slug}
+                    </span>
+                        <span className="font-mono">
+                        {row.original.id}
+                    </span>
+                    </div>
+                );
+            },
         }),
         columnHelper.accessor('name', {
             id: 'name',

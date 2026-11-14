@@ -43,7 +43,13 @@ next-env.d.ts
 
 # idea
 .idea/
+
+# agentic bullshit
 .junie/
+.agents/
+.claude/
+skills-lock.json
+
 # cloudflare
 .open-next
 .wrangler

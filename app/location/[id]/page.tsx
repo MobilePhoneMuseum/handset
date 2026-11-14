@@ -18,6 +18,7 @@ import {
 } from '@/app/locations/location-queries';
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
+import env from "@/lib/env";
 
 export default function LocationPage() {
     const params = useParams<{ id: string }>();
@@ -100,8 +101,8 @@ export default function LocationPage() {
                             </CardHeader>
                             <CardContent>
                                 <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                                    <DetailField label="ID"><span
-                                        className="font-mono">{location.id}</span></DetailField>
+                                    <DetailField label="URI"
+                                                 className="font-mono text-xl">{`${new URL(env.appShortUrl).host}/loc/${encodeURIComponent(location.id)}`}</DetailField>
                                     <DetailField label="Status">
                                         {location.status ? <Badge>{location.status}</Badge> : '—'}
                                     </DetailField>
@@ -136,7 +137,7 @@ export default function LocationPage() {
 
                         <section aria-labelledby="contains-heading" className="space-y-3">
                             <div>
-                                <h2 id="contains-heading" className="text-lg font-semibold">Parent of...</h2>
+                                <h2 id="contains-heading" className="text-lg font-semibold">Contains...</h2>
                                 <p className="text-sm text-muted-foreground">
                                     Locations belonging to {location.name || 'this location'}.
                                 </p>
