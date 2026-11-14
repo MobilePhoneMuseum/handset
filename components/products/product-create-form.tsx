@@ -9,10 +9,12 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {
     Add01Icon,
-    BoxIcon,
+    BadgeInfoIcon,
+    BookSearchIcon,
     Camera01Icon,
     CheckmarkCircle02Icon,
     FlipPhoneIcon,
+    HoldPhoneIcon,
     Loading03Icon,
     PrinterIcon,
     PrinterXIcon,
@@ -35,7 +37,6 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/
 import {Field, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {toast} from '@/components/ui/toast';
 import {usePrinter} from '@/hooks/use-printer';
-import {type Product} from '@/types/gql/schema';
 import {CREATE_PRODUCT, LOOKUP_PRODUCT_BY_IMEI} from '@/app/products/new/queries';
 import {productFormSchema, type ProductFormValues, productImeiSchema,} from '@/lib/validations/product';
 import {type ModelItem, ModelSelectOrCreate,} from '@/components/products/model-select-or-create';
@@ -45,6 +46,7 @@ import {ButtonGroup, ButtonGroupText} from "../ui/button-group";
 import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
 import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 export interface CreatedProductItem {
@@ -222,6 +224,7 @@ export function ProductCreateForm() {
 
             const created = res?.data?.create_product_item;
             if (created) {
+                void invalidateProductCache(apolloClient);
                 toast.add({
                     type: 'success',
                     description: `Product #${created.id} registered successfully`,
@@ -317,7 +320,7 @@ export function ProductCreateForm() {
                     <Card className="min-w-0 rounded-none border-border shadow-xs xl:flex-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                <HugeiconsIcon icon={BoxIcon} className="size-4 text-primary"/>
+                                <HugeiconsIcon icon={BookSearchIcon} className="size-4 text-primary"/>
                                 Scan IMEI / Serial Number
                             </CardTitle>
                             <CardDescription>
@@ -461,7 +464,7 @@ export function ProductCreateForm() {
                     <Card className="rounded-none border-border shadow-xs overflow-visible relative z-10">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                <HugeiconsIcon icon={BoxIcon} className="size-4 text-primary"/>
+                                <HugeiconsIcon icon={BadgeInfoIcon} className="size-4 text-primary"/>
                                 Physical Inventory Details
                             </CardTitle>
                             <CardDescription>
@@ -718,7 +721,7 @@ export function ProductCreateForm() {
                                 variant="secondary"
                                 onClick={() => router.push('/products')}
                             >
-                                <HugeiconsIcon icon={BoxIcon} className="size-3.5"/>
+                                <HugeiconsIcon icon={HoldPhoneIcon} className="size-3.5"/>
                                 Products List
                             </Button>
                         </div>

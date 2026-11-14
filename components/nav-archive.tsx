@@ -9,7 +9,7 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import {HugeiconsIcon} from "@hugeicons/react"
-import {BoxIcon, LandPlotIcon} from "@hugeicons/core-free-icons"
+import {HoldPhoneIcon, LandPlotIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {useSession} from "@/lib/auth/auth-client"
 import * as React from "react";
@@ -37,7 +37,7 @@ export function NavArchive({...props}) {
                     <SidebarMenuItem key="products">
                         <Link href="/products/">
                             <SidebarMenuButton tooltip="Products">
-                                <HugeiconsIcon icon={BoxIcon} strokeWidth={2}/>
+                                <HugeiconsIcon icon={HoldPhoneIcon} strokeWidth={2}/>
                                 <span>Products</span>
                             </SidebarMenuButton>
                         </Link>

@@ -9,7 +9,7 @@ import type {PaginationState, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {BoxIcon, Loading03Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
+import {HoldPhoneIcon, Loading03Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
 import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
@@ -155,7 +155,7 @@ export default function Page() {
 
     return (
         <>
-            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={BoxIcon}/>}>
+            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={HoldPhoneIcon}/>}>
                 <span className="ml-3">
                   <Link href="/products/new">
                     <Button>

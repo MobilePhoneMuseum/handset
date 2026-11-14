@@ -5,12 +5,62 @@ import {useSession} from "@/lib/auth/auth-client";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {UserIcon} from "@hugeicons/core-free-icons";
+import {FlipPhoneIcon, HoldPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
 import {AppEnvBadge} from "@/components/app-env-badge";
 import {AppDbBadge} from "@/components/app-db-badge";
+import {CountCard} from "@/components/count-card";
+import {useQuery} from "@apollo/client/react";
+import {parse} from "graphql";
+import type {TypedDocumentNode} from "@graphql-typed-document-node/core";
+
+type ProductCountQueryResult = {
+    product_aggregated: Array<{
+        count: {
+            id: number | null;
+        } | null;
+    } | null> | null;
+};
+
+type ModelCountQueryResult = {
+    model_aggregated: Array<{
+        count: {
+            id: number | null;
+        } | null;
+    } | null> | null;
+};
+
+const PRODUCT_COUNT_QUERY = parse(/* GraphQL */ `
+    query ProductCount {
+        product_aggregated {
+            count {
+                id
+            }
+        }
+    }
+`) as TypedDocumentNode<ProductCountQueryResult, Record<string, never>>;
+
+const MODEL_COUNT_QUERY = parse(/* GraphQL */ `
+    query ModelCount {
+        model_aggregated {
+            count {
+                id
+            }
+        }
+    }
+`) as TypedDocumentNode<ModelCountQueryResult, Record<string, never>>;
 
 export default function HomeHero() {
     const {data: session} = useSession();
+    const {data, loading, error} = useQuery(PRODUCT_COUNT_QUERY, {
+        skip: !session?.user,
+        fetchPolicy: "network-only",
+    });
+    const {data: modelData, loading: modelLoading, error: modelError} = useQuery(MODEL_COUNT_QUERY, {
+        skip: !session?.user,
+        fetchPolicy: "network-only",
+    });
+    const productCount = data?.product_aggregated?.[0]?.count?.id;
+    const modelCount = modelData?.model_aggregated?.[0]?.count?.id;
 
     return (
         <div className="@container mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-8">
@@ -26,6 +76,14 @@ export default function HomeHero() {
                     <AppEnvBadge/>
                     <AppDbBadge/>
                 </div>
+                {session?.user && (
+                    <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
+                        <CountCard count={productCount} error={Boolean(error)} icon={HoldPhoneIcon} label="Products"
+                                   loading={loading} name="product"/>
+                        <CountCard count={modelCount} error={Boolean(modelError)} icon={FlipPhoneIcon} label="Models"
+                                   loading={modelLoading} name="model"/>
+                    </div>
+                )}
                 {!session?.user && (
                     <div className="mt-10 flex items-center justify-center gap-x-6">
                         <Link href="/login">

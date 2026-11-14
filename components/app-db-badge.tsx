@@ -10,7 +10,7 @@ const sizes = {
 }
 
 export function AppDbBadge({size = "default", className}: { size?: keyof typeof sizes, className?: string }) {
-    if (env.isProduction || process.env.NEXT_PUBLIC_DIRECTUS_API == "https://cms.mobilephonemuseum.com") return null;
+    if (env.isProduction || process.env.NEXT_PUBLIC_DIRECTUS_API != "https://cms.mobilephonemuseum.com") return null;
 
     return (
         <Badge
