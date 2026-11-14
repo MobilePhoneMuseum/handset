@@ -151,3 +151,10 @@ include all of these resources.
 Directus instance. The code-generation request requires `DEV_MPM_DIRECTUS_TOKEN` as described in `.env.example`. The
 local Compose stack does not provide the hosted schema or that token, and no production CMS access is needed to run the
 local development services.
+
+## AI Disclosure
+
+It's unfortunate, but LLM output has been used in the production of this tool.
+This has been to meet budget and time requirements, as well as to simplify very trivial operations.
+
+Engineering decisions, such as layout and database design, are 100% human and are intended to remain so.

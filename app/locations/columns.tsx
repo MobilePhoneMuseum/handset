@@ -30,7 +30,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 
 const location_slug = `${new URL(env.appShortUrl).host}/loc/`;
 
-function LocationRowActions({location}: { location: Location }) {
+export function LocationRowActions({location}: { location: Location }) {
     const {isConnected, printLabel} = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
 

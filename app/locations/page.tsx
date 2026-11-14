@@ -8,10 +8,15 @@ import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-ta
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {LandPlotIcon} from '@hugeicons/core-free-icons';
+import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {buildLocationFilterVariables, LOCATION_LIST_QUERY} from './location-queries';
 import {createLocationColumns} from './columns';
+import {LocationTree} from './location-tree';
+
+type LocationView = 'list' | 'tree';
 
 export default function Page() {
+    const [viewMode, setViewMode] = React.useState<LocationView>('list');
     const [pagination, setPagination] = React.useState<PaginationState>({
         pageIndex: 0,
         pageSize: 20,
@@ -71,6 +76,7 @@ export default function Page() {
             filter: filterVariables,
             sort: sortVariables,
         },
+        skip: viewMode !== 'list',
         notifyOnNetworkStatusChange: true,
     });
 
@@ -89,44 +95,77 @@ export default function Page() {
         <>
             <PageHeadbar title="Archive Locations" icon={<HugeiconsIcon icon={LandPlotIcon}/>}/>
 
-            <div className="space-y-4 p-4">
-                {locationsQuery.error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        Unable to load locations: {locationsQuery.error.message}
-                    </p>
-                )}
+            <div className="flex flex-col gap-4 p-4">
+                <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-medium">View</span>
+                    <ToggleGroup
+                        aria-label="Location view"
+                        multiple={false}
+                        value={[viewMode]}
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        onValueChange={(selection) => {
+                            const nextView = selection[0];
+                            if (nextView === 'list' || nextView === 'tree') setViewMode(nextView);
+                        }}
+                    >
+                        <ToggleGroupItem value="list" aria-controls="locations-list-view">List</ToggleGroupItem>
+                        <ToggleGroupItem value="tree" aria-controls="locations-tree-view">Tree</ToggleGroupItem>
+                    </ToggleGroup>
+                </div>
 
-                {!locationsQuery.error && (
-                    <DataTable
-                        columns={columns}
-                        data={locations}
-                        isLoading={locationsQuery.loading}
-                        pagination={pagination}
-                        onPaginationChange={setPagination}
-                        rowCount={totalCount}
-                        manualPagination
-                        sorting={sorting}
-                        onSortingChange={handleSortingChange}
-                        manualSorting
-                        toolbar={(table) => (
-                            <DataTableToolbar
-                                table={table}
-                                searchPlaceholder="Search locations..."
-                                searchValue={searchInput}
-                                onSearchChange={handleSearchChange}
-                                statusValue={statusFilter}
-                                onStatusChange={handleStatusChange}
-                                statusOptions={[
-                                    {label: 'All Statuses', value: 'all'},
-                                    {label: 'Published', value: 'published'},
-                                    {label: 'Draft', value: 'draft'},
-                                    {label: 'Deleted', value: 'deleted'},
-                                ]}
-                                onReset={handleReset}
+                <div id="locations-tree-view" hidden={viewMode !== 'tree'}>
+                    <div className="flex flex-col gap-4">
+                        <p className="text-sm text-muted-foreground">
+                            The tree shows the unfiltered, root-reachable hierarchy in name order. Use list view for
+                            global search and status filters.
+                        </p>
+                        <LocationTree active={viewMode === 'tree'}/>
+                    </div>
+                </div>
+
+                <div id="locations-list-view" hidden={viewMode !== 'list'}>
+                    <div className="flex flex-col gap-4">
+                        {locationsQuery.error && (
+                            <p role="alert" className="text-sm text-destructive">
+                                Unable to load locations: {locationsQuery.error.message}
+                            </p>
+                        )}
+
+                        {!locationsQuery.error && (
+                            <DataTable
+                                columns={columns}
+                                data={locations}
+                                isLoading={locationsQuery.loading}
+                                pagination={pagination}
+                                onPaginationChange={setPagination}
+                                rowCount={totalCount}
+                                manualPagination
+                                sorting={sorting}
+                                onSortingChange={handleSortingChange}
+                                manualSorting
+                                toolbar={(table) => (
+                                    <DataTableToolbar
+                                        table={table}
+                                        searchPlaceholder="Search locations..."
+                                        searchValue={searchInput}
+                                        onSearchChange={handleSearchChange}
+                                        statusValue={statusFilter}
+                                        onStatusChange={handleStatusChange}
+                                        statusOptions={[
+                                            {label: 'All Statuses', value: 'all'},
+                                            {label: 'Published', value: 'published'},
+                                            {label: 'Draft', value: 'draft'},
+                                            {label: 'Deleted', value: 'deleted'},
+                                        ]}
+                                        onReset={handleReset}
+                                    />
+                                )}
                             />
                         )}
-                    />
-                )}
+                    </div>
+                </div>
             </div>
         </>
     );
