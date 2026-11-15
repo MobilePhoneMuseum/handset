@@ -575,6 +575,12 @@ export function ProductCreateForm() {
                     {/* Submit Actions */}
                     <div className="flex flex-col gap-3 pt-2">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-end">
+                            {isLabelAutoprintEnabled && (
+                                <Alert className="flex-1 sm:max-w-64 py-2">
+                                    <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
+                                    <AlertTitle>Label Autoprint is on</AlertTitle>
+                                </Alert>
+                            )}
                             <Button
                                 type="submit"
                                 disabled={checkedImei === null || isSubmitting}
@@ -593,15 +599,7 @@ export function ProductCreateForm() {
                                 )}
                             </Button>
                         </div>
-                        {isLabelAutoprintEnabled && (
-                            <Alert>
-                                <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
-                                <AlertTitle>Label Autoprint is on</AlertTitle>
-                                <AlertDescription>
-                                    Submitting this form will automatically attempt to print 2 product labels.
-                                </AlertDescription>
-                            </Alert>
-                        )}
+
                     </div>
                 </fieldset>
             </form>

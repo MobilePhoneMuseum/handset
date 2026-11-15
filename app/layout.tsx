@@ -38,6 +38,7 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
             <ApolloWrapper>
                 <TooltipProvider>
                     <SidebarProvider
+                        className="flex-col"
                         style={
                             {
                                 "--sidebar-width": "calc(var(--spacing) * 72)",
@@ -46,18 +47,20 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
                         }
                     >
                         <PrinterProvider>
-                            <AppSidebar/>
-                            <SidebarInset>
-                                <SiteHeader/>
-                                <div className="flex flex-1 flex-col">
-                                    <div className="@container/main flex flex-1 flex-col gap-2">
-                                        <div className="flex flex-1 flex-col gap-4 py-4 px-2 md:gap-6 md:py-6">
-                                            {children}
-                                            <Toaster/>
+                            <SiteHeader/>
+                            <div className="flex flex-1">
+                                <AppSidebar/>
+                                <SidebarInset>
+                                    <div className="flex flex-1 flex-col">
+                                        <div className="@container/main flex flex-1 flex-col gap-2">
+                                            <div className="flex flex-1 flex-col gap-4 py-4 px-2 md:gap-6 md:py-6">
+                                                {children}
+                                                <Toaster/>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </SidebarInset>
+                                </SidebarInset>
+                            </div>
                         </PrinterProvider>
                     </SidebarProvider>
                 </TooltipProvider>

@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useApolloClient, useMutation} from '@apollo/client/react';
 import {useForm, useWatch} from 'react-hook-form';
@@ -258,9 +257,12 @@ export function LocationCreateForm() {
                         </FieldGroup>
                     </CardContent>
                     <CardFooter className="justify-end gap-2 border-t">
-                        <Link href="/locations">
-                            <Button type="button" variant="outline" disabled={isSubmitting}>Cancel</Button>
-                        </Link>
+                        {isLabelAutoprintEnabled && (
+                            <Alert className="flex-1 sm:max-w-64 py-2">
+                                <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
+                                <AlertTitle>Label Autoprint is on</AlertTitle>
+                            </Alert>
+                        )}
                         <Button type="submit" disabled={isSubmitting}>
                             <HugeiconsIcon
                                 icon={isSubmitting ? Loading03Icon : CheckmarkCircle02Icon}
@@ -270,17 +272,6 @@ export function LocationCreateForm() {
                             {isSubmitting ? 'Creating...' : 'Create Location'}
                         </Button>
                     </CardFooter>
-                    {isLabelAutoprintEnabled && (
-                        <div className="px-6 pb-6">
-                            <Alert>
-                                <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
-                                <AlertTitle>Label Autoprint is on</AlertTitle>
-                                <AlertDescription>
-                                    Submitting this form will automatically attempt to print 1 location label.
-                                </AlertDescription>
-                            </Alert>
-                        </div>
-                    )}
                 </Card>
             </form>
 
