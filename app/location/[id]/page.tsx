@@ -12,20 +12,33 @@ import {Location08Icon} from '@hugeicons/core-free-icons';
 import {StatusBadge} from '@/components/status-badge';
 import {getLocationStatusLabel} from '@/app/locations/location-status';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
+import {Skeleton} from '@/components/ui/skeleton';
 import {
     buildLocationFilterVariables,
     LOCATION_LIST_QUERY,
-    LOCATION_PARENT_QUERY
+    LOCATION_PARENT_QUERY,
+    LOCATION_PRODUCTS_QUERY
 } from '@/app/locations/location-queries';
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
+import {columns as productColumns, type Product} from '@/app/products/columns';
 import env from "@/lib/env";
+
+const initialProductPagination: PaginationState = {pageIndex: 0, pageSize: 20};
 
 export default function LocationPage() {
     const params = useParams<{ id: string }>();
     const locationId = params.id;
     const [pagination, setPagination] = React.useState<PaginationState>({pageIndex: 0, pageSize: 20});
     const [sorting, setSorting] = React.useState<SortingState>([{id: 'name', desc: false}]);
+    const [productPaginationState, setProductPaginationState] = React.useState({
+        locationId,
+        pagination: initialProductPagination,
+    });
+    const [productSorting, setProductSorting] = React.useState<SortingState>([{id: 'id', desc: false}]);
+    const productPagination = productPaginationState.locationId === locationId
+        ? productPaginationState.pagination
+        : initialProductPagination;
 
     const sortVariables = React.useMemo(() => {
         const sort = sorting.length > 0 ? sorting : [{id: 'name', desc: false}];
@@ -37,6 +50,12 @@ export default function LocationPage() {
         () => buildLocationFilterVariables(locationId, '', 'all'),
         [locationId],
     );
+    const productSortVariables = React.useMemo(() => {
+        const sort = productSorting.length > 0 ? productSorting : [{id: 'id', desc: false}];
+        const fields = sort.map((item) => (item.desc ? `-${item.id}` : item.id));
+        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
+        return fields;
+    }, [productSorting]);
 
     const locationQuery = useQuery(LOCATION_PARENT_QUERY, {
         variables: {id: locationId},
@@ -52,6 +71,27 @@ export default function LocationPage() {
         skip: !location,
         notifyOnNetworkStatusChange: true,
     });
+    const handleProductPaginationChange = React.useCallback<OnChangeFn<PaginationState>>((updater) => {
+        setProductPaginationState((current) => {
+            const currentPagination = current.locationId === locationId
+                ? current.pagination
+                : initialProductPagination;
+            return {
+                locationId,
+                pagination: typeof updater === 'function' ? updater(currentPagination) : updater,
+            };
+        });
+    }, [locationId]);
+    const productsQuery = useQuery(LOCATION_PRODUCTS_QUERY, {
+        variables: {
+            id: locationId,
+            limit: productPagination.pageSize,
+            page: productPagination.pageIndex + 1,
+            sort: productSortVariables,
+        },
+        skip: !location,
+        notifyOnNetworkStatusChange: true,
+    });
 
     const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
         setSorting(updater);
@@ -59,13 +99,22 @@ export default function LocationPage() {
     };
     const handleLocationNavigate = React.useCallback(() => {
         setPagination((prev) => ({...prev, pageIndex: 0}));
-    }, []);
-    const handleBreadcrumbNavigate = React.useCallback(() => {
-    }, []);
+        handleProductPaginationChange((prev) => ({...prev, pageIndex: 0}));
+    }, [handleProductPaginationChange]);
+    const handleProductSortingChange: OnChangeFn<SortingState> = (updater) => {
+        setProductSorting(updater);
+        handleProductPaginationChange((prev) => ({...prev, pageIndex: 0}));
+    };
     const columns = React.useMemo(() => createLocationColumns(handleLocationNavigate), [handleLocationNavigate]);
 
     const children = childrenQuery.data?.archive_location ?? [];
     const childCount = childrenQuery.data?.archive_location_aggregated?.[0]?.count?.id ?? 0;
+    const products = productsQuery.data?.archive_location_by_id?.contains_products?.filter(
+        (product): product is Product => product !== null,
+    ) ?? [];
+    const productCount = productsQuery.data?.archive_location_by_id?.contains_products_func?.count ?? 0;
+    const showChildrenSection = childrenQuery.loading || Boolean(childrenQuery.error) || childCount > 0 || children.length > 0;
+    const showProductsSection = productsQuery.loading || Boolean(productsQuery.error) || productCount > 0 || products.length > 0;
     const locationMissing = Boolean(locationId && !locationQuery.loading && !locationQuery.error && !location);
 
     return (
@@ -78,7 +127,7 @@ export default function LocationPage() {
                     locationId={locationId}
                     location={location}
                     loading={locationQuery.loading}
-                    onNavigate={handleBreadcrumbNavigate}
+                    onNavigate={handleLocationNavigate}
                 />
 
                 {locationQuery.loading && !location && <p role="status">Loading location...</p>}
@@ -141,7 +190,7 @@ export default function LocationPage() {
                             </CardContent>
                         </Card>
 
-                        <section aria-labelledby="contains-heading" className="space-y-3">
+                        {showChildrenSection && <section aria-labelledby="contains-heading" className="space-y-3">
                             <div>
                                 <h2 id="contains-heading" className="text-lg font-semibold">Contains...</h2>
                                 <p className="text-sm text-muted-foreground">
@@ -152,11 +201,13 @@ export default function LocationPage() {
                                 <p role="alert" className="text-sm text-destructive">
                                     Unable to load contained locations: {childrenQuery.error.message}
                                 </p>
+                            ) : childrenQuery.loading ? (
+                                <LocationSectionSkeleton label="Loading contained locations"
+                                                         columnCount={columns.length}/>
                             ) : (
                                 <DataTable
                                     columns={columns}
                                     data={children}
-                                    isLoading={childrenQuery.loading}
                                     pagination={pagination}
                                     onPaginationChange={setPagination}
                                     rowCount={childCount}
@@ -166,11 +217,61 @@ export default function LocationPage() {
                                     manualSorting
                                 />
                             )}
-                        </section>
+                        </section>}
+
+                        {showProductsSection && <section aria-labelledby="products-heading" className="space-y-3">
+                            <div>
+                                <h2 id="products-heading" className="text-lg font-semibold">Has Products...</h2>
+                            </div>
+                            {productsQuery.error ? (
+                                <p role="alert" className="text-sm text-destructive">
+                                    Unable to load contained products: {productsQuery.error.message}
+                                </p>
+                            ) : productsQuery.loading ? (
+                                <LocationSectionSkeleton label="Loading contained products"
+                                                         columnCount={productColumns.length}/>
+                            ) : (
+                                <DataTable
+                                    columns={productColumns}
+                                    data={products}
+                                    pagination={productPagination}
+                                    onPaginationChange={handleProductPaginationChange}
+                                    rowCount={productCount}
+                                    manualPagination
+                                    sorting={productSorting}
+                                    onSortingChange={handleProductSortingChange}
+                                    manualSorting
+                                />
+                            )}
+                        </section>}
                     </>
                 )}
             </main>
         </>
+    );
+}
+
+function LocationSectionSkeleton({label, columnCount}: { label: string; columnCount: number }) {
+    const gridTemplateColumns = `repeat(${Math.max(columnCount, 1)}, minmax(0, 1fr))`;
+
+    return (
+        <div role="status" aria-label={label} className="overflow-hidden rounded-none border">
+            <div aria-hidden="true">
+                <div className="grid gap-3 border-b p-3" style={{gridTemplateColumns}}>
+                    {Array.from({length: columnCount}, (_, index) => (
+                        <Skeleton key={`header-${index}`} className="h-4 w-3/4 rounded-none"/>
+                    ))}
+                </div>
+                {Array.from({length: 4}, (_, rowIndex) => (
+                    <div key={`row-${rowIndex}`} className="grid gap-3 border-b p-3 last:border-b-0"
+                         style={{gridTemplateColumns}}>
+                        {Array.from({length: columnCount}, (_, columnIndex) => (
+                            <Skeleton key={`cell-${columnIndex}`} className="h-5 w-full rounded-none"/>
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
     );
 }
 

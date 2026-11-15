@@ -5,13 +5,14 @@ import {useSession} from "@/lib/auth/auth-client";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {FlipPhoneIcon, HoldPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
+import {Contact02Icon, FlipPhoneIcon, HoldPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
 import {AppEnvBadge} from "@/components/app-env-badge";
 import {AppDbBadge} from "@/components/app-db-badge";
 import {CountCard} from "@/components/count-card";
 import {useQuery} from "@apollo/client/react";
 import {parse} from "graphql";
 import type {TypedDocumentNode} from "@graphql-typed-document-node/core";
+import * as React from "react";
 
 type ProductCountQueryResult = {
     product_aggregated: Array<{
@@ -65,7 +66,9 @@ export default function HomeHero() {
     return (
         <div className="@container mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-8">
             <div className="w-full text-center">
-                <h1 className="font-heading font-nokia-fc22 font-black uppercase whitespace-nowrap text-[min(20cqw,6rem)] mx-5 leading-none">
+                <h1 className="mx-5 flex items-center justify-center gap-[0.12em] whitespace-nowrap font-heading font-nokia-fc22 font-black uppercase text-[min(16cqw,6rem)] leading-none">
+                    <HugeiconsIcon icon={HoldPhoneIcon} strokeWidth={2} className="size-[1em] shrink-0 -mr-2"
+                                   aria-hidden="true"/>
                     Handset
                 </h1>
                 <h1 className="mt-8 text-2xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">
@@ -78,9 +81,9 @@ export default function HomeHero() {
                 </div>
                 {session?.user && (
                     <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
-                        <CountCard count={productCount} error={Boolean(error)} icon={HoldPhoneIcon} label="Products"
+                        <CountCard count={productCount} error={Boolean(error)} icon={FlipPhoneIcon} label="Products"
                                    loading={loading} name="product"/>
-                        <CountCard count={modelCount} error={Boolean(modelError)} icon={FlipPhoneIcon} label="Models"
+                        <CountCard count={modelCount} error={Boolean(modelError)} icon={Contact02Icon} label="Models"
                                    loading={modelLoading} name="model"/>
                     </div>
                 )}

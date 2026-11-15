@@ -45,10 +45,12 @@ const CardDescription = ({
                              ...props
                          }) => React.createElement('div', {'data-slot': 'card-description', ...props}, children);
 const HoldPhoneIcon = {name: 'product-icon'};
-const FlipPhoneIcon = {name: 'model-icon'};
-const HugeiconsIcon = ({icon, className}) => React.createElement('span', {
+const FlipPhoneIcon = {name: 'product-icon'};
+const Contact02Icon = {name: 'model-icon'};
+const HugeiconsIcon = ({icon, className, ...props}) => React.createElement('span', {
     'data-icon': icon.name,
     className,
+    ...props,
 });
 const countCardModule = {exports: {}};
 
@@ -58,6 +60,17 @@ new Function('require', 'module', 'exports', compiledCountCard)(
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === '@hugeicons/react') return {HugeiconsIcon};
         if (specifier === '@/components/ui/card') return {Card, CardContent, CardDescription};
+        if (specifier === './ui/spinner') {
+            return {
+                Spinner: ({className, ...props}) => React.createElement('span', {
+                    'data-slot': 'spinner',
+                    className,
+                    role: 'status',
+                    'aria-label': 'Loading',
+                    ...props,
+                }),
+            };
+        }
         throw new Error(`Unexpected CountCard dependency: ${specifier}`);
     },
     countCardModule,
@@ -78,7 +91,8 @@ new Function('require', 'module', 'exports', compiled)(
             return {
                 useQuery: (...args) => {
                     queryCalls.push(args);
-                    return queryResults[queryCalls.length - 1];
+                    const operation = args[0].definitions.find((definition) => definition.kind === 'OperationDefinition');
+                    return queryResults[operation.name.value === 'ProductCount' ? 0 : 1];
                 },
             };
         }
@@ -96,7 +110,12 @@ new Function('require', 'module', 'exports', compiled)(
             return MockLink;
         }
         if (specifier === '@hugeicons/react') return {HugeiconsIcon};
-        if (specifier === '@hugeicons/core-free-icons') return {UserIcon: {}, HoldPhoneIcon, FlipPhoneIcon};
+        if (specifier === '@hugeicons/core-free-icons') return {
+            UserIcon: {},
+            Contact02Icon,
+            FlipPhoneIcon,
+            HoldPhoneIcon
+        };
         if (specifier === '@/components/app-env-badge') return {AppEnvBadge: () => null};
         if (specifier === '@/components/app-db-badge') return {AppDbBadge: () => null};
         throw new Error(`Unexpected dependency: ${specifier}`);
@@ -114,6 +133,23 @@ function renderHomeHero(session, productResult, modelResult = productResult) {
     return render(React.createElement(HomeHero));
 }
 
+test('shows the brand icon alongside the hero heading', () => {
+    renderHomeHero(null, {data: undefined, loading: false});
+
+    const heading = screen.getByRole('heading', {name: 'Handset'});
+    const icon = heading.querySelector('[data-icon="product-icon"]');
+
+    assert.ok(icon);
+    assert.equal(icon.getAttribute('aria-hidden'), 'true');
+    assert.ok(icon.classList.contains('size-[1em]'));
+    assert.ok(heading.classList.contains('flex'));
+    assert.ok(heading.classList.contains('items-center'));
+    assert.ok(heading.classList.contains('justify-center'));
+    assert.ok(heading.classList.contains('whitespace-nowrap'));
+    assert.ok(heading.classList.contains('text-[min(16cqw,6rem)]'));
+    cleanup();
+});
+
 test('skips the product count query for signed-out visitors', () => {
     renderHomeHero(null, {data: undefined, loading: false});
 
@@ -127,8 +163,7 @@ test('skips the product count query for signed-out visitors', () => {
 test('shows loading states and requests fresh, unfiltered aggregate counts', () => {
     renderHomeHero({user: {id: 'librarian'}}, {data: undefined, loading: true});
 
-    assert.equal(screen.getByText('Loading product count…').getAttribute('role'), 'status');
-    assert.equal(screen.getByText('Loading model count…').getAttribute('role'), 'status');
+    assert.equal(screen.getAllByLabelText('Loading').length, 2);
     assert.ok(document.querySelector('[data-slot="card"]'));
     assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
     assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');

@@ -1,6 +1,7 @@
 import {parse} from 'graphql';
 import type {TypedDocumentNode} from '@graphql-typed-document-node/core';
 import type {ApolloClient} from '@apollo/client';
+import type {QueryProductsQuery} from '@/types/gql/graphql';
 
 export type LocationId = string;
 
@@ -75,6 +76,20 @@ export type LocationParentQueryVariables = {
 
 export type LocationParentQueryResult = {
     archive_location_by_id: Pick<LocationRow, 'id' | 'name' | 'status' | 'slug' | 'description' | 'type' | 'geo' | 'location'> | null;
+};
+
+export type LocationProductsQueryVariables = {
+    id: LocationId;
+    limit?: number | null;
+    page?: number | null;
+    sort?: string[] | null;
+};
+
+export type LocationProductsQueryResult = {
+    archive_location_by_id: {
+        contains_products: Array<QueryProductsQuery['product'][number] | null> | null;
+        contains_products_func: { count: number | null } | null;
+    } | null;
 };
 
 export type LocationAncestorPath = {
@@ -174,6 +189,38 @@ export const LOCATION_PARENT_QUERY = parse(/* GraphQL */ `
         }
     }
 `) as TypedDocumentNode<LocationParentQueryResult, LocationParentQueryVariables>;
+
+export const LOCATION_PRODUCTS_QUERY = parse(/* GraphQL */ `
+    query QueryLocationProducts($id: ID!, $limit: Int, $page: Int, $sort: [String]) {
+        archive_location_by_id(id: $id) {
+            contains_products(limit: $limit, page: $page, sort: $sort) {
+                id
+                status
+                imei
+                description
+                location {
+                    id
+                    slug
+                    name
+                    type
+                }
+                model_id {
+                    id
+                    name
+                    display_name
+                    brand_id {
+                        id
+                        name
+                    }
+                    slug
+                }
+            }
+            contains_products_func {
+                count
+            }
+        }
+    }
+`) as TypedDocumentNode<LocationProductsQueryResult, LocationProductsQueryVariables>;
 
 export async function lookupLocationById(client: ApolloClient, id: LocationId) {
     const result = await client.query({

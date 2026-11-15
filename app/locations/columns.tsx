@@ -66,12 +66,15 @@ export function LocationRowActions({location}: { location: Location }) {
                 />
                 <DropdownMenuContent>
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>Copy</DropdownMenuLabel>
                         <DropdownMenuItem
                             onClick={() => navigator.clipboard.writeText(location_slug + encodeURIComponent(location.id))}
                         >
                             <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Print</DropdownMenuLabel>
                         <DropdownMenuItem onClick={handleQuickPrint}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
                         </DropdownMenuItem>

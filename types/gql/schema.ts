@@ -2,7 +2,6 @@ import type {GraphQLResolveInfo, GraphQLScalarType, GraphQLScalarTypeConfig} fro
 
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -27,8 +26,6 @@ export enum EventEnum {
 
 export type Mutation = {
     __typename?: 'Mutation';
-    create_archive_location_assets_item?: Maybe<Archive_Location_Assets>;
-    create_archive_location_assets_items: Array<Archive_Location_Assets>;
     create_archive_location_item?: Maybe<Archive_Location>;
     create_archive_location_items: Array<Archive_Location>;
     create_blog_item?: Maybe<Blog>;
@@ -87,8 +84,6 @@ export type Mutation = {
     create_sponsors_items: Array<Sponsors>;
     create_team_item?: Maybe<Team>;
     create_team_items: Array<Team>;
-    delete_archive_location_assets_item?: Maybe<Delete_One>;
-    delete_archive_location_assets_items?: Maybe<Delete_Many>;
     delete_archive_location_item?: Maybe<Delete_One>;
     delete_archive_location_items?: Maybe<Delete_Many>;
     delete_blog_item?: Maybe<Delete_One>;
@@ -147,9 +142,6 @@ export type Mutation = {
     delete_sponsors_items?: Maybe<Delete_Many>;
     delete_team_item?: Maybe<Delete_One>;
     delete_team_items?: Maybe<Delete_Many>;
-    update_archive_location_assets_batch: Array<Archive_Location_Assets>;
-    update_archive_location_assets_item?: Maybe<Archive_Location_Assets>;
-    update_archive_location_assets_items: Array<Archive_Location_Assets>;
     update_archive_location_batch: Array<Archive_Location>;
     update_archive_location_item?: Maybe<Archive_Location>;
     update_archive_location_items: Array<Archive_Location>;
@@ -237,22 +229,6 @@ export type Mutation = {
     update_team_batch: Array<Team>;
     update_team_item?: Maybe<Team>;
     update_team_items: Array<Team>;
-};
-
-
-export type MutationCreate_Archive_Location_Assets_ItemArgs = {
-    data: Create_Archive_Location_Assets_Input;
-};
-
-
-export type MutationCreate_Archive_Location_Assets_ItemsArgs = {
-    data?: InputMaybe<Array<Create_Archive_Location_Assets_Input>>;
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
@@ -720,16 +696,6 @@ export type MutationCreate_Team_ItemsArgs = {
 };
 
 
-export type MutationDelete_Archive_Location_Assets_ItemArgs = {
-    id: Scalars['ID']['input'];
-};
-
-
-export type MutationDelete_Archive_Location_Assets_ItemsArgs = {
-    ids: Array<InputMaybe<Scalars['ID']['input']>>;
-};
-
-
 export type MutationDelete_Archive_Location_ItemArgs = {
     id: Scalars['ID']['input'];
 };
@@ -1017,35 +983,6 @@ export type MutationDelete_Team_ItemArgs = {
 
 export type MutationDelete_Team_ItemsArgs = {
     ids: Array<InputMaybe<Scalars['ID']['input']>>;
-};
-
-
-export type MutationUpdate_Archive_Location_Assets_BatchArgs = {
-    data?: InputMaybe<Array<Update_Archive_Location_Assets_Input>>;
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type MutationUpdate_Archive_Location_Assets_ItemArgs = {
-    data: Update_Archive_Location_Assets_Input;
-    id: Scalars['ID']['input'];
-};
-
-
-export type MutationUpdate_Archive_Location_Assets_ItemsArgs = {
-    data: Update_Archive_Location_Assets_Input;
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
-    ids: Array<InputMaybe<Scalars['ID']['input']>>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
@@ -1893,10 +1830,6 @@ export type Query = {
     __typename?: 'Query';
     archive_location: Array<Archive_Location>;
     archive_location_aggregated: Array<Archive_Location_Aggregated>;
-    archive_location_assets: Array<Archive_Location_Assets>;
-    archive_location_assets_aggregated: Array<Archive_Location_Assets_Aggregated>;
-    archive_location_assets_by_id?: Maybe<Archive_Location_Assets>;
-    archive_location_assets_by_version?: Maybe<Version_Archive_Location_Assets>;
     archive_location_by_id?: Maybe<Archive_Location>;
     archive_location_by_version?: Maybe<Version_Archive_Location>;
     blog: Array<Blog>;
@@ -2032,39 +1965,6 @@ export type QueryArchive_Location_AggregatedArgs = {
     page?: InputMaybe<Scalars['Int']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type QueryArchive_Location_AssetsArgs = {
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type QueryArchive_Location_Assets_AggregatedArgs = {
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
-    groupBy?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type QueryArchive_Location_Assets_By_IdArgs = {
-    id: Scalars['ID']['input'];
-    version?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type QueryArchive_Location_Assets_By_VersionArgs = {
-    id: Scalars['ID']['input'];
-    version: Scalars['String']['input'];
 };
 
 
@@ -3005,7 +2905,6 @@ export type QueryTeam_By_VersionArgs = {
 
 export type Subscription = {
     __typename?: 'Subscription';
-    archive_location_assets_mutated?: Maybe<Archive_Location_Assets_Mutated>;
     archive_location_mutated?: Maybe<Archive_Location_Mutated>;
     blog_like_mutated?: Maybe<Blog_Like_Mutated>;
     blog_mutated?: Maybe<Blog_Mutated>;
@@ -3053,11 +2952,6 @@ export type Subscription = {
     resources_mutated?: Maybe<Resources_Mutated>;
     sponsors_mutated?: Maybe<Sponsors_Mutated>;
     team_mutated?: Maybe<Team_Mutated>;
-};
-
-
-export type SubscriptionArchive_Location_Assets_MutatedArgs = {
-    event?: InputMaybe<EventEnum>;
 };
 
 
@@ -3297,10 +3191,10 @@ export type SubscriptionTeam_MutatedArgs = {
 
 export type Archive_Location = {
     __typename?: 'archive_location';
-    assets?: Maybe<Array<Maybe<Archive_Location_Assets>>>;
-    assets_func?: Maybe<Count_Functions>;
     contains?: Maybe<Array<Maybe<Archive_Location>>>;
     contains_func?: Maybe<Count_Functions>;
+    contains_products?: Maybe<Array<Maybe<Product>>>;
+    contains_products_func?: Maybe<Count_Functions>;
     date_created?: Maybe<Scalars['Date']['output']>;
     date_created_func?: Maybe<Datetime_Functions>;
     date_updated?: Maybe<Scalars['Date']['output']>;
@@ -3318,8 +3212,8 @@ export type Archive_Location = {
 };
 
 
-export type Archive_LocationAssetsArgs = {
-    filter?: InputMaybe<Archive_Location_Assets_Filter>;
+export type Archive_LocationContainsArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -3328,8 +3222,8 @@ export type Archive_LocationAssetsArgs = {
 };
 
 
-export type Archive_LocationContainsArgs = {
-    filter?: InputMaybe<Archive_Location_Filter>;
+export type Archive_LocationContains_ProductsArgs = {
+    filter?: InputMaybe<Product_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -3383,15 +3277,13 @@ export type Archive_Location_Aggregated = {
 
 export type Archive_Location_Aggregated_Count = {
     __typename?: 'archive_location_aggregated_count';
-    assets?: Maybe<Scalars['Int']['output']>;
-    /** Any Locations stored inside this one, if any. Usually this is blank for a container. */
     contains?: Maybe<Scalars['Int']['output']>;
+    contains_products?: Maybe<Scalars['Int']['output']>;
     date_created?: Maybe<Scalars['Int']['output']>;
     date_updated?: Maybe<Scalars['Int']['output']>;
     description?: Maybe<Scalars['Int']['output']>;
     geo?: Maybe<Scalars['Int']['output']>;
     id?: Maybe<Scalars['Int']['output']>;
-    /** The Location this Location is stored within. */
     location?: Maybe<Scalars['Int']['output']>;
     name?: Maybe<Scalars['Int']['output']>;
     slug?: Maybe<Scalars['Int']['output']>;
@@ -3404,81 +3296,16 @@ export type Archive_Location_Aggregated_Count = {
 export type Archive_Location_Aggregated_Fields = {
     __typename?: 'archive_location_aggregated_fields';
     id?: Maybe<Scalars['Float']['output']>;
-    /** The Location this Location is stored within. */
     location?: Maybe<Scalars['Float']['output']>;
-};
-
-export type Archive_Location_Assets = {
-    __typename?: 'archive_location_assets';
-    archive_location_id?: Maybe<Archive_Location>;
-    collection?: Maybe<Scalars['String']['output']>;
-    id: Scalars['ID']['output'];
-    item?: Maybe<Archive_Location_Assets_Item_Union>;
-};
-
-
-export type Archive_Location_AssetsArchive_Location_IdArgs = {
-    filter?: InputMaybe<Archive_Location_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-export type Archive_Location_Assets_Aggregated = {
-    __typename?: 'archive_location_assets_aggregated';
-    avg?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-    avgDistinct?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-    count?: Maybe<Archive_Location_Assets_Aggregated_Count>;
-    countAll?: Maybe<Scalars['Int']['output']>;
-    countDistinct?: Maybe<Archive_Location_Assets_Aggregated_Count>;
-    group?: Maybe<Scalars['JSON']['output']>;
-    max?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-    min?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-    sum?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-    sumDistinct?: Maybe<Archive_Location_Assets_Aggregated_Fields>;
-};
-
-export type Archive_Location_Assets_Aggregated_Count = {
-    __typename?: 'archive_location_assets_aggregated_count';
-    archive_location_id?: Maybe<Scalars['Int']['output']>;
-    collection?: Maybe<Scalars['Int']['output']>;
-    id?: Maybe<Scalars['Int']['output']>;
-    item?: Maybe<Scalars['Int']['output']>;
-};
-
-export type Archive_Location_Assets_Aggregated_Fields = {
-    __typename?: 'archive_location_assets_aggregated_fields';
-    archive_location_id?: Maybe<Scalars['Float']['output']>;
-    id?: Maybe<Scalars['Float']['output']>;
-};
-
-export type Archive_Location_Assets_Filter = {
-    _and?: InputMaybe<Array<InputMaybe<Archive_Location_Assets_Filter>>>;
-    _or?: InputMaybe<Array<InputMaybe<Archive_Location_Assets_Filter>>>;
-    archive_location_id?: InputMaybe<Archive_Location_Filter>;
-    collection?: InputMaybe<String_Filter_Operators>;
-    id?: InputMaybe<Number_Filter_Operators>;
-    item__product?: InputMaybe<Product_Filter>;
-};
-
-export type Archive_Location_Assets_Item_Union = Product;
-
-export type Archive_Location_Assets_Mutated = {
-    __typename?: 'archive_location_assets_mutated';
-    data?: Maybe<Archive_Location_Assets>;
-    event?: Maybe<EventEnum>;
-    key: Scalars['ID']['output'];
 };
 
 export type Archive_Location_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Archive_Location_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Archive_Location_Filter>>>;
-    assets?: InputMaybe<Archive_Location_Assets_Filter>;
-    assets_func?: InputMaybe<Count_Function_Filter_Operators>;
     contains?: InputMaybe<Archive_Location_Filter>;
     contains_func?: InputMaybe<Count_Function_Filter_Operators>;
+    contains_products?: InputMaybe<Product_Filter>;
+    contains_products_func?: InputMaybe<Count_Function_Filter_Operators>;
     date_created?: InputMaybe<Date_Filter_Operators>;
     date_created_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     date_updated?: InputMaybe<Date_Filter_Operators>;
@@ -3907,16 +3734,9 @@ export type Count_Functions = {
     count?: Maybe<Scalars['Int']['output']>;
 };
 
-export type Create_Archive_Location_Assets_Input = {
-    archive_location_id?: InputMaybe<Create_Archive_Location_Input>;
-    collection?: InputMaybe<Scalars['String']['input']>;
-    id?: InputMaybe<Scalars['ID']['input']>;
-    item?: InputMaybe<Scalars['String']['input']>;
-};
-
 export type Create_Archive_Location_Input = {
-    assets?: InputMaybe<Array<InputMaybe<Create_Archive_Location_Assets_Input>>>;
     contains?: InputMaybe<Array<InputMaybe<Create_Archive_Location_Input>>>;
+    contains_products?: InputMaybe<Array<InputMaybe<Create_Product_Input>>>;
     date_created?: InputMaybe<Scalars['Date']['input']>;
     date_updated?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
@@ -7148,16 +6968,9 @@ export type Team_Mutated = {
     key: Scalars['ID']['output'];
 };
 
-export type Update_Archive_Location_Assets_Input = {
-    archive_location_id?: InputMaybe<Update_Archive_Location_Input>;
-    collection?: InputMaybe<Scalars['String']['input']>;
-    id?: InputMaybe<Scalars['ID']['input']>;
-    item?: InputMaybe<Scalars['String']['input']>;
-};
-
 export type Update_Archive_Location_Input = {
-    assets?: InputMaybe<Array<InputMaybe<Update_Archive_Location_Assets_Input>>>;
     contains?: InputMaybe<Array<InputMaybe<Update_Archive_Location_Input>>>;
+    contains_products?: InputMaybe<Array<InputMaybe<Update_Product_Input>>>;
     date_created?: InputMaybe<Scalars['Date']['input']>;
     date_updated?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
@@ -7576,8 +7389,8 @@ export type Update_Team_Input = {
 
 export type Version_Archive_Location = {
     __typename?: 'version_archive_location';
-    assets?: Maybe<Scalars['JSON']['output']>;
     contains?: Maybe<Scalars['JSON']['output']>;
+    contains_products?: Maybe<Scalars['JSON']['output']>;
     date_created?: Maybe<Scalars['Date']['output']>;
     date_updated?: Maybe<Scalars['Date']['output']>;
     description?: Maybe<Scalars['String']['output']>;
@@ -7590,14 +7403,6 @@ export type Version_Archive_Location = {
     type?: Maybe<Scalars['String']['output']>;
     user_created?: Maybe<Scalars['JSON']['output']>;
     user_updated?: Maybe<Scalars['JSON']['output']>;
-};
-
-export type Version_Archive_Location_Assets = {
-    __typename?: 'version_archive_location_assets';
-    archive_location_id?: Maybe<Scalars['JSON']['output']>;
-    collection?: Maybe<Scalars['String']['output']>;
-    id?: Maybe<Scalars['ID']['output']>;
-    item?: Maybe<Scalars['String']['output']>;
 };
 
 export type Version_Blog = {
@@ -8023,12 +7828,6 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 ) => TResult | Promise<TResult>;
 
 
-/** Mapping of union types */
-export type ResolversUnionTypes<_RefType extends Record<string, unknown>> = {
-    archive_location_assets_item_union: (Product);
-};
-
-
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = {
     Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
@@ -8046,23 +7845,10 @@ export type ResolversTypes = {
     Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
     String: ResolverTypeWrapper<Scalars['String']['output']>;
     Subscription: ResolverTypeWrapper<Record<PropertyKey, never>>;
-    archive_location: ResolverTypeWrapper<Omit<Archive_Location, 'assets'> & {
-        assets?: Maybe<Array<Maybe<ResolversTypes['archive_location_assets']>>>
-    }>;
+    archive_location: ResolverTypeWrapper<Archive_Location>;
     archive_location_aggregated: ResolverTypeWrapper<Archive_Location_Aggregated>;
     archive_location_aggregated_count: ResolverTypeWrapper<Archive_Location_Aggregated_Count>;
     archive_location_aggregated_fields: ResolverTypeWrapper<Archive_Location_Aggregated_Fields>;
-    archive_location_assets: ResolverTypeWrapper<Omit<Archive_Location_Assets, 'item'> & {
-        item?: Maybe<ResolversTypes['archive_location_assets_item_union']>
-    }>;
-    archive_location_assets_aggregated: ResolverTypeWrapper<Archive_Location_Assets_Aggregated>;
-    archive_location_assets_aggregated_count: ResolverTypeWrapper<Archive_Location_Assets_Aggregated_Count>;
-    archive_location_assets_aggregated_fields: ResolverTypeWrapper<Archive_Location_Assets_Aggregated_Fields>;
-    archive_location_assets_filter: Archive_Location_Assets_Filter;
-    archive_location_assets_item_union: ResolverTypeWrapper<ResolversUnionTypes<ResolversTypes>['archive_location_assets_item_union']>;
-    archive_location_assets_mutated: ResolverTypeWrapper<Omit<Archive_Location_Assets_Mutated, 'data'> & {
-        data?: Maybe<ResolversTypes['archive_location_assets']>
-    }>;
     archive_location_filter: Archive_Location_Filter;
     archive_location_mutated: ResolverTypeWrapper<Archive_Location_Mutated>;
     big_int_filter_operators: Big_Int_Filter_Operators;
@@ -8098,7 +7884,6 @@ export type ResolversTypes = {
     contact_form_mutated: ResolverTypeWrapper<Contact_Form_Mutated>;
     count_function_filter_operators: Count_Function_Filter_Operators;
     count_functions: ResolverTypeWrapper<Count_Functions>;
-    create_archive_location_assets_input: Create_Archive_Location_Assets_Input;
     create_archive_location_input: Create_Archive_Location_Input;
     create_blog_input: Create_Blog_Input;
     create_blog_like_input: Create_Blog_Like_Input;
@@ -8327,7 +8112,6 @@ export type ResolversTypes = {
     team_aggregated_fields: ResolverTypeWrapper<Team_Aggregated_Fields>;
     team_filter: Team_Filter;
     team_mutated: ResolverTypeWrapper<Team_Mutated>;
-    update_archive_location_assets_input: Update_Archive_Location_Assets_Input;
     update_archive_location_input: Update_Archive_Location_Input;
     update_blog_input: Update_Blog_Input;
     update_blog_like_input: Update_Blog_Like_Input;
@@ -8362,7 +8146,6 @@ export type ResolversTypes = {
     update_sponsors_input: Update_Sponsors_Input;
     update_team_input: Update_Team_Input;
     version_archive_location: ResolverTypeWrapper<Version_Archive_Location>;
-    version_archive_location_assets: ResolverTypeWrapper<Version_Archive_Location_Assets>;
     version_blog: ResolverTypeWrapper<Version_Blog>;
     version_blog_like: ResolverTypeWrapper<Version_Blog_Like>;
     version_brand: ResolverTypeWrapper<Version_Brand>;
@@ -8409,23 +8192,10 @@ export type ResolversParentTypes = {
     Query: Record<PropertyKey, never>;
     String: Scalars['String']['output'];
     Subscription: Record<PropertyKey, never>;
-    archive_location: Omit<Archive_Location, 'assets'> & {
-        assets?: Maybe<Array<Maybe<ResolversParentTypes['archive_location_assets']>>>
-    };
+    archive_location: Archive_Location;
     archive_location_aggregated: Archive_Location_Aggregated;
     archive_location_aggregated_count: Archive_Location_Aggregated_Count;
     archive_location_aggregated_fields: Archive_Location_Aggregated_Fields;
-    archive_location_assets: Omit<Archive_Location_Assets, 'item'> & {
-        item?: Maybe<ResolversParentTypes['archive_location_assets_item_union']>
-    };
-    archive_location_assets_aggregated: Archive_Location_Assets_Aggregated;
-    archive_location_assets_aggregated_count: Archive_Location_Assets_Aggregated_Count;
-    archive_location_assets_aggregated_fields: Archive_Location_Assets_Aggregated_Fields;
-    archive_location_assets_filter: Archive_Location_Assets_Filter;
-    archive_location_assets_item_union: ResolversUnionTypes<ResolversParentTypes>['archive_location_assets_item_union'];
-    archive_location_assets_mutated: Omit<Archive_Location_Assets_Mutated, 'data'> & {
-        data?: Maybe<ResolversParentTypes['archive_location_assets']>
-    };
     archive_location_filter: Archive_Location_Filter;
     archive_location_mutated: Archive_Location_Mutated;
     big_int_filter_operators: Big_Int_Filter_Operators;
@@ -8461,7 +8231,6 @@ export type ResolversParentTypes = {
     contact_form_mutated: Contact_Form_Mutated;
     count_function_filter_operators: Count_Function_Filter_Operators;
     count_functions: Count_Functions;
-    create_archive_location_assets_input: Create_Archive_Location_Assets_Input;
     create_archive_location_input: Create_Archive_Location_Input;
     create_blog_input: Create_Blog_Input;
     create_blog_like_input: Create_Blog_Like_Input;
@@ -8690,7 +8459,6 @@ export type ResolversParentTypes = {
     team_aggregated_fields: Team_Aggregated_Fields;
     team_filter: Team_Filter;
     team_mutated: Team_Mutated;
-    update_archive_location_assets_input: Update_Archive_Location_Assets_Input;
     update_archive_location_input: Update_Archive_Location_Input;
     update_blog_input: Update_Blog_Input;
     update_blog_like_input: Update_Blog_Like_Input;
@@ -8725,7 +8493,6 @@ export type ResolversParentTypes = {
     update_sponsors_input: Update_Sponsors_Input;
     update_team_input: Update_Team_Input;
     version_archive_location: Version_Archive_Location;
-    version_archive_location_assets: Version_Archive_Location_Assets;
     version_blog: Version_Blog;
     version_blog_like: Version_Blog_Like;
     version_brand: Version_Brand;
@@ -8781,8 +8548,6 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 }
 
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
-    create_archive_location_assets_item?: Resolver<Maybe<ResolversTypes['archive_location_assets']>, ParentType, ContextType, RequireFields<MutationCreate_Archive_Location_Assets_ItemArgs, 'data'>>;
-    create_archive_location_assets_items?: Resolver<Array<ResolversTypes['archive_location_assets']>, ParentType, ContextType, Partial<MutationCreate_Archive_Location_Assets_ItemsArgs>>;
     create_archive_location_item?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationCreate_Archive_Location_ItemArgs, 'data'>>;
     create_archive_location_items?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<MutationCreate_Archive_Location_ItemsArgs>>;
     create_blog_item?: Resolver<Maybe<ResolversTypes['blog']>, ParentType, ContextType, RequireFields<MutationCreate_Blog_ItemArgs, 'data'>>;
@@ -8841,8 +8606,6 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     create_sponsors_items?: Resolver<Array<ResolversTypes['sponsors']>, ParentType, ContextType, Partial<MutationCreate_Sponsors_ItemsArgs>>;
     create_team_item?: Resolver<Maybe<ResolversTypes['team']>, ParentType, ContextType, RequireFields<MutationCreate_Team_ItemArgs, 'data'>>;
     create_team_items?: Resolver<Array<ResolversTypes['team']>, ParentType, ContextType, Partial<MutationCreate_Team_ItemsArgs>>;
-    delete_archive_location_assets_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_Assets_ItemArgs, 'id'>>;
-    delete_archive_location_assets_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_Assets_ItemsArgs, 'ids'>>;
     delete_archive_location_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_ItemArgs, 'id'>>;
     delete_archive_location_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_ItemsArgs, 'ids'>>;
     delete_blog_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Blog_ItemArgs, 'id'>>;
@@ -8901,9 +8664,6 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     delete_sponsors_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Sponsors_ItemsArgs, 'ids'>>;
     delete_team_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Team_ItemArgs, 'id'>>;
     delete_team_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Team_ItemsArgs, 'ids'>>;
-    update_archive_location_assets_batch?: Resolver<Array<ResolversTypes['archive_location_assets']>, ParentType, ContextType, Partial<MutationUpdate_Archive_Location_Assets_BatchArgs>>;
-    update_archive_location_assets_item?: Resolver<Maybe<ResolversTypes['archive_location_assets']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_Assets_ItemArgs, 'data' | 'id'>>;
-    update_archive_location_assets_items?: Resolver<Array<ResolversTypes['archive_location_assets']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_Assets_ItemsArgs, 'data' | 'ids'>>;
     update_archive_location_batch?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<MutationUpdate_Archive_Location_BatchArgs>>;
     update_archive_location_item?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_ItemArgs, 'data' | 'id'>>;
     update_archive_location_items?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_ItemsArgs, 'data' | 'ids'>>;
@@ -8996,10 +8756,6 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
     archive_location?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<QueryArchive_LocationArgs>>;
     archive_location_aggregated?: Resolver<Array<ResolversTypes['archive_location_aggregated']>, ParentType, ContextType, Partial<QueryArchive_Location_AggregatedArgs>>;
-    archive_location_assets?: Resolver<Array<ResolversTypes['archive_location_assets']>, ParentType, ContextType, Partial<QueryArchive_Location_AssetsArgs>>;
-    archive_location_assets_aggregated?: Resolver<Array<ResolversTypes['archive_location_assets_aggregated']>, ParentType, ContextType, Partial<QueryArchive_Location_Assets_AggregatedArgs>>;
-    archive_location_assets_by_id?: Resolver<Maybe<ResolversTypes['archive_location_assets']>, ParentType, ContextType, RequireFields<QueryArchive_Location_Assets_By_IdArgs, 'id'>>;
-    archive_location_assets_by_version?: Resolver<Maybe<ResolversTypes['version_archive_location_assets']>, ParentType, ContextType, RequireFields<QueryArchive_Location_Assets_By_VersionArgs, 'id' | 'version'>>;
     archive_location_by_id?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<QueryArchive_Location_By_IdArgs, 'id'>>;
     archive_location_by_version?: Resolver<Maybe<ResolversTypes['version_archive_location']>, ParentType, ContextType, RequireFields<QueryArchive_Location_By_VersionArgs, 'id' | 'version'>>;
     blog?: Resolver<Array<ResolversTypes['blog']>, ParentType, ContextType, Partial<QueryBlogArgs>>;
@@ -9117,7 +8873,6 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
 };
 
 export type SubscriptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
-    archive_location_assets_mutated?: SubscriptionResolver<Maybe<ResolversTypes['archive_location_assets_mutated']>, "archive_location_assets_mutated", ParentType, ContextType, Partial<SubscriptionArchive_Location_Assets_MutatedArgs>>;
     archive_location_mutated?: SubscriptionResolver<Maybe<ResolversTypes['archive_location_mutated']>, "archive_location_mutated", ParentType, ContextType, Partial<SubscriptionArchive_Location_MutatedArgs>>;
     blog_like_mutated?: SubscriptionResolver<Maybe<ResolversTypes['blog_like_mutated']>, "blog_like_mutated", ParentType, ContextType, Partial<SubscriptionBlog_Like_MutatedArgs>>;
     blog_mutated?: SubscriptionResolver<Maybe<ResolversTypes['blog_mutated']>, "blog_mutated", ParentType, ContextType, Partial<SubscriptionBlog_MutatedArgs>>;
@@ -9168,10 +8923,10 @@ export type SubscriptionResolvers<ContextType = any, ParentType extends Resolver
 };
 
 export type Archive_LocationResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location'] = ResolversParentTypes['archive_location']> = {
-    assets?: Resolver<Maybe<Array<Maybe<ResolversTypes['archive_location_assets']>>>, ParentType, ContextType, Partial<Archive_LocationAssetsArgs>>;
-    assets_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     contains?: Resolver<Maybe<Array<Maybe<ResolversTypes['archive_location']>>>, ParentType, ContextType, Partial<Archive_LocationContainsArgs>>;
     contains_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<Array<Maybe<ResolversTypes['product']>>>, ParentType, ContextType, Partial<Archive_LocationContains_ProductsArgs>>;
+    contains_products_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     date_created_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
@@ -9202,8 +8957,8 @@ export type Archive_Location_AggregatedResolvers<ContextType = any, ParentType e
 };
 
 export type Archive_Location_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_aggregated_count'] = ResolversParentTypes['archive_location_aggregated_count']> = {
-    assets?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     contains?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     date_created?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     date_updated?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
@@ -9221,48 +8976,6 @@ export type Archive_Location_Aggregated_CountResolvers<ContextType = any, Parent
 export type Archive_Location_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_aggregated_fields'] = ResolversParentTypes['archive_location_aggregated_fields']> = {
     id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     location?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
-};
-
-export type Archive_Location_AssetsResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets'] = ResolversParentTypes['archive_location_assets']> = {
-    archive_location_id?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<Archive_Location_AssetsArchive_Location_IdArgs>>;
-    collection?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    item?: Resolver<Maybe<ResolversTypes['archive_location_assets_item_union']>, ParentType, ContextType>;
-};
-
-export type Archive_Location_Assets_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets_aggregated'] = ResolversParentTypes['archive_location_assets_aggregated']> = {
-    avg?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-    avgDistinct?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-    count?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_count']>, ParentType, ContextType>;
-    countAll?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-    countDistinct?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_count']>, ParentType, ContextType>;
-    group?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
-    max?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-    min?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-    sum?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-    sumDistinct?: Resolver<Maybe<ResolversTypes['archive_location_assets_aggregated_fields']>, ParentType, ContextType>;
-};
-
-export type Archive_Location_Assets_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets_aggregated_count'] = ResolversParentTypes['archive_location_assets_aggregated_count']> = {
-    archive_location_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-    collection?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-    id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-    item?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-};
-
-export type Archive_Location_Assets_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets_aggregated_fields'] = ResolversParentTypes['archive_location_assets_aggregated_fields']> = {
-    archive_location_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
-    id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
-};
-
-export type Archive_Location_Assets_Item_UnionResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets_item_union'] = ResolversParentTypes['archive_location_assets_item_union']> = {
-    __resolveType: TypeResolveFn<'product', ParentType, ContextType>;
-};
-
-export type Archive_Location_Assets_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_assets_mutated'] = ResolversParentTypes['archive_location_assets_mutated']> = {
-    data?: Resolver<Maybe<ResolversTypes['archive_location_assets']>, ParentType, ContextType>;
-    event?: Resolver<Maybe<ResolversTypes['EventEnum']>, ParentType, ContextType>;
-    key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type Archive_Location_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_mutated'] = ResolversParentTypes['archive_location_mutated']> = {
@@ -10738,7 +10451,6 @@ export type ProductResolvers<ContextType = any, ParentType extends ResolversPare
     note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
 export type Product_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['product_aggregated'] = ResolversParentTypes['product_aggregated']> = {
@@ -11039,8 +10751,8 @@ export type Team_MutatedResolvers<ContextType = any, ParentType extends Resolver
 };
 
 export type Version_Archive_LocationResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_archive_location'] = ResolversParentTypes['version_archive_location']> = {
-    assets?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     contains?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -11053,13 +10765,6 @@ export type Version_Archive_LocationResolvers<ContextType = any, ParentType exte
     type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     user_created?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     user_updated?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
-};
-
-export type Version_Archive_Location_AssetsResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_archive_location_assets'] = ResolversParentTypes['version_archive_location_assets']> = {
-    archive_location_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
-    collection?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
-    item?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type Version_BlogResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_blog'] = ResolversParentTypes['version_blog']> = {
@@ -11383,12 +11088,6 @@ export type Resolvers<ContextType = any> = {
     archive_location_aggregated?: Archive_Location_AggregatedResolvers<ContextType>;
     archive_location_aggregated_count?: Archive_Location_Aggregated_CountResolvers<ContextType>;
     archive_location_aggregated_fields?: Archive_Location_Aggregated_FieldsResolvers<ContextType>;
-    archive_location_assets?: Archive_Location_AssetsResolvers<ContextType>;
-    archive_location_assets_aggregated?: Archive_Location_Assets_AggregatedResolvers<ContextType>;
-    archive_location_assets_aggregated_count?: Archive_Location_Assets_Aggregated_CountResolvers<ContextType>;
-    archive_location_assets_aggregated_fields?: Archive_Location_Assets_Aggregated_FieldsResolvers<ContextType>;
-    archive_location_assets_item_union?: Archive_Location_Assets_Item_UnionResolvers<ContextType>;
-    archive_location_assets_mutated?: Archive_Location_Assets_MutatedResolvers<ContextType>;
     archive_location_mutated?: Archive_Location_MutatedResolvers<ContextType>;
     blog?: BlogResolvers<ContextType>;
     blog_aggregated?: Blog_AggregatedResolvers<ContextType>;
@@ -11570,7 +11269,6 @@ export type Resolvers<ContextType = any> = {
     team_aggregated_fields?: Team_Aggregated_FieldsResolvers<ContextType>;
     team_mutated?: Team_MutatedResolvers<ContextType>;
     version_archive_location?: Version_Archive_LocationResolvers<ContextType>;
-    version_archive_location_assets?: Version_Archive_Location_AssetsResolvers<ContextType>;
     version_blog?: Version_BlogResolvers<ContextType>;
     version_blog_like?: Version_Blog_LikeResolvers<ContextType>;
     version_brand?: Version_BrandResolvers<ContextType>;
