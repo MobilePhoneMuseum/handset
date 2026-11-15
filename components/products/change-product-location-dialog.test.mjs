@@ -31,12 +31,15 @@ const currentLocation = {id: 'current-loc', name: 'Current Location'};
 const locationSlug = 'i.mpm.ax/loc/';
 let lookupCalls;
 let mutationCalls;
+let mutationDocuments;
 let invalidationCalls;
 let toastCalls;
 let locationChangedCalls;
 let lookupHandler;
 let mutationHandler;
 let invalidationHandler;
+const singleMutation = {};
+const batchMutation = {};
 
 const componentModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
@@ -46,7 +49,8 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@apollo/client/react') {
             return {
                 useApolloClient: () => productClient,
-                useMutation: () => [async (options) => {
+                useMutation: (document) => [async (options) => {
+                    mutationDocuments.push(document);
                     mutationCalls.push(options);
                     return mutationHandler(options);
                 }],
@@ -92,7 +96,9 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/toast') {
             return {toast: {add: (toast) => toastCalls.push(toast)}};
         }
-        if (specifier === '@/app/products/change-product-location') return {CHANGE_PRODUCT_LOCATION: {}};
+        if (specifier === '@/app/products/change-product-location') {
+            return {CHANGE_PRODUCT_LOCATION: singleMutation, CHANGE_PRODUCT_LOCATIONS: batchMutation};
+        }
         if (specifier === '@/app/locations/location-queries') {
             return {
                 lookupLocationById: (...args) => {
@@ -134,7 +140,8 @@ new Function('require', 'module', 'exports', compiled)(
 const {ChangeProductLocationDialog} = componentModule.exports;
 
 function DialogHarness({
-                           productId = 'product-1',
+                           productId,
+                           productIds,
                            currentLocation: rowLocation = currentLocation,
                            onLocationChanged = (nextLocation) => locationChangedCalls.push(nextLocation),
                        } = {}) {
@@ -144,8 +151,7 @@ function DialogHarness({
         null,
         React.createElement('button', {type: 'button', onClick: () => setOpen(true)}, 'Open change location'),
         React.createElement(ChangeProductLocationDialog, {
-            productId,
-            currentLocation: rowLocation,
+            ...(productIds ? {productIds} : {productId: productId ?? 'product-1', currentLocation: rowLocation}),
             open,
             onOpenChange: setOpen,
             onLocationChanged,
@@ -172,6 +178,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
     beforeEach(() => {
         lookupCalls = [];
         mutationCalls = [];
+        mutationDocuments = [];
         invalidationCalls = [];
         toastCalls = [];
         locationChangedCalls = [];
@@ -181,6 +188,94 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
     });
 
     afterEach(() => cleanup());
+
+    it('sets one verified location on all selected products without displaying a current location', async () => {
+        mutationHandler = async () => ({data: {update_product_items: [{id: 'product-1'}, {id: 'product-2'}]}});
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        assert.ok(screen.getByRole('heading', {name: 'Set Product Locations'}));
+        assert.equal(screen.queryByLabelText('Current Location'), null);
+        fillLocationLink();
+        await act(async () => fireEvent.click(screen.getByRole('button', {name: 'Set location'})));
+
+        assert.deepEqual(lookupCalls, [[productClient, 'loc-1']]);
+        assert.deepEqual(mutationDocuments, [batchMutation]);
+        assert.deepEqual(mutationCalls, [{
+            variables: {
+                ids: ['product-1', 'product-2'],
+                data: {location: {id: 'loc-1'}}
+            }
+        }]);
+        assert.deepEqual(invalidationCalls, [[productClient, ['product-1', 'product-2']]]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
+        assert.equal(screen.queryByRole('dialog'), null);
+    });
+
+    it('reports partial bulk updates without clearing the selection and refreshes the product cache', async () => {
+        mutationHandler = async () => ({data: {update_product_items: [{id: 'product-1'}]}});
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        fillLocationLink();
+        await act(async () => fireEvent.click(screen.getByRole('button', {name: 'Set location'})));
+
+        assert.match(screen.getByRole('alert').textContent, /1 of 2 products/);
+        assert.deepEqual(invalidationCalls, [[productClient, ['product-1', 'product-2']]]);
+        assert.deepEqual(locationChangedCalls, []);
+        assert.ok(screen.getByRole('dialog'));
+    });
+
+    it('does not perform a bulk mutation when location verification fails', async () => {
+        lookupHandler = async () => null;
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        fillLocationLink();
+        await act(async () => fireEvent.click(screen.getByRole('button', {name: 'Set location'})));
+
+        assert.match(screen.getByRole('alert').textContent, /No accessible location/);
+        assert.deepEqual(mutationCalls, []);
+        assert.deepEqual(locationChangedCalls, []);
+    });
+
+    it('keeps the batch dialog open when the update fails', async () => {
+        mutationHandler = async () => {
+            throw new Error('Network unavailable');
+        };
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        fillLocationLink();
+        await act(async () => fireEvent.click(screen.getByRole('button', {name: 'Set location'})));
+
+        assert.match(screen.getByRole('alert').textContent, /Unable to update/);
+        assert.deepEqual(locationChangedCalls, []);
+        assert.ok(screen.getByRole('dialog'));
+    });
+
+    it('warns when the bulk update succeeds but the product list cannot refresh', async () => {
+        mutationHandler = async () => ({data: {update_product_items: [{id: 'product-1'}, {id: 'product-2'}]}});
+        invalidationHandler = async () => false;
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        fillLocationLink();
+        await act(async () => fireEvent.click(screen.getByRole('button', {name: 'Set location'})));
+
+        assert.equal(toastCalls.at(-1).type, 'warning');
+        assert.match(toastCalls.at(-1).description, /could not be refreshed/);
+        assert.equal(locationChangedCalls.length, 1);
+        assert.equal(screen.queryByRole('dialog'), null);
+    });
+
+    it('prevents duplicate bulk submissions while the location lookup is pending', async () => {
+        let resolveLookup;
+        lookupHandler = () => new Promise((resolve) => {
+            resolveLookup = resolve;
+        });
+        mutationHandler = async () => ({data: {update_product_items: [{id: 'product-1'}, {id: 'product-2'}]}});
+        render(React.createElement(DialogHarness, {productIds: ['product-1', 'product-2']}));
+        fillLocationLink();
+        const form = screen.getByRole('button', {name: 'Set location'}).closest('form');
+
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+        assert.equal(lookupCalls.length, 1);
+        assert.equal(screen.getByRole('button', {name: 'Saving...'}).disabled, true);
+        await act(async () => resolveLookup(location));
+        assert.equal(mutationCalls.length, 1);
+    });
     it('shows an accessible labeled field and resets the input after cancellation', () => {
         render(React.createElement(DialogHarness));
         assert.ok(screen.getByRole('heading', {name: 'Change Product Location'}));
@@ -290,6 +385,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         assert.equal(screen.queryByRole('dialog'), null);
         assert.equal(lookupCalls[0][0], productClient);
         assert.equal(lookupCalls[0][1], 'loc-1');
+        assert.deepEqual(mutationDocuments, [singleMutation]);
         assert.deepEqual(mutationCalls[0].variables, {
             id: 'product-1',
             data: {location: {id: 'loc-1'}},

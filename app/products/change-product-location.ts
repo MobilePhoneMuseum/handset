@@ -32,3 +32,20 @@ export const CHANGE_PRODUCT_LOCATION = gql(`
         }
     }
 `) as TypedDocumentNode<ChangeProductLocationMutation, ChangeProductLocationMutationVariables>;
+
+type ChangeProductLocationsMutation = {
+    update_product_items: Array<{ id: string }>;
+};
+
+type ChangeProductLocationsMutationVariables = {
+    ids: string[];
+    data: Update_Product_Input;
+};
+
+export const CHANGE_PRODUCT_LOCATIONS = gql(`
+    mutation ChangeProductLocations($ids: [ID]!, $data: update_product_input!) {
+        update_product_items(ids: $ids, data: $data) {
+            id
+        }
+    }
+`) as TypedDocumentNode<ChangeProductLocationsMutation, ChangeProductLocationsMutationVariables>;

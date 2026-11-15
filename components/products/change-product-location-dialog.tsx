@@ -7,22 +7,23 @@ import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,} from '@
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {toast} from '@/components/ui/toast';
-import {CHANGE_PRODUCT_LOCATION} from '@/app/products/change-product-location';
+import {CHANGE_PRODUCT_LOCATION, CHANGE_PRODUCT_LOCATIONS} from '@/app/products/change-product-location';
 import {lookupLocationById} from '@/app/locations/location-queries';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {location_slug} from '@/lib/location-slug';
 import {LocationUriPathError, parseLocationLink} from '@/lib/validations/location-link';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {ArrowDown02Icon, Loading03Icon} from '@hugeicons/core-free-icons';
+import {ArrowDown02Icon, Loading03Icon, Location08Icon} from '@hugeicons/core-free-icons';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
-interface ChangeProductLocationDialogProps {
-    productId: string;
-    currentLocation: { id: string; name: string | null } | null;
+type ChangeProductLocationDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onLocationChanged?: (location: { id: string; name: string | null }) => void;
-}
+} & (
+    | { productId: string; currentLocation: { id: string; name: string | null } | null; productIds?: never }
+    | { productIds: string[]; productId?: never; currentLocation?: never }
+    );
 
 function getActionableError(error: unknown, action: 'lookup' | 'update'): string {
     const message = error instanceof Error ? error.message : '';
@@ -39,6 +40,7 @@ function getActionableError(error: unknown, action: 'lookup' | 'update'): string
 
 export function ChangeProductLocationDialog({
                                                 productId,
+                                                productIds,
                                                 currentLocation,
                                                 open,
                                                 onOpenChange,
@@ -46,12 +48,14 @@ export function ChangeProductLocationDialog({
                                             }: ChangeProductLocationDialogProps) {
     const client = useApolloClient();
     const [changeProductLocation] = useMutation(CHANGE_PRODUCT_LOCATION);
+    const [changeProductLocations] = useMutation(CHANGE_PRODUCT_LOCATIONS);
     const [locationLink, setLocationLink] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const submissionInProgress = useRef(false);
-    const inputId = `change-product-location-${productId}`;
+    const isBatch = productIds !== undefined;
+    const inputId = `change-product-location-${productId ?? 'batch'}`;
     const currentLocationInputId = `${inputId}-current`;
     const descriptionId = `${inputId}-description`;
     const errorId = `${inputId}-error`;
@@ -100,23 +104,40 @@ export function ChangeProductLocationDialog({
             }
 
             action = 'update';
-            const result = await changeProductLocation({
-                variables: {
-                    id: productId,
-                    data: {location: {id: location.id}},
-                },
-            });
-            if (!result.data?.update_product_item) {
-                setError('The product was not updated. Check your access and try again.');
-                return;
+            if (productIds) {
+                if (productIds.length === 0) {
+                    setError('Select at least one product to update.');
+                    return;
+                }
+                const result = await changeProductLocations({
+                    variables: {ids: productIds, data: {location: {id: location.id}}},
+                });
+                const updatedIds = new Set(result.data?.update_product_items?.map((product) => product.id) ?? []);
+                const updatedCount = productIds.filter((id) => updatedIds.has(id)).length;
+                if (updatedCount !== productIds.length) {
+                    const refreshed = await invalidateProductCache(client, productIds);
+                    setError(`${updatedCount} of ${productIds.length} products were confirmed updated. Check your access and try again.${refreshed ? '' : ' Reload the Products list to see the latest locations.'}`);
+                    return;
+                }
+            } else {
+                const result = await changeProductLocation({
+                    variables: {
+                        id: productId,
+                        data: {location: {id: location.id}},
+                    },
+                });
+                if (!result.data?.update_product_item) {
+                    setError('The product was not updated. Check your access and try again.');
+                    return;
+                }
             }
 
             onLocationChanged?.({id: location.id, name: location.name});
-            const refreshed = await invalidateProductCache(client, productId);
+            const refreshed = await invalidateProductCache(client, productIds ?? productId);
             if (refreshed) {
                 toast.add({
                     type: 'success',
-                    description: `Product location updated to ${location.name || 'the selected location'}.`,
+                    description: `${isBatch ? `${productIds.length} product locations` : 'Product location'} updated to ${location.name || 'the selected location'}.`,
                 });
             } else {
                 toast.add({
@@ -138,21 +159,29 @@ export function ChangeProductLocationDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent showCloseButton={!pending}>
                 <DialogHeader>
-                    <DialogTitle>Change Product Location</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2 text-primary">
+                        <HugeiconsIcon icon={Location08Icon}
+                                       className="size-5"/>
+                        {isBatch ? 'Set Product Locations' : 'Change Product Location'}
+                    </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit}>
                     <FieldGroup className="gap-2">
-                        <Field>
-                            <FieldLabel htmlFor={currentLocationInputId}>Current Location</FieldLabel>
-                            <Input
-                                id={currentLocationInputId}
-                                value={currentLocationName}
-                                readOnly
-                                disabled
-                            />
-                        </Field>
-                        <HugeiconsIcon aria-hidden="true" className="mx-auto text-xl text-muted-foreground"
-                                       icon={ArrowDown02Icon}/>
+                        {!isBatch && (
+                            <>
+                                <Field>
+                                    <FieldLabel htmlFor={currentLocationInputId}>Current Location</FieldLabel>
+                                    <Input
+                                        id={currentLocationInputId}
+                                        value={currentLocationName}
+                                        readOnly
+                                        disabled
+                                    />
+                                </Field>
+                                <HugeiconsIcon aria-hidden="true" className="mx-auto text-xl text-muted-foreground"
+                                               icon={ArrowDown02Icon}/>
+                            </>
+                        )}
                         <Field data-invalid={Boolean(error)} data-disabled={pending}>
                             <FieldLabel htmlFor={inputId}>New Location</FieldLabel>
                             <Tooltip>
@@ -194,7 +223,7 @@ export function ChangeProductLocationDialog({
                         <Button type="submit" disabled={pending}>
                             {pending &&
                                 <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
-                            {pending ? 'Saving...' : 'Change location'}
+                            {pending ? 'Saving...' : isBatch ? 'Set location' : 'Change location'}
                         </Button>
                     </DialogFooter>
                 </form>

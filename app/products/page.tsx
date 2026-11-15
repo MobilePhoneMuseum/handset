@@ -9,12 +9,13 @@ import type {PaginationState, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {FlipPhoneIcon, Loading03Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
+import {FlipPhoneIcon, Loading03Icon, Location08Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
 import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {columns, type Product} from '@/app/products/columns';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
@@ -69,6 +70,10 @@ export default function Page() {
     const [searchInput, setSearchInput] = React.useState<string>('');
     const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
     const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const [locationBatch, setLocationBatch] = React.useState<{
+        productIds: string[];
+        clearSelection: () => void;
+    } | null>(null);
 
     const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
@@ -192,6 +197,16 @@ export default function Page() {
                         <>
                             <Button
                                 size="sm"
+                                onClick={() => setLocationBatch({
+                                    productIds: selectedProducts.map((product) => product.id),
+                                    clearSelection,
+                                })}
+                            >
+                                <HugeiconsIcon icon={Location08Icon}/>
+                                Set Location
+                            </Button>
+                            <Button
+                                size="sm"
                                 onClick={() => handleBatchPrint(selectedProducts, clearSelection)}
                                 disabled={isPrinting}
                                 className="gap-1.5"
@@ -219,6 +234,16 @@ export default function Page() {
                     )}
                 />
             </div>
+            {locationBatch && (
+                <ChangeProductLocationDialog
+                    productIds={locationBatch.productIds}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setLocationBatch(null);
+                    }}
+                    onLocationChanged={() => locationBatch.clearSelection()}
+                />
+            )}
         </>
     );
 }
