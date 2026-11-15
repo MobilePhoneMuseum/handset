@@ -113,8 +113,17 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/lib/validations/location-link') {
             return require('../../lib/validations/location-link.ts');
         }
-        if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
-        if (specifier === '@hugeicons/core-free-icons') return {Loading03Icon: {}};
+        if (specifier === '@hugeicons/react') {
+            return {
+                HugeiconsIcon: ({icon, ...props}) => React.createElement('span', {
+                    ...props,
+                    'data-testid': icon?.name === 'ArrowDown02Icon' ? 'transition-icon' : undefined,
+                }),
+            };
+        }
+        if (specifier === '@hugeicons/core-free-icons') {
+            return {ArrowDown02Icon: {name: 'ArrowDown02Icon'}, Loading03Icon: {name: 'Loading03Icon'}};
+        }
         throw new Error(`Unexpected dependency: ${specifier}`);
     },
     componentModule,
@@ -182,7 +191,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         const source = screen.getByLabelText('Current Location');
         assert.equal(source.value, 'Current Location');
         assert.equal(source.readOnly, true);
-        const arrow = screen.getByText('↓');
+        const arrow = screen.getByTestId('transition-icon');
         const destination = screen.getByLabelText('New Location');
         assert.ok(source.compareDocumentPosition(arrow) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
         assert.ok(arrow.compareDocumentPosition(destination) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -217,6 +226,23 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         submitForm();
 
         assert.match(screen.getByRole('alert').textContent, /i\.mpm\.ax\/loc\/\[ID\]/i);
+        assert.equal(lookupCalls.length, 0);
+        assert.equal(mutationCalls.length, 0);
+        assert.equal(invalidationCalls.length, 0);
+    });
+
+    it('clears and refocuses the input for a configured-host URI without the location path', async () => {
+        render(React.createElement(DialogHarness));
+        fillLocationLink('https://i.mpm.ax/123');
+        await submitAndFlush();
+
+        const input = screen.getByLabelText('New Location');
+        assert.equal(
+            screen.getByRole('alert').textContent,
+            "That isn't a Location URI. Please scan a Location URI, or enter the ID manually.",
+        );
+        assert.equal(input.value, '');
+        assert.equal(document.activeElement, input);
         assert.equal(lookupCalls.length, 0);
         assert.equal(mutationCalls.length, 0);
         assert.equal(invalidationCalls.length, 0);

@@ -11,7 +11,7 @@ import {CHANGE_PRODUCT_LOCATION} from '@/app/products/change-product-location';
 import {lookupLocationById} from '@/app/locations/location-queries';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {location_slug} from '@/lib/location-slug';
-import {parseLocationLink} from '@/lib/validations/location-link';
+import {LocationUriPathError, parseLocationLink} from '@/lib/validations/location-link';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {ArrowDown02Icon, Loading03Icon} from '@hugeicons/core-free-icons';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
@@ -45,6 +45,7 @@ export function ChangeProductLocationDialog({
     const client = useApolloClient();
     const [changeProductLocation] = useMutation(CHANGE_PRODUCT_LOCATION);
     const [locationLink, setLocationLink] = useState('');
+    const inputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const submissionInProgress = useRef(false);
@@ -74,6 +75,12 @@ export function ChangeProductLocationDialog({
         try {
             locationId = parseLocationLink(locationLink, location_slug);
         } catch (validationError: unknown) {
+            if (validationError instanceof LocationUriPathError) {
+                setLocationLink('');
+                setError(validationError.message);
+                inputRef.current?.focus();
+                return;
+            }
             setError(validationError instanceof Error ? validationError.message : 'Enter a valid location ID or link.');
             return;
         }
@@ -148,6 +155,7 @@ export function ChangeProductLocationDialog({
                             <Tooltip>
                                 <TooltipTrigger>
                                     <Input
+                                        ref={inputRef}
                                         id={inputId}
                                         value={locationLink}
                                         onChange={(event) => {
