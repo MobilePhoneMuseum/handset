@@ -3,17 +3,31 @@
 import {useSyncExternalStore} from "react"
 import {HugeiconsIcon} from "@hugeicons/react"
 import {SlidersHorizontalIcon} from "@hugeicons/core-free-icons"
-
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {SidebarMenuButton, SidebarMenuItem} from "@/components/ui/sidebar"
 import {useLabelAutoprint} from "@/hooks/use-local-configuration"
+import {
+    Drawer,
+    DrawerClose,
+    DrawerContent,
+    DrawerDescription,
+    DrawerFooter,
+    DrawerHeader,
+    DrawerTitle,
+    DrawerTrigger
+} from "@/components/ui/drawer";
+import {Button} from "@/components/ui/button";
+import {
+    Field,
+    FieldContent,
+    FieldDescription,
+    FieldGroup,
+    FieldLabel,
+    FieldLegend,
+    FieldSeparator,
+    FieldSet,
+    FieldTitle
+} from "@/components/ui/field";
+import {Switch} from "@/components/ui/switch";
 
 const subscribeToMount = () => () => {
 }
@@ -26,28 +40,51 @@ export function ConfigurationMenu() {
 
     return (
         <SidebarMenuItem>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={
-                        <SidebarMenuButton>
-                            <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-4"/>
-                            <span>Configure Handset...</span>
-                        </SidebarMenuButton>
-                    }
-                />
-                <DropdownMenuContent align="start" side="right">
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Labels</DropdownMenuLabel>
-                        <DropdownMenuCheckboxItem
-                            checked={isMounted && autoprintLabels}
-                            disabled={!isMounted}
-                            onCheckedChange={setAutoprintLabels}
-                        >
-                            Autoprint on Creation
-                        </DropdownMenuCheckboxItem>
-                    </DropdownMenuGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <Drawer swipeDirection="left">
+                <DrawerTrigger render={<SidebarMenuButton/>}><HugeiconsIcon
+                    icon={SlidersHorizontalIcon}
+                    className="size-4"/>
+                    <span>Configure Handset...</span></DrawerTrigger>
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle>Handset Configuration</DrawerTitle>
+                        <DrawerDescription>This configuration is local to this browser.</DrawerDescription>
+                    </DrawerHeader>
+                    <div className="p-4">
+                        <FieldGroup className="mx-auto">
+                            <FieldSet>
+                                <FieldLegend variant="label">
+                                    Label Printing
+                                </FieldLegend>
+                                <FieldLabel htmlFor="terms-checkbox-desc">
+                                    <Field orientation="horizontal">
+                                        <FieldContent>
+                                            <FieldTitle>
+                                                Autoprint on Creation
+                                            </FieldTitle>
+                                            <FieldDescription>
+                                                Automatically prints the default number of labels when creating a new
+                                                Object.
+                                            </FieldDescription>
+                                        </FieldContent>
+                                        <Switch
+                                            id="terms-checkbox-desc"
+                                            name="terms-checkbox-desc"
+                                            checked={isMounted && autoprintLabels}
+                                            disabled={!isMounted}
+                                            onCheckedChange={setAutoprintLabels}
+                                        />
+                                    </Field>
+                                </FieldLabel>
+                            </FieldSet>
+                            <FieldSeparator/>
+                        </FieldGroup>
+                    </div>
+                    <DrawerFooter>
+                        <DrawerClose render={<Button variant="outline"/>}>Close</DrawerClose>
+                    </DrawerFooter>
+                </DrawerContent>
+            </Drawer>
         </SidebarMenuItem>
     )
 }

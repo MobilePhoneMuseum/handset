@@ -139,12 +139,18 @@ export function createLocationColumns(onNavigate: () => void) {
             cell: ({row}) => {
                 return (
                     <div className="flex items-center">
-                    <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
-                        {location_slug}
-                    </span>
-                        <span className="font-mono">
-                        {row.original.id}
-                    </span>
+                        <Link
+                            href={`/location/${encodeURIComponent(row.original.id)}`}
+                            onClick={onNavigate}
+                            className="font-medium  underline-offset-4 hover:underline"
+                        >
+                            <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                                {location_slug}
+                            </span>
+                            <span className="font-mono">
+                                {row.original.id}
+                            </span>
+                        </Link>
                     </div>
                 );
             },
@@ -156,7 +162,7 @@ export function createLocationColumns(onNavigate: () => void) {
                 <Link
                     href={`/location/${encodeURIComponent(row.original.id)}`}
                     onClick={onNavigate}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    className="font-medium underline-offset-4 hover:underline"
                 >
                     {row.original.name || 'Unnamed location'}
                 </Link>
