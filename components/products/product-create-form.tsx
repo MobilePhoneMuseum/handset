@@ -16,6 +16,7 @@ import {
     FlipPhoneIcon,
     HoldPhoneIcon,
     Loading03Icon,
+    Location08Icon,
     PrinterIcon,
     PrinterXIcon,
     UserIcon,
@@ -42,6 +43,7 @@ import {productFormSchema, type ProductFormValues, productImeiSchema,} from '@/l
 import {type ModelItem, ModelSelectOrCreate,} from '@/components/products/model-select-or-create';
 import {type DonorItem, DonorSelectOrCreate,} from '@/components/products/donor-select-or-create';
 import {ProductImageCapture} from '@/components/products/product-image-capture';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {ButtonGroup, ButtonGroupText} from "../ui/button-group";
 import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
@@ -107,6 +109,11 @@ export function ProductCreateForm() {
     const shouldFocusImeiAfterSuccessCloseRef = React.useRef(false);
 
     const [createdProduct, setCreatedProduct] = React.useState<CreatedProductItem | null>(null);
+    const [createdProductLocation, setCreatedProductLocation] = React.useState<{
+        id: string;
+        name: string | null
+    } | null>(null);
+    const [isLocationDialogOpen, setIsLocationDialogOpen] = React.useState(false);
     const [isSuccessDialogOpen, setIsSuccessDialogOpen] = React.useState(false);
 
     const [createProduct, {loading: isSubmitting}] = useMutation<{
@@ -230,6 +237,8 @@ export function ProductCreateForm() {
                     description: `Product #${created.id} registered successfully`,
                 });
                 setCreatedProduct(created);
+                setCreatedProductLocation(null);
+                setIsLocationDialogOpen(false);
                 setIsSuccessDialogOpen(true);
             }
         } catch (err: unknown) {
@@ -287,6 +296,8 @@ export function ProductCreateForm() {
         shouldFocusImeiAfterSuccessCloseRef.current = true;
         setIsSuccessDialogOpen(false);
         setCreatedProduct(null);
+        setCreatedProductLocation(null);
+        setIsLocationDialogOpen(false);
         setScanImei('');
         setCheckedImei(null);
         setImeiLookupError(null);
@@ -676,37 +687,50 @@ export function ProductCreateForm() {
                     {/*        )}*/}
                     {/*    </div>*/}
                     {/*)}*/}
+                    <div className="flex flex-col flex-wrap sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <ButtonGroup>
+                                <ButtonGroupText render={<Label/>}
+                                                 className="border-input">{isPrinting ? (
+                                    <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                ) : (
+                                    <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
+                                )}
+                                    Print Labels:
+                                </ButtonGroupText>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handlePrintCreatedLabel(1)}
+                                    disabled={isPrinting || !isConnected}
+                                    className="px-3 bg-primary-foreground"
+                                >
+
+                                    1x
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handlePrintCreatedLabel(2)}
+                                    disabled={isPrinting || !isConnected}
+                                    className="px-3 bg-primary-foreground"
+                                >
+                                    2x
+                                </Button>
+                            </ButtonGroup>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="bg-primary-foreground"
+                                onClick={() => setIsLocationDialogOpen(true)}
+                                disabled={!createdProduct}
+                            >
+                                <HugeiconsIcon icon={Location08Icon}/>
+                                Set Location
+                            </Button>
+                        </div>
+                    </div>
                     <DialogFooter className="flex flex-col flex-wrap sm:justify-between gap-2">
-                        <ButtonGroup>
-                            <ButtonGroupText render={<Label/>}
-                                             className="border-input">{isPrinting ? (
-                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                            ) : (
-                                <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
-                            )}
-                                Print Labels:
-                            </ButtonGroupText>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => handlePrintCreatedLabel(1)}
-                                disabled={isPrinting || !isConnected}
-                                className="px-3 bg-secondary"
-                            >
-
-                                1x
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => handlePrintCreatedLabel(2)}
-                                disabled={isPrinting || !isConnected}
-                                className="px-3 bg-secondary"
-                            >
-                                2x
-                            </Button>
-                        </ButtonGroup>
-
                         <div className="flex items-center gap-2">
                             <Button
                                 type="button"
@@ -726,6 +750,13 @@ export function ProductCreateForm() {
                             </Button>
                         </div>
                     </DialogFooter>
+                    {createdProduct && <ChangeProductLocationDialog
+                        productId={createdProduct.id}
+                        currentLocation={createdProductLocation}
+                        open={isLocationDialogOpen}
+                        onOpenChange={setIsLocationDialogOpen}
+                        onLocationChanged={setCreatedProductLocation}
+                    />}
                 </DialogContent>
             </Dialog>
         </div>

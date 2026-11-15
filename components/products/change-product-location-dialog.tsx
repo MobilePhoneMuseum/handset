@@ -21,6 +21,7 @@ interface ChangeProductLocationDialogProps {
     currentLocation: { id: string; name: string | null } | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onLocationChanged?: (location: { id: string; name: string | null }) => void;
 }
 
 function getActionableError(error: unknown, action: 'lookup' | 'update'): string {
@@ -41,6 +42,7 @@ export function ChangeProductLocationDialog({
                                                 currentLocation,
                                                 open,
                                                 onOpenChange,
+                                                onLocationChanged,
                                             }: ChangeProductLocationDialogProps) {
     const client = useApolloClient();
     const [changeProductLocation] = useMutation(CHANGE_PRODUCT_LOCATION);
@@ -109,6 +111,7 @@ export function ChangeProductLocationDialog({
                 return;
             }
 
+            onLocationChanged?.({id: location.id, name: location.name});
             const refreshed = await invalidateProductCache(client, productId);
             if (refreshed) {
                 toast.add({

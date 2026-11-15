@@ -33,6 +33,7 @@ let lookupCalls;
 let mutationCalls;
 let invalidationCalls;
 let toastCalls;
+let locationChangedCalls;
 let lookupHandler;
 let mutationHandler;
 let invalidationHandler;
@@ -132,7 +133,11 @@ new Function('require', 'module', 'exports', compiled)(
 
 const {ChangeProductLocationDialog} = componentModule.exports;
 
-function DialogHarness({productId = 'product-1', currentLocation: rowLocation = currentLocation} = {}) {
+function DialogHarness({
+                           productId = 'product-1',
+                           currentLocation: rowLocation = currentLocation,
+                           onLocationChanged = (nextLocation) => locationChangedCalls.push(nextLocation),
+                       } = {}) {
     const [open, setOpen] = React.useState(true);
     return React.createElement(
         React.Fragment,
@@ -143,6 +148,7 @@ function DialogHarness({productId = 'product-1', currentLocation: rowLocation = 
             currentLocation: rowLocation,
             open,
             onOpenChange: setOpen,
+            onLocationChanged,
         }),
     );
 }
@@ -168,6 +174,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         mutationCalls = [];
         invalidationCalls = [];
         toastCalls = [];
+        locationChangedCalls = [];
         lookupHandler = async () => location;
         mutationHandler = async () => ({data: {update_product_item: {id: 'product-1', location}}});
         invalidationHandler = async () => true;
@@ -181,6 +188,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
 
         assert.equal(screen.queryByRole('dialog'), null);
+        assert.deepEqual(locationChangedCalls, []);
         fireEvent.click(screen.getByRole('button', {name: 'Open change location'}));
         assert.equal(screen.getByLabelText('New Location').value, '');
     });
@@ -287,6 +295,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
             data: {location: {id: 'loc-1'}},
         });
         assert.deepEqual(invalidationCalls, [[productClient, 'product-1']]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
         assert.equal(toastCalls[0].type, 'success');
         assert.match(toastCalls[0].description, /New Location/);
     });
@@ -314,6 +323,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
         assert.equal(screen.getByLabelText('New Location').value, 'i.mpm.ax/loc/loc-1');
         assert.equal(invalidationCalls.length, 0);
         assert.equal(toastCalls.length, 0);
+        assert.deepEqual(locationChangedCalls, []);
     });
 
     it('reports mutation network failures without invalidating the product cache', async () => {
