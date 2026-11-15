@@ -19,6 +19,7 @@ import {NavSecondary} from "@/components/nav-secondary";
 import Link from "next/link";
 import {AppEnvBadge} from "@/components/app-env-badge";
 import {NavArchive} from "@/components/nav-archive";
+import {NavUsefulLinks} from "@/components/nav-useful-links";
 
 export function AppSidebar({...props}: React.ComponentProps<typeof Sidebar>) {
     return (
@@ -40,6 +41,7 @@ export function AppSidebar({...props}: React.ComponentProps<typeof Sidebar>) {
             <SidebarContent>
                 <NavMain/>
                 <NavArchive/>
+                <NavUsefulLinks/>
                 {/*<NavDocuments items={data.documents} />*/}
                 {/*<NavSecondary items={data.navSecondary} className="mt-auto" />*/}
             </SidebarContent>

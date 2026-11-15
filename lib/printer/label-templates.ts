@@ -323,7 +323,7 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
 
   <!-- Short URL -->
   <text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="22" fill="black">
-    ${new URL(env.appShortUrl).host}loc/${locationId}
+    ${new URL(env.appShortUrl).host}/loc/${locationId}
   </text>
 </svg>
     `.trim();

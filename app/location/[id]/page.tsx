@@ -8,21 +8,38 @@ import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-ta
 import {DataTable} from '@/components/data-table';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {Location08Icon} from '@hugeicons/core-free-icons';
+import {ClipboardCopyIcon, Location02Icon, Location08Icon, Menu01Icon, PrinterIcon} from '@hugeicons/core-free-icons';
 import {StatusBadge} from '@/components/status-badge';
 import {getLocationStatusLabel} from '@/app/locations/location-status';
+import {getLocationTypeLabel} from '@/lib/location-type';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Skeleton} from '@/components/ui/skeleton';
 import {
     buildLocationFilterVariables,
     LOCATION_LIST_QUERY,
     LOCATION_PARENT_QUERY,
-    LOCATION_PRODUCTS_QUERY
+    LOCATION_PRODUCTS_QUERY,
+    type LocationParentQueryResult,
 } from '@/app/locations/location-queries';
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
 import {columns as productColumns, type Product} from '@/app/products/columns';
 import env from "@/lib/env";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {Button} from '@/components/ui/button';
+import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
+import {location_slug} from "@/lib/location-slug";
+import {usePrinter} from '@/hooks/use-printer';
+import {toast} from '@/components/ui/toast';
+import {locationLabelTemplate} from '@/lib/printer/label-templates';
+import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 
 const initialProductPagination: PaginationState = {pageIndex: 0, pageSize: 20};
 
@@ -119,8 +136,12 @@ export default function LocationPage() {
 
     return (
         <>
-            <PageHeadbar title={(location?.type ?? 'Location') + ' - ' + (location?.name ?? '')}
-                         icon={<HugeiconsIcon icon={Location08Icon}/>}/>
+            <PageHeadbar
+                title={(location?.type ?? 'Location') + ' - ' + (location?.name ?? '')}
+                icon={<HugeiconsIcon icon={Location08Icon}/>}
+            >
+                {location && <LocationPageActions key={location.id} location={location}/>}
+            </PageHeadbar>
 
             <main className="space-y-6 p-4">
                 <LocationBreadcrumb
@@ -162,7 +183,7 @@ export default function LocationPage() {
                                         ) : '—'}
                                     </DetailField>
                                     <DetailField label="Slug" className="font-mono">{location.slug || '—'}</DetailField>
-                                    <DetailField label="Type">{location.type || '—'}</DetailField>
+                                    <DetailField label="Type">{getLocationTypeLabel(location.type) || '—'}</DetailField>
                                     <DetailField label="Parent">
                                         {location.location ? (
                                             <Link
@@ -247,6 +268,83 @@ export default function LocationPage() {
                     </>
                 )}
             </main>
+        </>
+    );
+}
+
+function LocationPageActions({location}: {
+    location: NonNullable<LocationParentQueryResult['archive_location_by_id']>;
+}) {
+    const [parentDialogOpen, setParentDialogOpen] = React.useState(false);
+    const [previewOpen, setPreviewOpen] = React.useState(false);
+    const {isConnected, printLabel} = usePrinter();
+
+    const handleQuickPrint = async () => {
+        if (!isConnected) {
+            toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
+            return;
+        }
+        try {
+            const ok = await printLabel(location, locationLabelTemplate, {labelSize: 'small_47x20', copies: 1});
+            if (ok) {
+                toast.add({
+                    type: 'success',
+                    description: `Printed label for ${locationLabelTemplate.displayName(location)}`,
+                });
+            } else {
+                toast.add({type: 'error', description: 'Print job failed.'});
+            }
+        } catch {
+            toast.add({type: 'error', description: 'An error occurred while printing.'});
+        }
+    };
+
+    return (
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={<Button variant="outline"><HugeiconsIcon icon={Menu01Icon}/> Actions...</Button>}
+                />
+                <DropdownMenuContent>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Copy</DropdownMenuLabel>
+                        <DropdownMenuItem
+                            onClick={() => navigator.clipboard.writeText(location_slug + encodeURIComponent(location.id))}
+                        >
+                            <HugeiconsIcon icon={ClipboardCopyIcon}/> Copy URI
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Quick Modify</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => setParentDialogOpen(true)}>
+                            <HugeiconsIcon icon={Location02Icon} data-icon="inline-start"/> Parent Location
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Print</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={handleQuickPrint}>
+                            <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
+                            <HugeiconsIcon icon={PrinterIcon}/> Preview &amp; Print...
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <LabelPreviewDialog
+                item={location}
+                template={locationLabelTemplate}
+                open={previewOpen}
+                onOpenChange={setPreviewOpen}
+            />
+            <ChangeLocationParentDialog
+                key={location.id}
+                locationId={location.id}
+                locationName={location.name?.trim() || `Unnamed location (${location.id})`}
+                canRemoveParent={Boolean(location.location)}
+                open={parentDialogOpen}
+                onOpenChange={setParentDialogOpen}
+            />
         </>
     );
 }

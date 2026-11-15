@@ -41,7 +41,6 @@ export function NavArchive({...props}) {
                                 <span>Products</span>
                             </SidebarMenuButton>
                         </Link>
-
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroupContent>

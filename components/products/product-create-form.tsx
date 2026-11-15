@@ -15,6 +15,7 @@ import {
     CheckmarkCircle02Icon,
     FlipPhoneIcon,
     HoldPhoneIcon,
+    InformationCircleIcon,
     Loading03Icon,
     Location08Icon,
     PrinterIcon,
@@ -38,6 +39,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/
 import {Field, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {toast} from '@/components/ui/toast';
 import {usePrinter} from '@/hooks/use-printer';
+import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
 import {CREATE_PRODUCT, LOOKUP_PRODUCT_BY_IMEI} from '@/app/products/new/queries';
 import {productFormSchema, type ProductFormValues, productImeiSchema,} from '@/lib/validations/product';
 import {type ModelItem, ModelSelectOrCreate,} from '@/components/products/model-select-or-create';
@@ -96,6 +98,7 @@ interface ExistingProductLookup {
 export function ProductCreateForm() {
     const router = useRouter();
     const {isConnected, isPrinting, printLabel} = usePrinter();
+    const isLabelAutoprintEnabled = useLabelAutoprintEnabled();
     const apolloClient = useApolloClient();
 
     const [scanImei, setScanImei] = React.useState('');
@@ -240,6 +243,9 @@ export function ProductCreateForm() {
                 setCreatedProductLocation(null);
                 setIsLocationDialogOpen(false);
                 setIsSuccessDialogOpen(true);
+                if (getLabelAutoprint()) {
+                    void handlePrintCreatedLabel(2, created);
+                }
             }
         } catch (err: unknown) {
             const errorMessage = err instanceof Error ? err.message : 'Failed to create product';
@@ -258,8 +264,8 @@ export function ProductCreateForm() {
         void form.handleSubmit(onSubmit)(event);
     };
 
-    const handlePrintCreatedLabel = async (copies: number) => {
-        if (!createdProduct) return;
+    const handlePrintCreatedLabel = async (copies: number, productToPrint = createdProduct) => {
+        if (!productToPrint) return;
         if (!isConnected) {
             toast.add({
                 type: 'error',
@@ -267,9 +273,16 @@ export function ProductCreateForm() {
             });
             return;
         }
+        if (isPrinting) {
+            toast.add({
+                type: 'error',
+                description: 'Printer is busy. Please wait for the current print job to finish.'
+            });
+            return;
+        }
 
         try {
-            const ok = await printLabel(createdProduct, productLabelTemplate, {
+            const ok = await printLabel(productToPrint, productLabelTemplate, {
                 labelSize: 'small_47x20',
                 copies: copies,
             });
@@ -560,24 +573,35 @@ export function ProductCreateForm() {
                     </Card>
 
                     {/* Submit Actions */}
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-end pt-2">
-                        <Button
-                            type="submit"
-                            disabled={checkedImei === null || isSubmitting}
-                            className="gap-2 sm:min-w-40"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                                    Registering...
-                                </>
-                            ) : (
-                                <>
-                                    <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
-                                    Register Product
-                                </>
-                            )}
-                        </Button>
+                    <div className="flex flex-col gap-3 pt-2">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-end">
+                            <Button
+                                type="submit"
+                                disabled={checkedImei === null || isSubmitting}
+                                className="gap-2 sm:min-w-40"
+                            >
+                                {isSubmitting ? (
+                                    <>
+                                        <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                        Registering...
+                                    </>
+                                ) : (
+                                    <>
+                                        <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
+                                        Register Product
+                                    </>
+                                )}
+                            </Button>
+                        </div>
+                        {isLabelAutoprintEnabled && (
+                            <Alert>
+                                <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
+                                <AlertTitle>Label Autoprint is on</AlertTitle>
+                                <AlertDescription>
+                                    Submitting this form will automatically attempt to print 2 product labels.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                     </div>
                 </fieldset>
             </form>

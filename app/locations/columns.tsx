@@ -6,6 +6,7 @@ import {DataTableFeatures} from '@/components/data-table-features';
 import {DataTableColumnHeader} from '@/components/data-table-column-header';
 import {StatusBadge} from '@/components/status-badge';
 import {getLocationStatusLabel} from './location-status';
+import {getLocationTypeLabel} from '@/lib/location-type';
 import type {LocationRow} from './location-queries';
 import React, {useState} from "react";
 import {usePrinter} from "@/hooks/use-printer";
@@ -21,9 +22,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {Button} from "@/components/ui/button";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {ClipboardCopy, MoreHorizontalIcon, PrinterIcon,} from "@hugeicons/core-free-icons";
+import {ClipboardCopy, Location02Icon, MoreHorizontalIcon, PrinterIcon,} from "@hugeicons/core-free-icons";
 import {LabelPreviewDialog} from "@/components/printer/label-preview-dialog";
 import {location_slug} from '@/lib/location-slug';
+import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
+import {Checkbox} from '@/components/ui/checkbox';
 
 export type Location = LocationRow;
 
@@ -32,6 +35,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 export function LocationRowActions({location}: { location: Location }) {
     const {isConnected, printLabel} = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
+    const [parentDialogOpen, setParentDialogOpen] = useState(false);
 
     const handleQuickPrint = async () => {
         if (!isConnected) {
@@ -74,6 +78,12 @@ export function LocationRowActions({location}: { location: Location }) {
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
+                        <DropdownMenuLabel>Quick Modify</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => setParentDialogOpen(true)}>
+                            <HugeiconsIcon icon={Location02Icon}/> Parent Location
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
                         <DropdownMenuLabel>Print</DropdownMenuLabel>
                         <DropdownMenuItem onClick={handleQuickPrint}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
@@ -91,12 +101,39 @@ export function LocationRowActions({location}: { location: Location }) {
                 open={previewOpen}
                 onOpenChange={setPreviewOpen}
             />
+            <ChangeLocationParentDialog
+                locationId={location.id}
+                locationName={location.name?.trim() || `Unnamed location (${location.id})`}
+                canRemoveParent={Boolean(location.location)}
+                open={parentDialogOpen}
+                onOpenChange={setParentDialogOpen}
+            />
         </>
     );
 }
 
 export function createLocationColumns(onNavigate: () => void) {
     return columnHelper.columns([
+        columnHelper.display({
+            id: 'select',
+            header: ({table}) => (
+                <Checkbox
+                    checked={table.getIsAllPageRowsSelected()}
+                    indeterminate={table.getIsSomePageRowsSelected()}
+                    onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
+                    aria-label="Select all"
+                />
+            ),
+            cell: ({row}) => (
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(checked) => row.toggleSelected(checked)}
+                    aria-label="Select row"
+                />
+            ),
+            enableSorting: false,
+            enableHiding: false,
+        }),
         columnHelper.accessor('id', {
             header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
             cell: ({row}) => {
@@ -145,7 +182,7 @@ export function createLocationColumns(onNavigate: () => void) {
         }),
         columnHelper.accessor('type', {
             header: 'Type',
-            cell: ({row}) => row.original.type || '—',
+            cell: ({row}) => getLocationTypeLabel(row.original.type) || '—',
             enableSorting: false,
         }),
         columnHelper.accessor('status', {

@@ -4,6 +4,7 @@ import * as React from "react"
 
 import {SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu,} from "@/components/ui/sidebar"
 import {PrinterStatusButton} from "@/components/printer/printer-status-button";
+import {ConfigurationMenu} from "@/components/configuration-menu";
 
 export function NavSecondary({
                                  ...props
@@ -14,6 +15,7 @@ export function NavSecondary({
             <SidebarGroupContent>
                 <SidebarMenu>
                     <PrinterStatusButton/>
+                    <ConfigurationMenu/>
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>

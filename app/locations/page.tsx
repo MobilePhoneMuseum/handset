@@ -1,17 +1,22 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
 import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
+import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {LandPlotIcon} from '@hugeicons/core-free-icons';
+import {LandPlotIcon, Loading03Icon, PrinterIcon, WandSparkles} from '@hugeicons/core-free-icons';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {buildLocationFilterVariables, LOCATION_LIST_QUERY} from './location-queries';
-import {createLocationColumns} from './columns';
+import {createLocationColumns, type Location} from './columns';
 import {LocationTree} from './location-tree';
+import {usePrinter} from '@/hooks/use-printer';
+import {toast} from '@/components/ui/toast';
+import {locationLabelTemplate} from '@/lib/printer/label-templates';
 
 type LocationView = 'list' | 'tree';
 
@@ -25,6 +30,7 @@ export default function Page() {
     const [searchInput, setSearchInput] = React.useState<string>('');
     const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
     const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
     React.useEffect(() => {
         const timer = setTimeout(() => {
@@ -91,9 +97,45 @@ export default function Page() {
     const locations = locationsQuery.data?.archive_location ?? [];
     const totalCount = locationsQuery.data?.archive_location_aggregated?.[0]?.count?.id ?? 0;
 
+    const handleBatchPrint = async (selectedLocations: Location[], clearSelection: () => void) => {
+        if (!isConnected) {
+            toast.add({
+                type: 'error',
+                description: 'Printer is not connected. Please connect via printer settings in the sidebar.'
+            });
+            return;
+        }
+
+        try {
+            const result = await printBatchLabels(selectedLocations, locationLabelTemplate);
+            if (result.success > 0) {
+                toast.add({
+                    type: 'success',
+                    description: `Printed ${result.success} label${result.success > 1 ? 's' : ''}${
+                        result.failed > 0 ? ` (${result.failed} failed)` : ''
+                    }`
+                });
+                clearSelection();
+            } else {
+                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
+            }
+        } catch {
+            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
+        }
+    };
+
     return (
         <>
-            <PageHeadbar title="Archive Locations" icon={<HugeiconsIcon icon={LandPlotIcon}/>}/>
+            <PageHeadbar title="Archive Locations" icon={<HugeiconsIcon icon={LandPlotIcon}/>}>
+                <span className="ml-3">
+                    <Link href="/locations/new">
+                        <Button>
+                            <HugeiconsIcon icon={WandSparkles}/>
+                            Create New
+                        </Button>
+                    </Link>
+                </span>
+            </PageHeadbar>
 
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex items-center justify-between gap-4">
@@ -137,6 +179,7 @@ export default function Page() {
                             <DataTable
                                 columns={columns}
                                 data={locations}
+                                getRowId={(location) => location.id}
                                 isLoading={locationsQuery.loading}
                                 pagination={pagination}
                                 onPaginationChange={setPagination}
@@ -161,6 +204,32 @@ export default function Page() {
                                         ]}
                                         onReset={handleReset}
                                     />
+                                )}
+                                renderBatchActions={(selectedLocations, clearSelection) => (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            onClick={() => handleBatchPrint(selectedLocations, clearSelection)}
+                                            disabled={isPrinting}
+                                            className="gap-1.5"
+                                        >
+                                            {isPrinting ? (
+                                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                            ) : (
+                                                <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
+                                            )}
+                                            Print {selectedLocations.length} Label
+                                            {selectedLocations.length > 1 ? 's' : ''}
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={clearSelection}
+                                            disabled={isPrinting}
+                                        >
+                                            Clear
+                                        </Button>
+                                    </>
                                 )}
                             />
                         )}
