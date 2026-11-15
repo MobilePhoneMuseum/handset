@@ -1,5 +1,6 @@
 import {parse} from 'graphql';
 import type {TypedDocumentNode} from '@graphql-typed-document-node/core';
+import type {ApolloClient} from '@apollo/client';
 
 export type LocationId = string;
 
@@ -173,3 +174,13 @@ export const LOCATION_PARENT_QUERY = parse(/* GraphQL */ `
         }
     }
 `) as TypedDocumentNode<LocationParentQueryResult, LocationParentQueryVariables>;
+
+export async function lookupLocationById(client: ApolloClient, id: LocationId) {
+    const result = await client.query({
+        query: LOCATION_PARENT_QUERY,
+        variables: {id},
+        fetchPolicy: 'network-only',
+    });
+
+    return result.data?.archive_location_by_id ?? null;
+}

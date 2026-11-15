@@ -9,7 +9,8 @@ import {DataTable} from '@/components/data-table';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Location08Icon} from '@hugeicons/core-free-icons';
-import {Badge} from '@/components/ui/badge';
+import {StatusBadge} from '@/components/status-badge';
+import {getLocationStatusLabel} from '@/app/locations/location-status';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {
     buildLocationFilterVariables,
@@ -104,7 +105,12 @@ export default function LocationPage() {
                                     <DetailField label="URI"
                                                  className="font-mono text-xl">{`${new URL(env.appShortUrl).host}/loc/${encodeURIComponent(location.id)}`}</DetailField>
                                     <DetailField label="Status">
-                                        {location.status ? <Badge>{location.status}</Badge> : '—'}
+                                        {location.status ? (
+                                            <StatusBadge
+                                                status={location.status}
+                                                label={getLocationStatusLabel(location.status)}
+                                            />
+                                        ) : '—'}
                                     </DetailField>
                                     <DetailField label="Slug" className="font-mono">{location.slug || '—'}</DetailField>
                                     <DetailField label="Type">{location.type || '—'}</DetailField>

@@ -3,16 +3,9 @@
 import React, {useState} from 'react';
 import {createColumnHelper} from '@tanstack/react-table';
 import {DataTableFeatures} from '@/components/data-table-features';
-import {Badge} from '@/components/ui/badge';
+import {StatusBadge} from '@/components/status-badge';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {
-    ClipboardCopy,
-    Journal,
-    MoreHorizontalIcon,
-    PrinterIcon,
-    RecycleIcon,
-    RocketIcon,
-} from '@hugeicons/core-free-icons';
+import {ClipboardCopy, Location08Icon, MoreHorizontalIcon, PrinterIcon,} from '@hugeicons/core-free-icons';
 import {DataTableColumnHeader} from '@/components/data-table-column-header';
 import {
     DropdownMenu,
@@ -28,6 +21,7 @@ import type {QueryProductsQuery} from '@/types/gql/graphql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import Link from "next/link";
 import env from "@/lib/env";
@@ -41,6 +35,7 @@ const product_slug = `${new URL(env.appShortUrl).host}/pr/`;
 function ProductRowActions({product}: { product: Product }) {
     const {isConnected, printLabel} = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
+    const [changeLocationOpen, setChangeLocationOpen] = useState(false);
 
     const handleQuickPrint = async () => {
         if (!isConnected) {
@@ -75,12 +70,21 @@ function ProductRowActions({product}: { product: Product }) {
                 />
                 <DropdownMenuContent>
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>Copy</DropdownMenuLabel>
                         <DropdownMenuItem
                             onClick={() => navigator.clipboard.writeText(product_slug + `${encodeURIComponent(product.id)}`)}
                         >
                             <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Quick Modify</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => setChangeLocationOpen(true)}>
+                            <HugeiconsIcon icon={Location08Icon}/> Location
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Print</DropdownMenuLabel>
                         <DropdownMenuItem onClick={handleQuickPrint}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 2 labels)
                         </DropdownMenuItem>
@@ -96,6 +100,12 @@ function ProductRowActions({product}: { product: Product }) {
                 template={productLabelTemplate}
                 open={previewOpen}
                 onOpenChange={setPreviewOpen}
+            />
+            <ChangeProductLocationDialog
+                productId={product.id}
+                currentLocation={product.location}
+                open={changeLocationOpen}
+                onOpenChange={setChangeLocationOpen}
             />
         </>
     );
@@ -183,33 +193,7 @@ export const columns = columnHelper.columns([
     }),
     columnHelper.accessor('status', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Status"/>,
-        cell: ({row}) => {
-            switch (row.original.status) {
-                case 'deleted':
-                    return (
-                        <Badge variant="destructive">
-                            <HugeiconsIcon icon={RecycleIcon}/>
-                            {row.original.status}
-                        </Badge>
-                    );
-                case 'draft':
-                    return (
-                        <Badge variant="secondary">
-                            <HugeiconsIcon icon={Journal}/>
-                            {row.original.status}
-                        </Badge>
-                    );
-                case 'published':
-                    return (
-                        <Badge>
-                            <HugeiconsIcon icon={RocketIcon}/>
-                            {row.original.status}
-                        </Badge>
-                    );
-                default:
-                    return <Badge>{row.original.status}</Badge>;
-            }
-        },
+        cell: ({row}) => <StatusBadge status={row.original.status}/>,
     }),
     {
         id: 'actions',

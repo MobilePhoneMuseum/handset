@@ -4,7 +4,8 @@ import Link from 'next/link';
 import {createColumnHelper} from '@tanstack/react-table';
 import {DataTableFeatures} from '@/components/data-table-features';
 import {DataTableColumnHeader} from '@/components/data-table-column-header';
-import {Badge} from '@/components/ui/badge';
+import {StatusBadge} from '@/components/status-badge';
+import {getLocationStatusLabel} from './location-status';
 import type {LocationRow} from './location-queries';
 import React, {useState} from "react";
 import {usePrinter} from "@/hooks/use-printer";
@@ -20,15 +21,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {Button} from "@/components/ui/button";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {ClipboardCopy, MoreHorizontalIcon, PrinterIcon} from "@hugeicons/core-free-icons";
+import {ClipboardCopy, MoreHorizontalIcon, PrinterIcon,} from "@hugeicons/core-free-icons";
 import {LabelPreviewDialog} from "@/components/printer/label-preview-dialog";
-import env from "@/lib/env";
+import {location_slug} from '@/lib/location-slug';
 
 export type Location = LocationRow;
 
 const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
-
-const location_slug = `${new URL(env.appShortUrl).host}/loc/`;
 
 export function LocationRowActions({location}: { location: Location }) {
     const {isConnected, printLabel} = usePrinter();
@@ -148,7 +147,11 @@ export function createLocationColumns(onNavigate: () => void) {
         }),
         columnHelper.accessor('status', {
             header: ({column}) => <DataTableColumnHeader column={column} title="Status"/>,
-            cell: ({row}) => row.original.status ? <Badge>{row.original.status}</Badge> : <span>—</span>,
+            cell: ({row}) => {
+                const status = row.original.status;
+                const label = getLocationStatusLabel(status);
+                return <StatusBadge status={status} label={label}/>;
+            },
         }),
         {
             id: 'actions',
