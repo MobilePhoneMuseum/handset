@@ -731,6 +731,43 @@ export type QueryLocationParentQuery = {
     } | null
 };
 
+export type QueryLocationProductsQueryVariables = Exact<{
+    id: string | number;
+    limit?: number | null | undefined;
+    page?: number | null | undefined;
+    sort?: Array<string | null | undefined> | string | null | undefined;
+}>;
+
+
+export type QueryLocationProductsQuery = {
+    archive_location_by_id: {
+        __typename: 'archive_location',
+        contains_products: Array<{
+            __typename: 'product',
+            id: string,
+            status: string | null,
+            imei: string | null,
+            description: string | null,
+            location: {
+                __typename: 'archive_location',
+                id: string,
+                slug: string | null,
+                name: string,
+                type: string | null
+            } | null,
+            model_id: {
+                __typename: 'model',
+                id: string,
+                name: string | null,
+                display_name: string | null,
+                slug: string,
+                brand_id: { __typename: 'brand', id: string, name: string | null } | null
+            } | null
+        } | null> | null,
+        contains_products_func: { __typename: 'count_functions', count: number | null } | null
+    } | null
+};
+
 export type ChangeProductLocationMutationVariables = Exact<{
     id: string | number;
     data: Update_Product_Input;
@@ -1114,6 +1151,110 @@ export const QueryLocationParentDocument = {
         }
     }]
 } as unknown as DocumentNode<QueryLocationParentQuery, QueryLocationParentQueryVariables>;
+export const QueryLocationProductsDocument = {
+    "kind": "Document", "definitions": [{
+        "kind": "OperationDefinition",
+        "operation": "query",
+        "name": {"kind": "Name", "value": "QueryLocationProducts"},
+        "variableDefinitions": [{
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "id"}},
+            "type": {"kind": "NonNullType", "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "ID"}}}
+        }, {
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "limit"}},
+            "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "Int"}}
+        }, {
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "page"}},
+            "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "Int"}}
+        }, {
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "sort"}},
+            "type": {"kind": "ListType", "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "String"}}}
+        }],
+        "selectionSet": {
+            "kind": "SelectionSet", "selections": [{
+                "kind": "Field",
+                "name": {"kind": "Name", "value": "archive_location_by_id"},
+                "arguments": [{
+                    "kind": "Argument",
+                    "name": {"kind": "Name", "value": "id"},
+                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "id"}}
+                }],
+                "selectionSet": {
+                    "kind": "SelectionSet", "selections": [{
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "contains_products"},
+                        "arguments": [{
+                            "kind": "Argument",
+                            "name": {"kind": "Name", "value": "limit"},
+                            "value": {"kind": "Variable", "name": {"kind": "Name", "value": "limit"}}
+                        }, {
+                            "kind": "Argument",
+                            "name": {"kind": "Name", "value": "page"},
+                            "value": {"kind": "Variable", "name": {"kind": "Name", "value": "page"}}
+                        }, {
+                            "kind": "Argument",
+                            "name": {"kind": "Name", "value": "sort"},
+                            "value": {"kind": "Variable", "name": {"kind": "Name", "value": "sort"}}
+                        }],
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "status"}
+                            }, {"kind": "Field", "name": {"kind": "Name", "value": "imei"}}, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "description"}
+                            }, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "location"},
+                                "selectionSet": {
+                                    "kind": "SelectionSet",
+                                    "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                                        "kind": "Field",
+                                        "name": {"kind": "Name", "value": "slug"}
+                                    }, {"kind": "Field", "name": {"kind": "Name", "value": "name"}}, {
+                                        "kind": "Field",
+                                        "name": {"kind": "Name", "value": "type"}
+                                    }]
+                                }
+                            }, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "model_id"},
+                                "selectionSet": {
+                                    "kind": "SelectionSet",
+                                    "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                                        "kind": "Field",
+                                        "name": {"kind": "Name", "value": "name"}
+                                    }, {"kind": "Field", "name": {"kind": "Name", "value": "display_name"}}, {
+                                        "kind": "Field",
+                                        "name": {"kind": "Name", "value": "brand_id"},
+                                        "selectionSet": {
+                                            "kind": "SelectionSet",
+                                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                                                "kind": "Field",
+                                                "name": {"kind": "Name", "value": "name"}
+                                            }]
+                                        }
+                                    }, {"kind": "Field", "name": {"kind": "Name", "value": "slug"}}]
+                                }
+                            }]
+                        }
+                    }, {
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "contains_products_func"},
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "count"}}]
+                        }
+                    }]
+                }
+            }]
+        }
+    }]
+} as unknown as DocumentNode<QueryLocationProductsQuery, QueryLocationProductsQueryVariables>;
 export const ChangeProductLocationDocument = {
     "kind": "Document", "definitions": [{
         "kind": "OperationDefinition",
