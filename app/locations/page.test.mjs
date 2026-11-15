@@ -28,13 +28,42 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
 const queryCalls = [];
 const treeActiveStates = [];
+const printerCalls = [];
+const toastMessages = [];
+const locationRows = [
+    {id: 'location-1', name: 'Gallery'},
+    {id: 'location-2', name: 'Archive'},
+];
+const locationLabelTemplate = {};
+let batchPrintResult = {success: 1, failed: 0};
+let batchPrintError = null;
+const printerMock = {
+    isConnected: true,
+    isPrinting: false,
+    printBatchLabels: async (...args) => {
+        printerCalls.push(args);
+        if (batchPrintError) throw batchPrintError;
+        return batchPrintResult;
+    },
+};
 const toggleGroupContext = React.createContext(null);
 
-function MockDataTable({pagination, onPaginationChange, onSortingChange, toolbar}) {
+function MockDataTable({data, getRowId, pagination, onPaginationChange, onSortingChange, toolbar, renderBatchActions}) {
+    const [selectedLocations, setSelectedLocations] = React.useState([]);
+    const clearSelection = () => setSelectedLocations([]);
     return React.createElement(
         'div',
         {'data-testid': 'data-table'},
         toolbar({}),
+        React.createElement('output', {'data-testid': 'row-ids'}, JSON.stringify(data.map((location, index) => (
+            getRowId ? getRowId(location, index) : String(index)
+        )))),
+        React.createElement('output', {'data-testid': 'selected-location-count'}, String(selectedLocations.length)),
+        React.createElement('button', {
+            type: 'button',
+            onClick: () => setSelectedLocations(data),
+        }, 'Select locations'),
+        selectedLocations.length > 0 && renderBatchActions?.(selectedLocations, clearSelection),
         React.createElement('output', {'data-testid': 'table-page'}, String(pagination.pageIndex)),
         React.createElement('button', {
             type: 'button',
@@ -110,8 +139,8 @@ function MockLocationTree({active}) {
 
 MockLocationTree.displayName = 'MockLocationTree';
 
-function MockPageHeadbar({title}) {
-    return React.createElement('h1', null, title);
+function MockPageHeadbar({title, children}) {
+    return React.createElement('div', null, React.createElement('h1', null, title), children);
 }
 
 MockPageHeadbar.displayName = 'MockPageHeadbar';
@@ -122,18 +151,25 @@ function MockHugeiconsIcon() {
 
 MockHugeiconsIcon.displayName = 'MockHugeiconsIcon';
 
+function MockNextLink({href, children}) {
+    return React.createElement('a', {href}, children);
+}
+
+MockNextLink.displayName = 'MockNextLink';
+
 const pageModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === 'next/link') return MockNextLink;
         if (specifier === '@apollo/client/react') {
             return {
                 useQuery: (_query, options) => {
                     queryCalls.push(options);
                     return {
                         data: {
-                            archive_location: [],
+                            archive_location: locationRows,
                             archive_location_aggregated: [{count: {id: 0}}],
                         },
                         loading: false,
@@ -144,9 +180,22 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/components/data-table') return {DataTable: MockDataTable};
         if (specifier === '@/components/data-table-toolbar') return {DataTableToolbar: MockDataTableToolbar};
+        if (specifier === '@/hooks/use-printer') return {usePrinter: () => printerMock};
+        if (specifier === '@/components/ui/toast') {
+            return {toast: {add: (message) => toastMessages.push(message)}};
+        }
+        if (specifier === '@/lib/printer/label-templates') return {locationLabelTemplate};
         if (specifier === '@/components/page-headbar') return MockPageHeadbar;
+        if (specifier === '@/components/ui/button') {
+            return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+        }
         if (specifier === '@hugeicons/react') return {HugeiconsIcon: MockHugeiconsIcon};
-        if (specifier === '@hugeicons/core-free-icons') return {LandPlotIcon: {name: 'land-plot'}};
+        if (specifier === '@hugeicons/core-free-icons') return {
+            LandPlotIcon: {name: 'land-plot'},
+            Loading03Icon: {name: 'loading'},
+            PrinterIcon: {name: 'printer'},
+            WandSparkles: {name: 'wand-sparkles'},
+        };
         if (specifier === '@/components/ui/toggle-group') {
             return {ToggleGroup: MockToggleGroup, ToggleGroupItem: MockToggleGroupItem};
         }
@@ -181,9 +230,86 @@ afterEach(() => {
     cleanup();
     queryCalls.length = 0;
     treeActiveStates.length = 0;
+    printerCalls.length = 0;
+    toastMessages.length = 0;
+    printerMock.isConnected = true;
+    printerMock.isPrinting = false;
+    batchPrintResult = {success: 1, failed: 0};
+    batchPrintError = null;
 });
 
 describe('Locations list and tree modes', () => {
+    it('links to the new location form from the page header', () => {
+        render(React.createElement(Page));
+
+        assert.equal(screen.getByRole('link', {name: 'Create New'}).getAttribute('href'), '/locations/new');
+    });
+
+    it('uses stable location IDs for server-paginated row selection', () => {
+        render(React.createElement(Page));
+
+        assert.deepEqual(JSON.parse(screen.getByTestId('row-ids').textContent), ['location-1', 'location-2']);
+    });
+
+    it('prints selected location labels and clears selection after partial success', async () => {
+        batchPrintResult = {success: 1, failed: 1};
+        render(React.createElement(Page));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Select locations'}));
+        assert.equal(screen.getByTestId('selected-location-count').textContent, '2');
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        });
+
+        assert.equal(printerCalls.length, 1);
+        assert.deepEqual(printerCalls[0][0], locationRows);
+        assert.equal(printerCalls[0][1], locationLabelTemplate);
+        assert.equal(screen.getByTestId('selected-location-count').textContent, '0');
+        assert.deepEqual(toastMessages.at(-1), {
+            type: 'success',
+            description: 'Printed 1 label (1 failed)',
+        });
+    });
+
+    it('keeps selection and reports disconnected, failed, and thrown print jobs', async () => {
+        printerMock.isConnected = false;
+        const {rerender} = render(React.createElement(Page));
+        fireEvent.click(screen.getByRole('button', {name: 'Select locations'}));
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        });
+        assert.equal(printerCalls.length, 0);
+        assert.equal(screen.getByTestId('selected-location-count').textContent, '2');
+        assert.match(toastMessages.at(-1).description, /Printer is not connected/);
+
+        printerMock.isConnected = true;
+        rerender(React.createElement(Page));
+        batchPrintResult = {success: 0, failed: 2};
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        });
+        assert.equal(screen.getByTestId('selected-location-count').textContent, '2');
+        assert.equal(toastMessages.at(-1).description, 'Batch printing failed. Please check printer connection.');
+
+        batchPrintError = new Error('test failure');
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        });
+        assert.equal(screen.getByTestId('selected-location-count').textContent, '2');
+        assert.equal(toastMessages.at(-1).description, 'An error occurred during batch printing.');
+    });
+
+    it('disables batch printing and selection clearing while a print job is active', () => {
+        printerMock.isPrinting = true;
+        render(React.createElement(Page));
+        fireEvent.click(screen.getByRole('button', {name: 'Select locations'}));
+
+        assert.equal(screen.getByRole('button', {name: 'Print 2 Labels'}).disabled, true);
+        assert.equal(screen.getByRole('button', {name: 'Clear'}).disabled, true);
+    });
+
     it('retains list filters, sorting, and pagination across tree switches and ignores empty selection', async () => {
         render(React.createElement(Page));
         assert.equal(queryCalls.at(-1).skip, false);

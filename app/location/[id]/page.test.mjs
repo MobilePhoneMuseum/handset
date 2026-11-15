@@ -12,6 +12,7 @@ const {
     LOCATION_PARENT_QUERY,
     LOCATION_PRODUCTS_QUERY
 } = await import('../../locations/location-queries.ts');
+const locationTypes = await import('../../../lib/location-type.ts');
 const source = await readFile(new URL('./page.tsx', import.meta.url), 'utf8');
 const compiled = typescript.transpileModule(source, {
     compilerOptions: {
@@ -30,14 +31,31 @@ globalThis.MutationObserver = dom.window.MutationObserver;
 Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, configurable: true});
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const {cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
 const queryCalls = [];
 const productColumns = ['product-columns'];
 const locationColumns = ['location-columns'];
+const locationLabelTemplate = {displayName: (item) => item.name || item.id};
+const printLabelCalls = [];
+const toastMessages = [];
 let locationId = 'location-1';
 let parentResponse;
 let childrenResponse;
 let productsResponse;
+let printerConnected = true;
+let printLabelBehavior = async () => true;
+let previewProps;
+
+function MockLabelPreviewDialog(props) {
+    previewProps = props;
+    return props.open
+        ? React.createElement('section', {
+            role: 'dialog',
+            'aria-label': 'Location Label Preview',
+            'data-item-id': props.item?.id,
+        })
+        : null;
+}
 
 function MockDataTable({columns, data, isLoading, pagination, onPaginationChange, onSortingChange, rowCount}) {
     const table = columns === productColumns ? 'products' : 'locations';
@@ -69,8 +87,11 @@ function MockLink({children, href, onClick, ...props}) {
     return React.createElement('a', {href, onClick, ...props}, children);
 }
 
-function MockPageHeadbar({title}) {
-    return React.createElement('h1', null, title);
+function MockPageHeadbar({title, children}) {
+    return React.createElement('header', null,
+        React.createElement('h1', null, title),
+        children,
+    );
 }
 
 function MockSkeleton(props) {
@@ -99,9 +120,62 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/skeleton') return {Skeleton: MockSkeleton};
         if (specifier === '@/components/page-headbar') return MockPageHeadbar;
         if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => React.createElement('span')};
-        if (specifier === '@hugeicons/core-free-icons') return {Location08Icon: {name: 'location'}};
+        if (specifier === '@hugeicons/core-free-icons') {
+            return {
+                Location08Icon: {name: 'location'},
+                Location02Icon: {name: 'parent'},
+                MoreHorizontalIcon: {name: 'more'},
+                PrinterIcon: {name: 'printer'},
+            };
+        }
+        if (specifier === '@/components/ui/dropdown-menu') {
+            return {
+                DropdownMenu: ({children}) => React.createElement('div', null, children),
+                DropdownMenuContent: ({children}) => React.createElement('div', null, children),
+                DropdownMenuGroup: ({children}) => React.createElement('div', null, children),
+                DropdownMenuItem: ({children, ...props}) => React.createElement('button', props, children),
+                DropdownMenuLabel: ({children}) => React.createElement('div', null, children),
+                DropdownMenuTrigger: ({render}) => render,
+            };
+        }
+        if (specifier === '@/components/ui/button') {
+            return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+        }
+        if (specifier === '@/components/locations/change-location-parent-dialog') {
+            return {
+                ChangeLocationParentDialog: (props) => props.open
+                    ? React.createElement('section', {
+                        role: 'dialog',
+                        'aria-label': 'Change Parent Dialog',
+                        'data-location-id': props.locationId,
+                        'data-location-name': props.locationName,
+                        'data-can-remove-parent': String(props.canRemoveParent),
+                    })
+                    : null,
+            };
+        }
+        if (specifier === '@/hooks/use-printer') {
+            return {
+                usePrinter: () => ({
+                    isConnected: printerConnected,
+                    printLabel: (...args) => {
+                        printLabelCalls.push(args);
+                        return printLabelBehavior(...args);
+                    },
+                }),
+            };
+        }
+        if (specifier === '@/components/ui/toast') {
+            return {toast: {add: (message) => toastMessages.push(message)}};
+        }
+        if (specifier === '@/lib/printer/label-templates') return {locationLabelTemplate};
+        if (specifier === '@/components/printer/label-preview-dialog') {
+            return {LabelPreviewDialog: MockLabelPreviewDialog};
+        }
+        if (specifier === '@/app/products/columns') return {columns: productColumns};
         if (specifier === '@/components/status-badge') return {StatusBadge: ({status}) => React.createElement('span', null, status)};
         if (specifier === '@/app/locations/location-status') return {getLocationStatusLabel: (status) => status};
+        if (specifier === '@/lib/location-type') return locationTypes;
         if (specifier === '@/components/ui/card') {
             return {
                 Card: MockCard,
@@ -122,8 +196,8 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/app/locations/location-breadcrumb') {
             return {LocationBreadcrumb: () => React.createElement('nav', null, 'Location breadcrumb')};
         }
-        if (specifier === '@/app/products/columns') return {columns: productColumns};
         if (specifier === '@/lib/env') return {appShortUrl: 'https://museum.example'};
+        if (specifier === '@/lib/location-slug') return {location_slug: '/loc/'};
         throw new Error(`Unexpected location page dependency: ${specifier}`);
     },
     pageModule,
@@ -174,6 +248,11 @@ function setLoadedResponses({
 afterEach(() => {
     cleanup();
     queryCalls.length = 0;
+    printLabelCalls.length = 0;
+    toastMessages.length = 0;
+    printerConnected = true;
+    printLabelBehavior = async () => true;
+    previewProps = undefined;
     locationId = 'location-1';
     setLoadedResponses();
 });
@@ -181,6 +260,148 @@ afterEach(() => {
 setLoadedResponses();
 
 describe('Location detail contained products', () => {
+    it('opens the parent dialog for a root location from the Actions menu', () => {
+        render(React.createElement(LocationPage));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Parent Location'}));
+
+        const dialog = screen.getByRole('dialog', {name: 'Change Parent Dialog'});
+        assert.ok(screen.getByRole('button', {name: 'Actions...'}));
+        assert.equal(dialog.getAttribute('data-location-id'), 'location-1');
+        assert.equal(dialog.getAttribute('data-location-name'), 'Storage Room');
+        assert.equal(dialog.getAttribute('data-can-remove-parent'), 'false');
+    });
+
+    it('allows unsetting a parent for a parented location', () => {
+        parentResponse.data.archive_location_by_id.location = {id: 'parent-1', name: 'Museum'};
+        render(React.createElement(LocationPage));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Parent Location'}));
+
+        assert.equal(screen.getByRole('dialog', {name: 'Change Parent Dialog'}).getAttribute('data-can-remove-parent'), 'true');
+    });
+
+    it('does not show Actions until a location is loaded', () => {
+        parentResponse = {data: undefined, loading: true, error: null};
+        const view = render(React.createElement(LocationPage));
+        assert.equal(screen.queryByRole('button', {name: 'Actions...'}), null);
+
+        parentResponse = {data: {archive_location_by_id: null}, loading: false, error: null};
+        view.rerender(React.createElement(LocationPage));
+        assert.equal(screen.queryByRole('button', {name: 'Actions...'}), null);
+    });
+
+    it('closes the parent dialog when navigating to another location', () => {
+        const view = render(React.createElement(LocationPage));
+        fireEvent.click(screen.getByRole('button', {name: 'Parent Location'}));
+        assert.ok(screen.getByRole('dialog', {name: 'Change Parent Dialog'}));
+
+        locationId = 'location-2';
+        setLoadedResponses();
+        view.rerender(React.createElement(LocationPage));
+
+        assert.equal(screen.queryByRole('dialog', {name: 'Change Parent Dialog'}), null);
+    });
+
+    it('prints one small location label from the Quick Tag action', async () => {
+        const location = parentResponse.data.archive_location_by_id;
+        render(React.createElement(LocationPage));
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
+            await Promise.resolve();
+        });
+
+        assert.deepEqual(printLabelCalls, [[location, locationLabelTemplate, {labelSize: 'small_47x20', copies: 1}]]);
+        assert.deepEqual(toastMessages, [{type: 'success', description: 'Printed label for Storage Room'}]);
+    });
+
+    it('passes saved nullable label fields through unchanged when printing', async () => {
+        const location = parentResponse.data.archive_location_by_id;
+        location.name = null;
+        location.slug = null;
+        location.type = null;
+        render(React.createElement(LocationPage));
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
+            await Promise.resolve();
+        });
+
+        assert.strictEqual(printLabelCalls[0][0], location);
+        assert.equal(printLabelCalls[0][0].name, null);
+        assert.equal(printLabelCalls[0][0].slug, null);
+        assert.equal(printLabelCalls[0][0].type, null);
+    });
+
+    it('shows an error when Quick Tag is selected without a connected printer', async () => {
+        printerConnected = false;
+        render(React.createElement(LocationPage));
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
+            await Promise.resolve();
+        });
+
+        assert.deepEqual(printLabelCalls, []);
+        assert.deepEqual(toastMessages, [{
+            type: 'error',
+            description: 'Printer is not connected. Please connect via printer settings.',
+        }]);
+    });
+
+    it('shows an error when Quick Tag printing fails or rejects', async () => {
+        render(React.createElement(LocationPage));
+
+        printLabelBehavior = async () => false;
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
+            await Promise.resolve();
+        });
+        assert.deepEqual(toastMessages, [{type: 'error', description: 'Print job failed.'}]);
+
+        toastMessages.length = 0;
+        printLabelBehavior = async () => {
+            throw new Error('Printer rejected job');
+        };
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
+            await Promise.resolve();
+        });
+        assert.deepEqual(toastMessages, [{type: 'error', description: 'An error occurred while printing.'}]);
+    });
+
+    it('opens the label preview with the loaded location and template', () => {
+        const location = parentResponse.data.archive_location_by_id;
+        render(React.createElement(LocationPage));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Preview & Print...'}));
+
+        assert.ok(screen.getByRole('dialog', {name: 'Location Label Preview'}));
+        assert.strictEqual(previewProps.item, location);
+        assert.strictEqual(previewProps.template, locationLabelTemplate);
+        assert.equal(previewProps.open, true);
+    });
+
+    it('closes the label preview when navigating to another location', () => {
+        const view = render(React.createElement(LocationPage));
+        fireEvent.click(screen.getByRole('button', {name: 'Preview & Print...'}));
+        assert.ok(screen.getByRole('dialog', {name: 'Location Label Preview'}));
+
+        locationId = 'location-2';
+        setLoadedResponses();
+        view.rerender(React.createElement(LocationPage));
+
+        assert.equal(screen.queryByRole('dialog', {name: 'Location Label Preview'}), null);
+    });
+
+    it('formats the location type in the info card', () => {
+        parentResponse.data.archive_location_by_id.type = 'container';
+
+        render(React.createElement(LocationPage));
+
+        assert.ok(screen.getByText('Container'));
+    });
     it('shows product rows and keeps product pagination and sorting independent from child locations', () => {
         render(React.createElement(LocationPage));
 
@@ -230,7 +451,7 @@ describe('Location detail contained products', () => {
         render(React.createElement(LocationPage));
 
         assert.ok(screen.getByRole('heading', {name: 'Storage Room'}));
-        assert.ok(screen.getByRole('heading', {name: 'Contains products'}));
+        assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
         assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
         const loadingStatus = screen.getByRole('status', {name: 'Loading contained products'});
         assert.ok(loadingStatus.querySelectorAll('[data-slot="skeleton"]').length > 0);
@@ -243,7 +464,7 @@ describe('Location detail contained products', () => {
         render(React.createElement(LocationPage));
 
         assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Contains products'}), null);
+        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
     });
 
     it('keeps each section visible when its count indicates entries on another page', () => {
@@ -252,7 +473,7 @@ describe('Location detail contained products', () => {
         render(React.createElement(LocationPage));
 
         assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
-        assert.ok(screen.getByRole('heading', {name: 'Contains products'}));
+        assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
         assert.equal(screen.getByTestId('locations-data').textContent, '');
         assert.equal(screen.getByTestId('products-data').textContent, '');
     });
@@ -268,7 +489,7 @@ describe('Location detail contained products', () => {
         render(React.createElement(LocationPage));
 
         assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
-        assert.ok(screen.getByRole('heading', {name: 'Contains products'}));
+        assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
         assert.equal(screen.getByTestId('locations-data').textContent, 'child-1');
         assert.equal(screen.getByTestId('products-data').textContent, 'product-1');
     });
@@ -283,7 +504,7 @@ describe('Location detail contained products', () => {
         const loadingStatus = screen.getByRole('status', {name: 'Loading contained locations'});
         assert.ok(loadingStatus.querySelectorAll('[data-slot="skeleton"]').length > 0);
         assert.equal(screen.queryByTestId('locations-table'), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Contains products'}), null);
+        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
     });
 
     it('shows both section skeletons when both queries load', () => {
@@ -337,7 +558,7 @@ describe('Location detail contained products', () => {
         assert.equal(screen.queryByRole('status', {name: 'Loading contained locations'}), null);
         assert.equal(screen.queryByRole('status', {name: 'Loading contained products'}), null);
         assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Contains products'}), null);
+        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
     });
 
     it('keeps the child locations section visible when loading fails', () => {
@@ -348,7 +569,7 @@ describe('Location detail contained products', () => {
 
         assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
         assert.match(screen.getByRole('alert').textContent, /Unable to load contained locations: Network unavailable/);
-        assert.equal(screen.queryByRole('heading', {name: 'Contains products'}), null);
+        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
     });
 
     it('reports product errors without hiding location details or child locations', () => {
@@ -358,7 +579,7 @@ describe('Location detail contained products', () => {
         render(React.createElement(LocationPage));
 
         assert.ok(screen.getByRole('heading', {name: 'Storage Room'}));
-        assert.ok(screen.getByRole('heading', {name: 'Contains products'}));
+        assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
         assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
         assert.match(screen.getByRole('alert').textContent, /Unable to load contained products: Network unavailable/);
         assert.equal(screen.queryByRole('status', {name: 'Loading contained products'}), null);
