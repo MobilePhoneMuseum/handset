@@ -1,25 +1,17 @@
+ 
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type {TypedDocumentNode as DocumentNode} from '@graphql-typed-document-node/core';
 
-export type Archive_Location_Assets_Filter = {
-    _and?: Array<Archive_Location_Assets_Filter | null | undefined> | null | undefined;
-    _or?: Array<Archive_Location_Assets_Filter | null | undefined> | null | undefined;
-    archive_location_id?: Archive_Location_Filter | null | undefined;
-    collection?: String_Filter_Operators | null | undefined;
-    id?: Number_Filter_Operators | null | undefined;
-    item__product?: Product_Filter | null | undefined;
-};
-
 export type Archive_Location_Filter = {
     _and?: Array<Archive_Location_Filter | null | undefined> | null | undefined;
     _or?: Array<Archive_Location_Filter | null | undefined> | null | undefined;
-    assets?: Archive_Location_Assets_Filter | null | undefined;
-    assets_func?: Count_Function_Filter_Operators | null | undefined;
     contains?: Archive_Location_Filter | null | undefined;
     contains_func?: Count_Function_Filter_Operators | null | undefined;
+    contains_products?: Product_Filter | null | undefined;
+    contains_products_func?: Count_Function_Filter_Operators | null | undefined;
     date_created?: Date_Filter_Operators | null | undefined;
     date_created_func?: Datetime_Function_Filter_Operators | null | undefined;
     date_updated?: Date_Filter_Operators | null | undefined;
@@ -72,16 +64,9 @@ export type Count_Function_Filter_Operators = {
     count?: Number_Filter_Operators | null | undefined;
 };
 
-export type Create_Archive_Location_Assets_Input = {
-    archive_location_id?: Create_Archive_Location_Input | null | undefined;
-    collection?: string | null | undefined;
-    id?: string | number | null | undefined;
-    item?: string | null | undefined;
-};
-
 export type Create_Archive_Location_Input = {
-    assets?: Array<Create_Archive_Location_Assets_Input | null | undefined> | null | undefined;
     contains?: Array<Create_Archive_Location_Input | null | undefined> | null | undefined;
+    contains_products?: Array<Create_Product_Input | null | undefined> | null | undefined;
     date_created?: unknown;
     date_updated?: unknown;
     description?: string | null | undefined;
@@ -516,6 +501,190 @@ export type String_Filter_Operators = {
     _starts_with?: string | null | undefined;
 };
 
+export type Update_Archive_Location_Input = {
+    contains?: Array<Update_Archive_Location_Input | null | undefined> | null | undefined;
+    contains_products?: Array<Update_Product_Input | null | undefined> | null | undefined;
+    date_created?: unknown;
+    date_updated?: unknown;
+    description?: string | null | undefined;
+    geo?: unknown;
+    id?: string | number | null | undefined;
+    location?: Update_Archive_Location_Input | null | undefined;
+    name?: string | null | undefined;
+    slug?: string | null | undefined;
+    status?: string | null | undefined;
+    type?: string | null | undefined;
+    user_created?: Update_Directus_Users_Input | null | undefined;
+    user_updated?: Update_Directus_Users_Input | null | undefined;
+};
+
+export type Update_Brand_Input = {
+    id?: string | number | null | undefined;
+    name?: string | null | undefined;
+    slug?: string | null | undefined;
+    sort?: number | null | undefined;
+    status?: string | null | undefined;
+};
+
+export type Update_Directus_Files_Input = {
+    charset?: string | null | undefined;
+    created_on?: unknown;
+    description?: string | null | undefined;
+    duration?: number | null | undefined;
+    embed?: string | null | undefined;
+    filename_disk?: string | null | undefined;
+    filename_download?: string | null | undefined;
+    filesize?: unknown;
+    focal_point_x?: number | null | undefined;
+    focal_point_y?: number | null | undefined;
+    folder?: Update_Directus_Folders_Input | null | undefined;
+    height?: number | null | undefined;
+    id?: string | number | null | undefined;
+    location?: string | null | undefined;
+    metadata?: unknown;
+    modified_by?: Update_Directus_Users_Input | null | undefined;
+    modified_on?: unknown;
+    storage?: string | null | undefined;
+    tags?: unknown;
+    title?: string | null | undefined;
+    tus_data?: unknown;
+    tus_id?: string | null | undefined;
+    type?: string | null | undefined;
+    uploaded_by?: Update_Directus_Users_Input | null | undefined;
+    uploaded_on?: unknown;
+    width?: number | null | undefined;
+};
+
+export type Update_Directus_Folders_Input = {
+    id?: string | number | null | undefined;
+    name?: string | null | undefined;
+    parent?: Update_Directus_Folders_Input | null | undefined;
+};
+
+export type Update_Directus_Roles_Input = {
+    admin_access?: boolean | null | undefined;
+    app_access?: boolean | null | undefined;
+    description?: string | null | undefined;
+    enforce_tfa?: boolean | null | undefined;
+    icon?: string | null | undefined;
+    id?: string | number | null | undefined;
+    ip_access?: Array<string | null | undefined> | null | undefined;
+    name?: string | null | undefined;
+    users?: Array<Update_Directus_Users_Input | null | undefined> | null | undefined;
+};
+
+export type Update_Directus_Users_Input = {
+    appearance?: string | null | undefined;
+    auth_data?: string | null | undefined;
+    avatar?: Update_Directus_Files_Input | null | undefined;
+    description?: string | null | undefined;
+    email?: string | null | undefined;
+    email_notifications?: boolean | null | undefined;
+    external_identifier?: string | null | undefined;
+    first_name?: string | null | undefined;
+    id?: string | number | null | undefined;
+    language?: string | null | undefined;
+    last_access?: unknown;
+    last_name?: string | null | undefined;
+    last_page?: string | null | undefined;
+    location?: string | null | undefined;
+    password?: unknown;
+    provider?: string | null | undefined;
+    role?: Update_Directus_Roles_Input | null | undefined;
+    status?: string | null | undefined;
+    tags?: unknown;
+    tfa_secret?: unknown;
+    theme_dark?: string | null | undefined;
+    theme_dark_overrides?: unknown;
+    theme_light?: string | null | undefined;
+    theme_light_overrides?: unknown;
+    title?: string | null | undefined;
+    token?: unknown;
+};
+
+export type Update_Donor_Input = {
+    description?: string | null | undefined;
+    id?: string | number | null | undefined;
+    linkedin_url?: string | null | undefined;
+    name?: string | null | undefined;
+    slug?: string | null | undefined;
+    sort?: number | null | undefined;
+    status?: string | null | undefined;
+};
+
+export type Update_Form_Factor_Input = {
+    description?: string | null | undefined;
+    id?: string | number | null | undefined;
+    name?: string | null | undefined;
+    slug?: string | null | undefined;
+    sort?: number | null | undefined;
+    status?: string | null | undefined;
+};
+
+export type Update_Model_Input = {
+    brand_id?: Update_Brand_Input | null | undefined;
+    /** The Codename of the Model. This is NOT necessarily the same as the model name / number - for example, a Nexus 5 is "grouper". */
+    codename?: string | null | undefined;
+    collection?: string | null | undefined;
+    /** A reasonably-lengthed writeup that goes on the website, with a brief history of the device and its quirks / features. */
+    description?: string | null | undefined;
+    /** Generated from Brand and Model name */
+    display_name?: string | null | undefined;
+    /** PDF manual, leaflets, etc */
+    docs?: string | null | undefined;
+    form_factor_id?: Update_Form_Factor_Input | null | undefined;
+    /** Hide on Homepage */
+    hideonhp?: boolean | null | undefined;
+    /** The Unique ID of this Model. (This is not unique across categories!) */
+    id?: string | number | null | undefined;
+    image?: string | null | undefined;
+    /** The Model Name. For example, "Fairphone 4" */
+    name?: string | null | undefined;
+    /** The other models that this model is related to (for example, an iPhone 16 would be related to the other iPhones) */
+    related_phones?: string | null | undefined;
+    /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
+    release_day?: string | null | undefined;
+    /** The month this model was released. */
+    release_month?: string | null | undefined;
+    /** The year this product was announced. */
+    release_year?: string | null | undefined;
+    /** The short-form name used in URLs. */
+    slug?: string | null | undefined;
+    /** The visibility of this model. */
+    status?: string | null | undefined;
+    video?: string | null | undefined;
+    video2?: string | null | undefined;
+    video3?: string | null | undefined;
+    /** The weight of the model in grams, including battery and default accessories. */
+    weight?: number | null | undefined;
+};
+
+export type Update_Product_Input = {
+    created_by?: string | null | undefined;
+    created_on?: unknown;
+    /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
+    description?: string | null | undefined;
+    donor_id?: Update_Donor_Input | null | undefined;
+    id?: string | number | null | undefined;
+    image_back?: string | null | undefined;
+    image_camera?: string | null | undefined;
+    image_detail?: string | null | undefined;
+    image_detail_2?: string | null | undefined;
+    image_front?: string | null | undefined;
+    image_open?: string | null | undefined;
+    /** A reference image, purely for our own internal use. This is not published. */
+    image_reference?: string | null | undefined;
+    image_side?: string | null | undefined;
+    /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
+    imei?: string | null | undefined;
+    location?: Update_Archive_Location_Input | null | undefined;
+    model_id?: Update_Model_Input | null | undefined;
+    /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
+    note?: string | null | undefined;
+    sort?: number | null | undefined;
+    status?: string | null | undefined;
+};
+
 export type QueryLocationsQueryVariables = Exact<{
     limit?: number | null | undefined;
     page?: number | null | undefined;
@@ -559,6 +728,26 @@ export type QueryLocationParentQuery = {
         type: string | null,
         geo: unknown,
         location: { __typename: 'archive_location', id: string, name: string } | null
+    } | null
+};
+
+export type ChangeProductLocationMutationVariables = Exact<{
+    id: string | number;
+    data: Update_Product_Input;
+}>;
+
+
+export type ChangeProductLocationMutation = {
+    update_product_item: {
+        __typename: 'product',
+        id: string,
+        location: {
+            __typename: 'archive_location',
+            id: string,
+            name: string,
+            slug: string | null,
+            type: string | null
+        } | null
     } | null
 };
 
@@ -658,6 +847,25 @@ export type CreateProductMutation = {
     } | null
 };
 
+export type LookupProductByImeiQueryVariables = Exact<{
+    imei: string;
+}>;
+
+
+export type LookupProductByImeiQuery = {
+    product: Array<{
+        __typename: 'product',
+        id: string,
+        imei: string | null,
+        model_id: {
+            __typename: 'model',
+            name: string | null,
+            display_name: string | null,
+            brand_id: { __typename: 'brand', name: string | null } | null
+        } | null
+    }>
+};
+
 export type CreateModelMutationVariables = Exact<{
     data: Create_Model_Input;
 }>;
@@ -734,6 +942,26 @@ export type QueryProductsQuery = {
     product_aggregated: Array<{
         __typename: 'product_aggregated',
         count: { __typename: 'product_aggregated_count', id: number | null } | null
+    }>
+};
+
+export type ProductCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ProductCountQuery = {
+    product_aggregated: Array<{
+        __typename: 'product_aggregated',
+        count: { __typename: 'product_aggregated_count', id: number | null } | null
+    }>
+};
+
+export type ModelCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ModelCountQuery = {
+    model_aggregated: Array<{
+        __typename: 'model_aggregated',
+        count: { __typename: 'model_aggregated_count', id: number | null } | null
     }>
 };
 
@@ -886,6 +1114,58 @@ export const QueryLocationParentDocument = {
         }
     }]
 } as unknown as DocumentNode<QueryLocationParentQuery, QueryLocationParentQueryVariables>;
+export const ChangeProductLocationDocument = {
+    "kind": "Document", "definitions": [{
+        "kind": "OperationDefinition",
+        "operation": "mutation",
+        "name": {"kind": "Name", "value": "ChangeProductLocation"},
+        "variableDefinitions": [{
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "id"}},
+            "type": {"kind": "NonNullType", "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "ID"}}}
+        }, {
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "data"}},
+            "type": {
+                "kind": "NonNullType",
+                "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "update_product_input"}}
+            }
+        }],
+        "selectionSet": {
+            "kind": "SelectionSet",
+            "selections": [{
+                "kind": "Field",
+                "name": {"kind": "Name", "value": "update_product_item"},
+                "arguments": [{
+                    "kind": "Argument",
+                    "name": {"kind": "Name", "value": "id"},
+                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "id"}}
+                }, {
+                    "kind": "Argument",
+                    "name": {"kind": "Name", "value": "data"},
+                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "data"}}
+                }],
+                "selectionSet": {
+                    "kind": "SelectionSet",
+                    "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "location"},
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "name"}
+                            }, {"kind": "Field", "name": {"kind": "Name", "value": "slug"}}, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "type"}
+                            }]
+                        }
+                    }]
+                }
+            }]
+        }
+    }]
+} as unknown as DocumentNode<ChangeProductLocationMutation, ChangeProductLocationMutationVariables>;
 export const SearchModelsDocument = {
     "kind": "Document", "definitions": [{
         "kind": "OperationDefinition",
@@ -1251,6 +1531,71 @@ export const CreateProductDocument = {
         }
     }]
 } as unknown as DocumentNode<CreateProductMutation, CreateProductMutationVariables>;
+export const LookupProductByImeiDocument = {
+    "kind": "Document", "definitions": [{
+        "kind": "OperationDefinition",
+        "operation": "query",
+        "name": {"kind": "Name", "value": "LookupProductByImei"},
+        "variableDefinitions": [{
+            "kind": "VariableDefinition",
+            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "imei"}},
+            "type": {"kind": "NonNullType", "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "String"}}}
+        }],
+        "selectionSet": {
+            "kind": "SelectionSet", "selections": [{
+                "kind": "Field",
+                "name": {"kind": "Name", "value": "product"},
+                "arguments": [{
+                    "kind": "Argument",
+                    "name": {"kind": "Name", "value": "filter"},
+                    "value": {
+                        "kind": "ObjectValue",
+                        "fields": [{
+                            "kind": "ObjectField",
+                            "name": {"kind": "Name", "value": "imei"},
+                            "value": {
+                                "kind": "ObjectValue",
+                                "fields": [{
+                                    "kind": "ObjectField",
+                                    "name": {"kind": "Name", "value": "_eq"},
+                                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "imei"}}
+                                }]
+                            }
+                        }]
+                    }
+                }, {
+                    "kind": "Argument",
+                    "name": {"kind": "Name", "value": "limit"},
+                    "value": {"kind": "IntValue", "value": "1"}
+                }],
+                "selectionSet": {
+                    "kind": "SelectionSet",
+                    "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}, {
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "imei"}
+                    }, {
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "model_id"},
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "name"}}, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "display_name"}
+                            }, {
+                                "kind": "Field",
+                                "name": {"kind": "Name", "value": "brand_id"},
+                                "selectionSet": {
+                                    "kind": "SelectionSet",
+                                    "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "name"}}]
+                                }
+                            }]
+                        }
+                    }]
+                }
+            }]
+        }
+    }]
+} as unknown as DocumentNode<LookupProductByImeiQuery, LookupProductByImeiQueryVariables>;
 export const CreateModelDocument = {
     "kind": "Document", "definitions": [{
         "kind": "OperationDefinition",
@@ -1478,3 +1823,55 @@ export const QueryProductsDocument = {
         }
     }]
 } as unknown as DocumentNode<QueryProductsQuery, QueryProductsQueryVariables>;
+export const ProductCountDocument = {
+    "kind": "Document",
+    "definitions": [{
+        "kind": "OperationDefinition",
+        "operation": "query",
+        "name": {"kind": "Name", "value": "ProductCount"},
+        "selectionSet": {
+            "kind": "SelectionSet",
+            "selections": [{
+                "kind": "Field",
+                "name": {"kind": "Name", "value": "product_aggregated"},
+                "selectionSet": {
+                    "kind": "SelectionSet",
+                    "selections": [{
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "count"},
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}]
+                        }
+                    }]
+                }
+            }]
+        }
+    }]
+} as unknown as DocumentNode<ProductCountQuery, ProductCountQueryVariables>;
+export const ModelCountDocument = {
+    "kind": "Document",
+    "definitions": [{
+        "kind": "OperationDefinition",
+        "operation": "query",
+        "name": {"kind": "Name", "value": "ModelCount"},
+        "selectionSet": {
+            "kind": "SelectionSet",
+            "selections": [{
+                "kind": "Field",
+                "name": {"kind": "Name", "value": "model_aggregated"},
+                "selectionSet": {
+                    "kind": "SelectionSet",
+                    "selections": [{
+                        "kind": "Field",
+                        "name": {"kind": "Name", "value": "count"},
+                        "selectionSet": {
+                            "kind": "SelectionSet",
+                            "selections": [{"kind": "Field", "name": {"kind": "Name", "value": "id"}}]
+                        }
+                    }]
+                }
+            }]
+        }
+    }]
+} as unknown as DocumentNode<ModelCountQuery, ModelCountQueryVariables>;
