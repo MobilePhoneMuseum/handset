@@ -2,7 +2,7 @@ import LoginForm from "@/components/login/form";
 import type {Metadata} from "next";
 
 export const metadata: Metadata = {
-    title: "Handset Login",
+    title: "Directus Login",
     description: "Log in to Handset.",
 };
 
