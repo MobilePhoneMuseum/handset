@@ -25,6 +25,9 @@ import {HugeiconsIcon} from "@hugeicons/react";
 import {ClipboardCopy, Location02Icon, MoreHorizontalIcon, PrinterIcon,} from "@hugeicons/core-free-icons";
 import {LabelPreviewDialog} from "@/components/printer/label-preview-dialog";
 import {location_slug} from '@/lib/location-slug';
+import {copyToClipboard} from '@/lib/clipboard';
+import type {Notify} from '@/lib/notify';
+import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {Checkbox} from '@/components/ui/checkbox';
 
@@ -32,30 +35,15 @@ export type Location = LocationRow;
 
 const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 
+const notify: Notify = (notification) => toast.add(notification);
+
 export function LocationRowActions({location}: { location: Location }) {
-    const {isConnected, printLabel} = usePrinter();
+    const printer = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
     const [parentDialogOpen, setParentDialogOpen] = useState(false);
 
-    const handleQuickPrint = async () => {
-        if (!isConnected) {
-            toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
-            return;
-        }
-        try {
-            const ok = await printLabel(location, locationLabelTemplate, {labelSize: 'small_47x20', copies: 1});
-            if (ok) {
-                toast.add({
-                    type: 'success',
-                    description: `Printed label for ${locationLabelTemplate.displayName(location)}`
-                });
-            } else {
-                toast.add({type: 'error', description: 'Print job failed.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred while printing.'});
-        }
-    };
+    const handleQuickPrint = () => quickPrintLabel(printer, location, locationLabelTemplate, 1, notify);
+    const handleCopyUri = () => copyToClipboard(location_slug + encodeURIComponent(location.id), notify);
 
     return (
         <>
@@ -72,7 +60,7 @@ export function LocationRowActions({location}: { location: Location }) {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Copy</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => navigator.clipboard.writeText(location_slug + encodeURIComponent(location.id))}
+                            onClick={handleCopyUri}
                         >
                             <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>

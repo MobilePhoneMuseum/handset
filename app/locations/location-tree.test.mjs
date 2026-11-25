@@ -139,6 +139,8 @@ new Function('require', 'module', 'exports', compiledColumns)(
         }
         if (specifier === '@/components/printer/label-preview-dialog') return {LabelPreviewDialog: () => null};
         if (specifier === '@/lib/env') return {appShortUrl: 'https://short.example/'};
+        if (specifier === '@/lib/clipboard') return require('../../lib/clipboard.ts');
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         throw new Error(`Unexpected location columns dependency: ${specifier}`);
     },
     columnsModule,

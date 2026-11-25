@@ -23,39 +23,25 @@ import {toast} from '@/components/ui/toast';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {copyToClipboard} from '@/lib/clipboard';
+import type {Notify} from '@/lib/notify';
+import {quickPrintLabel} from '@/lib/printer/quick-print';
 import Link from "next/link";
-import env from "@/lib/env";
+import {product_slug} from '@/lib/location-slug';
 
 export type Product = QueryProductsQuery['product'][number];
 
 const columnHelper = createColumnHelper<DataTableFeatures, Product>();
 
-const product_slug = `${new URL(env.appShortUrl).host}/pr/`;
+const notify: Notify = (notification) => toast.add(notification);
 
 function ProductRowActions({product}: { product: Product }) {
-    const {isConnected, printLabel} = usePrinter();
+    const printer = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
     const [changeLocationOpen, setChangeLocationOpen] = useState(false);
 
-    const handleQuickPrint = async () => {
-        if (!isConnected) {
-            toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
-            return;
-        }
-        try {
-            const ok = await printLabel(product, productLabelTemplate, {labelSize: 'small_47x20', copies: 2});
-            if (ok) {
-                toast.add({
-                    type: 'success',
-                    description: `Printed labels for ${productLabelTemplate.displayName(product)}`
-                });
-            } else {
-                toast.add({type: 'error', description: 'Print job failed.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred while printing.'});
-        }
-    };
+    const handleQuickPrint = () => quickPrintLabel(printer, product, productLabelTemplate, 2, notify);
+    const handleCopyUri = () => copyToClipboard(product_slug + encodeURIComponent(product.id), notify);
 
     return (
         <>
@@ -72,7 +58,7 @@ function ProductRowActions({product}: { product: Product }) {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Copy</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => navigator.clipboard.writeText(product_slug + `${encodeURIComponent(product.id)}`)}
+                            onClick={handleCopyUri}
                         >
                             <HugeiconsIcon icon={ClipboardCopy}/> Copy URI
                         </DropdownMenuItem>

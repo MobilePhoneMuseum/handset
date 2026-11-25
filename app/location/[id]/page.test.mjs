@@ -94,6 +94,12 @@ function MockPageHeadbar({title, children}) {
     );
 }
 
+function MockDetailField({label, className, children}) {
+    return React.createElement('div', {className},
+        React.createElement('dt', null, label),
+        React.createElement('dd', null, children));
+}
+
 function MockSkeleton(props) {
     return React.createElement('div', {'data-slot': 'skeleton', ...props});
 }
@@ -196,8 +202,10 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/app/locations/location-breadcrumb') {
             return {LocationBreadcrumb: () => React.createElement('nav', null, 'Location breadcrumb')};
         }
-        if (specifier === '@/lib/env') return {appShortUrl: 'https://museum.example'};
         if (specifier === '@/lib/location-slug') return {location_slug: '/loc/'};
+        if (specifier === '@/components/detail-field') return {DetailField: MockDetailField};
+        if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
+        if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
         throw new Error(`Unexpected location page dependency: ${specifier}`);
     },
     pageModule,

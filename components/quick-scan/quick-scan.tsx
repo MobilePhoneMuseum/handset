@@ -4,6 +4,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useApolloClient, useMutation} from '@apollo/client/react';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
+import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +18,7 @@ import {Input} from '@/components/ui/input';
 import {toast} from '@/components/ui/toast';
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
 import {getProductTitle, ProductSummaryCard} from '@/components/products/product-summary-card';
+import {ProductActions} from '@/components/products/product-actions';
 import {lookupScannedProduct, type ProductLookup, type QuickScanProduct} from '@/app/quick-scan/queries';
 import {lookupLocationById} from '@/app/locations/location-queries';
 import {CHANGE_PRODUCT_LOCATION} from '@/app/products/change-product-location';
@@ -141,6 +143,13 @@ export function QuickScan() {
         }
     };
 
+    const handleLocationChanged = (location: { id: string; name: string | null }) => {
+        setProduct((current) => current && {
+            ...current,
+            location: {id: location.id, name: location.name, slug: null, type: null},
+        });
+    };
+
     const handleClear = () => {
         setProduct(null);
         setScanValue('');
@@ -159,49 +168,76 @@ export function QuickScan() {
             </PageHeadbar>
 
             <main className="space-y-6 p-4">
-                <form onSubmit={handleSubmit} className="flex items-end gap-2">
+                {product ? (
+                    <>
+                        <ProductSummaryCard product={product}/>
+                        {/* Secondary to the Product card: compact and flat. Light mode tints it; dark mode recesses it below the card colour. */}
+                        <Card size="sm"
+                              className="bg-muted/50 shadow-none ring-foreground/10 dark:bg-muted/20 dark:ring-foreground/15">
+                            <CardHeader>
+                                <CardTitle className="text-xs text-muted-foreground">Actions</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <ProductActions product={product} onLocationChanged={handleLocationChanged}/>
+                            </CardContent>
+                        </Card>
+                    </>
+                ) : (
+                    <p className="text-muted-foreground">
+                        Scan a product label or IMEI below to see its details.
+                    </p>
+                )}
+            </main>
+
+            {/* Action bar: sits at the bottom of the window, and stays there when the content scrolls. */}
+            <div
+                className="sticky bottom-0 z-10 -mx-2 -mb-4 mt-auto border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mb-6">
+                <form onSubmit={handleSubmit} className="mx-auto w-full max-w-4xl">
                     <Field data-invalid={Boolean(error)} data-disabled={pending}>
                         <FieldLabel htmlFor={inputId}>{product ? 'Scan next' : 'Scan a label or IMEI'}</FieldLabel>
-                        <Tooltip>
-                            <TooltipTrigger>
-                                <Input
-                                    ref={inputRef}
-                                    id={inputId}
-                                    value={scanValue}
-                                    onChange={(event) => {
-                                        setScanValue(event.target.value);
-                                        setError(null);
-                                    }}
-                                    onFocus={(event) => event.target.select()}
-                                    placeholder={`${shortUrlHost}/pr/[ID] or IMEI/Serial`}
-                                    className="font-mono"
-                                    autoComplete="off"
-                                    disabled={pending}
-                                    aria-invalid={Boolean(error)}
-                                    aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
-                                    autoFocus
-                                />
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom">
-                                <p>Tip: You can use a barcode scanner here!</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        <div className="flex gap-2">
+                            <Tooltip>
+                                <TooltipTrigger className="flex-1">
+                                    <Input
+                                        ref={inputRef}
+                                        id={inputId}
+                                        value={scanValue}
+                                        onChange={(event) => {
+                                            setScanValue(event.target.value);
+                                            setError(null);
+                                        }}
+                                        onFocus={(event) => event.target.select()}
+                                        placeholder={`${shortUrlHost}/* or IMEI/Serial`}
+                                        className="font-mono"
+                                        autoComplete="off"
+                                        disabled={pending}
+                                        aria-invalid={Boolean(error)}
+                                        aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
+                                        autoFocus
+                                    />
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                    <p>Tip: You can use a barcode scanner here!</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Button type="submit" disabled={pending}>
+                                {pending &&
+                                    <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start"
+                                                   className="animate-spin"/>}
+                                {pending ? 'Scanning...' : 'Go'}
+                            </Button>
+                        </div>
+                        {error
+                            ? <FieldError id={errorId} role="alert">{error}</FieldError>
+                            : null}
                         <FieldDescription id={descriptionId}>
                             {product
                                 ? `Scan a ${shortUrlHost}/loc/ label to move this product there, or another product to look it up.`
                                 : `Accepts ${shortUrlHost}/pr/[ID], ${shortUrlHost}/loc/[ID], ${shortUrlHost}/a/[ID], or a product IMEI/Serial.`}
                         </FieldDescription>
-                        {error && <FieldError id={errorId} role="alert">{error}</FieldError>}
                     </Field>
-                    <Button type="submit" disabled={pending} className="mb-6">
-                        {pending &&
-                            <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
-                        {pending ? 'Scanning...' : 'Go'}
-                    </Button>
                 </form>
-
-                {product && <ProductSummaryCard product={product}/>}
-            </main>
+            </div>
 
             <Dialog open={notImplemented !== null} onOpenChange={(open) => !open && setNotImplemented(null)}>
                 <DialogContent>

@@ -76,6 +76,14 @@ new Function('require', 'module', 'exports', compiled)(
                 }, children),
             };
         }
+        if (specifier === '@/components/ui/card') {
+            return {
+                Card: ({children}) => React.createElement('section', null, children),
+                CardContent: ({children}) => React.createElement('div', null, children),
+                CardHeader: ({children}) => React.createElement('header', null, children),
+                CardTitle: ({children}) => React.createElement('h3', null, children),
+            };
+        }
         if (specifier === '@/components/ui/dialog') {
             return {
                 Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
@@ -95,7 +103,7 @@ new Function('require', 'module', 'exports', compiled)(
             };
         }
         if (specifier === '@/components/ui/input') {
-            return {Input: React.forwardRef((props, ref) => React.createElement('input', {...props, ref}))};
+            return {Input: (props) => React.createElement('input', props)};
         }
         if (specifier === '@/components/ui/tooltip') {
             return {
@@ -112,6 +120,14 @@ new Function('require', 'module', 'exports', compiled)(
                 getProductTitle: (product) => `Product ${product.id}`,
                 ProductSummaryCard: ({product}) => React.createElement('article', {'data-testid': 'product-card'},
                     `Product ${product.id} @ ${product.location?.name ?? 'No location'}`),
+            };
+        }
+        if (specifier === '@/components/products/product-actions') {
+            return {
+                ProductActions: ({product, onLocationChanged}) => React.createElement('button', {
+                    type: 'button',
+                    onClick: () => onLocationChanged({id: '30', name: 'Shelf C'}),
+                }, `Actions for ${product.id}`),
             };
         }
         if (specifier === '@/app/quick-scan/queries') {
@@ -253,6 +269,17 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.match(screen.getByRole('alert').textContent, /Unrecognised i\.mpm\.ax code/);
         assert.equal(screen.getByRole('textbox').value, '');
         assert.equal(productLookupCalls.length, 0);
+    });
+
+    it('shows product actions and applies location changes made through them', async () => {
+        render(React.createElement(QuickScan));
+        assert.equal(screen.queryByRole('button', {name: /Actions for/}), null);
+        assert.equal(screen.queryByRole('heading', {name: 'Actions'}), null);
+        await scan(productOne.imei);
+        const actionsHeading = screen.getByRole('heading', {name: 'Actions'});
+        assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Actions for 1'})));
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for 1'}));
+        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf C');
     });
 
     it('clears the current product', async () => {

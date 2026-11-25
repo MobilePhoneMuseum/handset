@@ -79,6 +79,8 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/components/printer/label-preview-dialog') return {LabelPreviewDialog: () => null};
         if (specifier === '@/lib/location-slug') return {location_slug: '/loc/'};
+        if (specifier === '@/lib/clipboard') return require('../../lib/clipboard.ts');
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         if (specifier === '@/lib/location-type') return locationTypes;
         if (specifier === '@/components/locations/change-location-parent-dialog') {
             return {

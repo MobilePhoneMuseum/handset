@@ -24,7 +24,6 @@ import {
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
 import {columns as productColumns, type Product} from '@/app/products/columns';
-import env from "@/lib/env";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -40,6 +39,12 @@ import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
+import {DetailField} from '@/components/detail-field';
+import {copyToClipboard} from '@/lib/clipboard';
+import type {Notify} from '@/lib/notify';
+import {quickPrintLabel} from '@/lib/printer/quick-print';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 const initialProductPagination: PaginationState = {pageIndex: 0, pageSize: 20};
 
@@ -173,7 +178,7 @@ export default function LocationPage() {
                             <CardContent>
                                 <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                                     <DetailField label="URI"
-                                                 className="font-mono text-xl">{`${new URL(env.appShortUrl).host}/loc/${encodeURIComponent(location.id)}`}</DetailField>
+                                                 className="font-mono text-xl">{location_slug + encodeURIComponent(location.id)}</DetailField>
                                     <DetailField label="Status">
                                         {location.status ? (
                                             <StatusBadge
@@ -277,27 +282,10 @@ function LocationPageActions({location}: {
 }) {
     const [parentDialogOpen, setParentDialogOpen] = React.useState(false);
     const [previewOpen, setPreviewOpen] = React.useState(false);
-    const {isConnected, printLabel} = usePrinter();
+    const printer = usePrinter();
 
-    const handleQuickPrint = async () => {
-        if (!isConnected) {
-            toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
-            return;
-        }
-        try {
-            const ok = await printLabel(location, locationLabelTemplate, {labelSize: 'small_47x20', copies: 1});
-            if (ok) {
-                toast.add({
-                    type: 'success',
-                    description: `Printed label for ${locationLabelTemplate.displayName(location)}`,
-                });
-            } else {
-                toast.add({type: 'error', description: 'Print job failed.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred while printing.'});
-        }
-    };
+    const handleQuickPrint = () => quickPrintLabel(printer, location, locationLabelTemplate, 1, notify);
+    const handleCopyUri = () => copyToClipboard(location_slug + encodeURIComponent(location.id), notify);
 
     return (
         <>
@@ -309,7 +297,7 @@ function LocationPageActions({location}: {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Copy</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => navigator.clipboard.writeText(location_slug + encodeURIComponent(location.id))}
+                            onClick={handleCopyUri}
                         >
                             <HugeiconsIcon icon={ClipboardCopyIcon}/> Copy URI
                         </DropdownMenuItem>
@@ -369,23 +357,6 @@ function LocationSectionSkeleton({label, columnCount}: { label: string; columnCo
                     </div>
                 ))}
             </div>
-        </div>
-    );
-}
-
-function DetailField({
-                         label,
-                         className,
-                         children,
-                     }: {
-    label: string;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className={className}>
-            <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-            <dd className="mt-1 break-words">{children}</dd>
         </div>
     );
 }
