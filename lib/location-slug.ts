@@ -1,3 +1,5 @@
 import env from '@/lib/env';
 
-export const location_slug = `${new URL(env.appShortUrl).host}/loc/`;
+export const shortUrlHost = new URL(env.appShortUrl).host;
+
+export const location_slug = `${shortUrlHost}/loc/`;

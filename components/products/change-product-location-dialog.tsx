@@ -12,6 +12,7 @@ import {lookupLocationById} from '@/app/locations/location-queries';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {location_slug} from '@/lib/location-slug';
 import {LocationUriPathError, parseLocationLink} from '@/lib/validations/location-link';
+import {getActionableError} from '@/lib/product-location-errors';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {ArrowDown02Icon, Loading03Icon, Location08Icon} from '@hugeicons/core-free-icons';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
@@ -24,19 +25,6 @@ type ChangeProductLocationDialogProps = {
     | { productId: string; currentLocation: { id: string; name: string | null } | null; productIds?: never }
     | { productIds: string[]; productId?: never; currentLocation?: never }
     );
-
-function getActionableError(error: unknown, action: 'lookup' | 'update'): string {
-    const message = error instanceof Error ? error.message : '';
-    if (/forbidden|unauthorized|permission|access denied|\b401\b|\b403\b/i.test(message)) {
-        return action === 'lookup'
-            ? 'You do not have permission to access that location. Confirm its link or contact an administrator.'
-            : 'You do not have permission to change this product location. Contact an administrator.';
-    }
-
-    return action === 'lookup'
-        ? 'Unable to verify this location. Check your connection and try again.'
-        : 'Unable to update this product location. Check your connection and try again.';
-}
 
 export function ChangeProductLocationDialog({
                                                 productId,

@@ -8,7 +8,7 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import {HugeiconsIcon} from "@hugeicons/react"
-import {PlusSignCircleIcon} from "@hugeicons/core-free-icons"
+import {PlusSignCircleIcon, QrCodeScanIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {useSession} from "@/lib/auth/auth-client"
 import * as React from "react";
@@ -32,6 +32,14 @@ export function NavMain({...props}) {
                             >
                                 <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={2}/>
                                 <span>New Product</span>
+                            </SidebarMenuButton>
+                        </Link>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <Link href="/quick-scan">
+                            <SidebarMenuButton tooltip="Scan a label or IMEI">
+                                <HugeiconsIcon icon={QrCodeScanIcon} strokeWidth={2}/>
+                                <span>Quick Scan</span>
                             </SidebarMenuButton>
                         </Link>
                     </SidebarMenuItem>

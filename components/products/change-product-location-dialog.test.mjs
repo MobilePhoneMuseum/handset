@@ -117,6 +117,9 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/lib/env') return {appShortUrl: 'https://i.mpm.ax'};
         if (specifier === '@/lib/location-slug') return {location_slug: locationSlug};
+        if (specifier === '@/lib/product-location-errors') {
+            return require('../../lib/product-location-errors.ts');
+        }
         if (specifier === '@/lib/validations/location-link') {
             return require('../../lib/validations/location-link.ts');
         }
