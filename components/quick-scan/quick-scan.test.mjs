@@ -97,7 +97,6 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/field') {
             return {
                 Field: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
-                FieldDescription: ({children, ...props}) => React.createElement('p', props, children),
                 FieldError: ({children, ...props}) => React.createElement('div', props, children),
                 FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
             };
@@ -280,6 +279,25 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Actions for 1'})));
         fireEvent.click(screen.getByRole('button', {name: 'Actions for 1'}));
         assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf C');
+    });
+
+    it('lists the scan actions available for the current state', async () => {
+        render(React.createElement(QuickScan));
+        const items = () => screen.getByRole('list', {name: 'Scan Actions'}).querySelectorAll('li');
+        assert.deepEqual([...items()].map((item) => item.textContent), [
+            'i.mpm.ax/pr/[ID] or IMEI → : Look up product',
+            'i.mpm.ax/loc/[ID] → : Open location (not yet implemented)',
+            'i.mpm.ax/a/[ID] → : Open asset (not yet implemented)',
+        ]);
+
+        await scan(productOne.imei);
+        assert.deepEqual([...items()].map((item) => item.textContent), [
+            'i.mpm.ax/pr/[ID] or IMEI → : Look up another product',
+            'i.mpm.ax/loc/[ID] → : Move this product here',
+            'i.mpm.ax/a/[ID] → : Open asset (not yet implemented)',
+        ]);
+        assert.equal(items()[1].className, '');
+        assert.equal(items()[2].className, 'opacity-60');
     });
 
     it('clears the current product', async () => {

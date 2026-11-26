@@ -13,7 +13,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {Field, FieldDescription, FieldError, FieldLabel} from '@/components/ui/field';
+import {Field, FieldError, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {toast} from '@/components/ui/toast';
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
@@ -35,6 +35,28 @@ const notImplementedTitles: Record<NotImplementedKind, string> = {
     location: 'Locations are not yet implemented',
     asset: 'Assets are not yet implemented',
 };
+
+type ScanAction = {
+    code: string;
+    action: string;
+    available: boolean;
+};
+
+function getScanActions(hasProduct: boolean): ScanAction[] {
+    return [
+        {
+            code: `Product ID or IMEI`,
+            action: hasProduct ? 'Look up another product' : 'Look up product',
+            available: true,
+        },
+        {
+            code: `Location`,
+            action: hasProduct ? 'Move this product here' : 'Open location (not yet implemented)',
+            available: hasProduct,
+        },
+        {code: `Asset`, action: 'Open asset (not yet implemented)', available: false},
+    ];
+}
 
 function describeLookup(lookup: ProductLookup): string {
     return 'id' in lookup ? `ID ${lookup.id}` : `IMEI/Serial ${lookup.imei}`;
@@ -230,11 +252,20 @@ export function QuickScan() {
                         {error
                             ? <FieldError id={errorId} role="alert">{error}</FieldError>
                             : null}
-                        <FieldDescription id={descriptionId}>
-                            {product
-                                ? `Scan a ${shortUrlHost}/loc/ label to move this product there, or another product to look it up.`
-                                : `Accepts ${shortUrlHost}/pr/[ID], ${shortUrlHost}/loc/[ID], ${shortUrlHost}/a/[ID], or a product IMEI/Serial.`}
-                        </FieldDescription>
+                        <div id={descriptionId} className="text-xs text-muted-foreground">
+                            <p id={`${descriptionId}-heading`} className="font-medium">Scan Actions</p>
+                            <ul aria-labelledby={`${descriptionId}-heading`}
+                                className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+                                {getScanActions(Boolean(product)).map(({code, action, available}) => (
+                                    <li key={code} className={available ? undefined : 'opacity-60'}>
+                                        <code className="font-mono text-foreground">{code}</code>
+                                        <span aria-hidden="true"> → </span>
+                                        <span className="sr-only">: </span>
+                                        {action}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </Field>
                 </form>
             </div>
