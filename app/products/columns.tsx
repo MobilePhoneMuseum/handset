@@ -123,12 +123,17 @@ export const columns = columnHelper.columns([
         cell: ({row}) => {
             return (
                 <div className="flex items-center">
-                    <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
-                        {product_slug}
-                    </span>
-                    <span className="font-mono">
-                        {row.original.id}
-                    </span>
+                    <Link
+                        href={`/product/${encodeURIComponent(row.original.id)}`}
+                        className="font-medium  underline-offset-4 hover:underline"
+                    >
+                        <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                            {product_slug}
+                        </span>
+                        <span className="font-mono">
+                            {row.original.id}
+                        </span>
+                    </Link>
                 </div>
             );
         },
