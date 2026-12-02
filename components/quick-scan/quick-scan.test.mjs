@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {afterEach, beforeEach, describe, it} from 'node:test';
 import typescript from 'typescript';
+import {checkLocationParent} from '../../app/locations/location-queries.ts';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -35,15 +36,27 @@ const productOne = {
     model_id: {id: 'm1', name: 'Nokia 3310', display_name: null, brand_id: {id: 'b1', name: 'Nokia'}},
 };
 const productTwo = {...productOne, id: '2', imei: '490154203237518', location: null};
-const location = {id: '20', name: 'Shelf B'};
+// Location hierarchy: Building (40) and Room 1 (30) are roots; Shelf B (20) sits inside Room 1.
+const locations = {
+    20: {id: '20', name: 'Shelf B', location: {id: '30', name: 'Room 1'}},
+    30: {id: '30', name: 'Room 1', location: null},
+    40: {id: '40', name: 'Building', location: null},
+};
+const location = locations[20];
+const changeProductLocationMutation = {name: 'CHANGE_PRODUCT_LOCATION'};
+const updateLocationParentMutation = {name: 'UPDATE_LOCATION_PARENT'};
 let productLookupCalls;
 let locationLookupCalls;
 let mutationCalls;
+let mutationDocuments;
 let invalidationCalls;
+let locationInvalidationCalls;
 let toastCalls;
 let productLookupHandler;
 let locationLookupHandler;
 let mutationHandler;
+
+const AlertDialogContext = React.createContext(() => undefined);
 
 const componentModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
@@ -53,9 +66,10 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@apollo/client/react') {
             return {
                 useApolloClient: () => apolloClient,
-                useMutation: () => [async (options) => {
+                useMutation: (document) => [async (options) => {
+                    mutationDocuments.push(document);
                     mutationCalls.push(options);
-                    return mutationHandler(options);
+                    return mutationHandler(options, document);
                 }],
             };
         }
@@ -82,6 +96,30 @@ new Function('require', 'module', 'exports', compiled)(
                 CardContent: ({children}) => React.createElement('div', null, children),
                 CardHeader: ({children}) => React.createElement('header', null, children),
                 CardTitle: ({children}) => React.createElement('h3', null, children),
+            };
+        }
+        if (specifier === '@/components/ui/alert-dialog') {
+            return {
+                AlertDialog: ({open, onOpenChange, children}) => open
+                    ? React.createElement(AlertDialogContext.Provider, {value: onOpenChange}, children)
+                    : null,
+                AlertDialogContent: ({children}) => React.createElement('section', {role: 'alertdialog'}, children),
+                AlertDialogHeader: ({children}) => React.createElement('header', null, children),
+                AlertDialogTitle: ({children}) => React.createElement('h2', null, children),
+                AlertDialogDescription: ({children}) => React.createElement('p', null, children),
+                AlertDialogFooter: ({children}) => React.createElement('div', null, children),
+                AlertDialogCancel: ({children, ...props}) => {
+                    const onOpenChange = React.useContext(AlertDialogContext);
+                    return React.createElement('button', {
+                        ...props,
+                        type: 'button',
+                        onClick: () => onOpenChange(false),
+                    }, children);
+                },
+                AlertDialogAction: ({children, ...props}) => React.createElement('button', {
+                    ...props,
+                    type: 'button',
+                }, children),
             };
         }
         if (specifier === '@/components/ui/dialog') {
@@ -129,6 +167,21 @@ new Function('require', 'module', 'exports', compiled)(
                 }, `Actions for ${product.id}`),
             };
         }
+        if (specifier === '@/components/locations/location-summary-card') {
+            return {
+                getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`,
+                LocationSummaryCard: ({location: item}) => React.createElement('article', {'data-testid': 'location-card'},
+                    `${item.name} in ${item.location?.name ?? 'no parent'}`),
+            };
+        }
+        if (specifier === '@/components/locations/location-actions') {
+            return {
+                LocationActions: ({location: item, onParentChanged}) => React.createElement('button', {
+                    type: 'button',
+                    onClick: () => onParentChanged({id: '99', name: 'Vault'}),
+                }, `Location actions for ${item.id}`),
+            };
+        }
         if (specifier === '@/app/quick-scan/queries') {
             return {
                 lookupScannedProduct: (...args) => {
@@ -139,13 +192,20 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/app/locations/location-queries') {
             return {
+                checkLocationParent,
                 lookupLocationById: (...args) => {
                     locationLookupCalls.push(args);
                     return locationLookupHandler(...args);
                 },
             };
         }
-        if (specifier === '@/app/products/change-product-location') return {CHANGE_PRODUCT_LOCATION: {}};
+        if (specifier === '@/app/locations/new/queries') return {UPDATE_LOCATION_PARENT: updateLocationParentMutation};
+        if (specifier === '@/app/products/change-product-location') {
+            return {CHANGE_PRODUCT_LOCATION: changeProductLocationMutation};
+        }
+        if (specifier === '@/lib/apollo/location-cache') {
+            return {invalidateLocationLists: (...args) => locationInvalidationCalls.push(args)};
+        }
         if (specifier === '@/lib/apollo/product-cache') {
             return {
                 invalidateProductCache: async (...args) => {
@@ -175,91 +235,274 @@ async function scan(value) {
     });
 }
 
+async function clickAndFlush(name) {
+    await act(async () => {
+        fireEvent.click(screen.getByRole('button', {name}));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+function scanActions() {
+    return [...screen.getByRole('list', {name: 'Scan Actions'}).querySelectorAll('li')]
+        .map((item) => item.textContent);
+}
+
 describe('QuickScan', {concurrency: false}, () => {
     beforeEach(() => {
         productLookupCalls = [];
         locationLookupCalls = [];
         mutationCalls = [];
+        mutationDocuments = [];
         invalidationCalls = [];
+        locationInvalidationCalls = [];
         toastCalls = [];
         productLookupHandler = async (_client, lookup) => ('id' in lookup && lookup.id === '2') || lookup.imei === productTwo.imei
             ? productTwo
             : productOne;
-        locationLookupHandler = async () => location;
-        mutationHandler = async () => ({
-            data: {
-                update_product_item: {
-                    id: '1',
-                    location: {...location, slug: null, type: null}
-                }
+        locationLookupHandler = async (_client, id) => locations[id] ?? null;
+        mutationHandler = async (options, document) => document === updateLocationParentMutation
+            ? {
+                data: {
+                    update_archive_location_item: {
+                        id: options.variables.id,
+                        location: {
+                            id: locations[options.variables.data.location.id].id,
+                            name: locations[options.variables.data.location.id].name
+                        },
+                    },
+                },
             }
-        });
+            : {data: {update_product_item: {id: '1', location: {...location, slug: null, type: null}}}};
     });
 
     afterEach(() => cleanup());
 
-    it('looks up a product by IMEI and by product link', async () => {
-        render(React.createElement(QuickScan));
-        await scan(productOne.imei);
-        assert.deepEqual(productLookupCalls, [[apolloClient, {imei: productOne.imei}]]);
-        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
+    describe('products', () => {
+        it('looks up a product by IMEI and by product link', async () => {
+            render(React.createElement(QuickScan));
+            await scan(productOne.imei);
+            assert.deepEqual(productLookupCalls, [[apolloClient, {imei: productOne.imei}]]);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
 
-        await scan('https://i.mpm.ax/pr/2');
-        assert.deepEqual(productLookupCalls[1], [apolloClient, {id: '2'}]);
-        assert.equal(screen.getByTestId('product-card').textContent, 'Product 2 @ No location');
-        assert.equal(screen.getByRole('textbox').value, '');
+            await scan('https://i.mpm.ax/pr/2');
+            assert.deepEqual(productLookupCalls[1], [apolloClient, {id: '2'}]);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 2 @ No location');
+            assert.equal(screen.getByRole('textbox').value, '');
+        });
+
+        it('shows an error when no product is found', async () => {
+            productLookupHandler = async () => null;
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/pr/99');
+            assert.equal(screen.getByRole('alert').textContent, 'No product was found for ID 99.');
+            assert.equal(screen.queryByTestId('product-card'), null);
+        });
+
+        it('moves the shown product to a scanned location', async () => {
+            render(React.createElement(QuickScan));
+            await scan(productOne.imei);
+            await scan('i.mpm.ax/loc/20');
+
+            assert.deepEqual(locationLookupCalls, [[apolloClient, '20']]);
+            assert.deepEqual(mutationDocuments, [changeProductLocationMutation]);
+            assert.deepEqual(mutationCalls, [{variables: {id: '1', data: {location: {id: '20'}}}}]);
+            assert.deepEqual(invalidationCalls, [[apolloClient, '1']]);
+            assert.deepEqual(toastCalls, [{type: 'success', description: 'Product 1 moved to Shelf B.'}]);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf B');
+            assert.equal(screen.queryByTestId('location-card'), null);
+        });
+
+        it('does not update the product when the scanned location is missing', async () => {
+            render(React.createElement(QuickScan));
+            await scan(productOne.imei);
+            await scan('i.mpm.ax/loc/404');
+
+            assert.equal(mutationCalls.length, 0);
+            assert.match(screen.getByRole('alert').textContent, /No accessible location/);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
+        });
+
+        it('shows product actions and applies location changes made through them', async () => {
+            render(React.createElement(QuickScan));
+            assert.equal(screen.queryByRole('heading', {name: 'Actions'}), null);
+            await scan(productOne.imei);
+            const actionsHeading = screen.getByRole('heading', {name: 'Actions'});
+            assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Actions for 1'})));
+            fireEvent.click(screen.getByRole('button', {name: 'Actions for 1'}));
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf C');
+        });
     });
 
-    it('shows an error when no product is found', async () => {
-        productLookupHandler = async () => null;
-        render(React.createElement(QuickScan));
-        await scan('i.mpm.ax/pr/99');
-        assert.equal(screen.getByRole('alert').textContent, 'No product was found for ID 99.');
-        assert.equal(screen.queryByTestId('product-card'), null);
+    describe('locations', () => {
+        it('opens a scanned location with its actions', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+
+            assert.deepEqual(locationLookupCalls, [[apolloClient, '20']]);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Room 1');
+            const actionsHeading = screen.getByRole('heading', {name: 'Actions'});
+            assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Location actions for 20'})));
+            assert.equal(screen.queryByTestId('product-card'), null);
+        });
+
+        it('shows an error when no location is found', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/404');
+            assert.equal(screen.getByRole('alert').textContent, 'No accessible location was found for ID 404.');
+            assert.equal(screen.queryByTestId('location-card'), null);
+        });
+
+        it('reports permission errors when looking up a location', async () => {
+            locationLookupHandler = async () => {
+                throw new Error('403 Forbidden');
+            };
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            assert.match(screen.getByRole('alert').textContent, /do not have permission to access that location/);
+        });
+
+        it('switches to a product scanned while a location is shown', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/pr/2');
+
+            assert.equal(screen.queryByTestId('location-card'), null);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 2 @ No location');
+            assert.equal(mutationCalls.length, 0);
+        });
+
+        it('asks for confirmation, then sets a scanned location as the parent', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/40');
+
+            const dialog = screen.getByRole('alertdialog');
+            assert.ok(screen.getByRole('heading', {name: 'Change parent location?'}));
+            assert.equal(dialog.querySelector('p').textContent, 'Move Shelf B from Room 1 into Building?');
+            assert.equal(mutationCalls.length, 0);
+
+            await clickAndFlush('Change parent');
+
+            assert.deepEqual(mutationDocuments, [updateLocationParentMutation]);
+            assert.deepEqual(mutationCalls, [{variables: {id: '20', data: {location: {id: '40'}}}}]);
+            assert.deepEqual(locationInvalidationCalls, [[apolloClient]]);
+            assert.deepEqual(toastCalls, [{type: 'success', description: 'Shelf B is now inside Building.'}]);
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Building');
+        });
+
+        it('leaves the parent unchanged when the confirmation is cancelled', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/40');
+            await clickAndFlush('Cancel');
+
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Room 1');
+        });
+
+        it('switches to the scanned location instead when asked, without changing the parent', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/40');
+            assert.equal(screen.getByRole('button', {name: 'Visit Scanned Location'}).getAttribute('data-variant'), 'outline');
+            await clickAndFlush('Visit Scanned Location');
+
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+            assert.equal(toastCalls.length, 0);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Building in no parent');
+            assert.ok(screen.getByRole('button', {name: 'Location actions for 40'}));
+        });
+
+        it('offers to open the scanned location when it is already the parent', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/30');
+
+            const dialog = screen.getByRole('alertdialog');
+            assert.ok(screen.getByRole('heading', {name: 'Already in this location'}));
+            assert.equal(dialog.querySelector('p').textContent, 'Shelf B is already inside Room 1.');
+            assert.equal(screen.queryByRole('button', {name: 'Change parent'}), null);
+            assert.equal(screen.getByRole('button', {name: 'Visit Scanned Location'}).getAttribute('data-variant'), 'default');
+
+            await clickAndFlush('Visit Scanned Location');
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Room 1 in no parent');
+        });
+
+        it('lets the already-parent prompt be cancelled without changes', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/30');
+            await clickAndFlush('Cancel');
+
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Room 1');
+        });
+
+        it('rejects a parent that would be invalid without asking for confirmation', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+
+            await scan('i.mpm.ax/loc/20');
+            assert.equal(screen.getByRole('alert').textContent, 'A location cannot be its own parent. Choose a different location.');
+
+            await scan('i.mpm.ax/loc/404');
+            assert.match(screen.getByRole('alert').textContent, /No accessible location/);
+
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+        });
+
+        it('rejects a parent that is inside the shown location', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/30');
+            await scan('i.mpm.ax/loc/20');
+
+            assert.match(screen.getByRole('alert').textContent, /already inside the location being updated/);
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(mutationCalls.length, 0);
+        });
+
+        it('reports a failed parent update and keeps the current parent', async () => {
+            mutationHandler = async () => {
+                throw new Error('Network down');
+            };
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/loc/40');
+            await clickAndFlush('Change parent');
+
+            assert.equal(screen.getByRole('alert').textContent, 'Unable to update the parent location. Check your connection and try again.');
+            assert.equal(screen.queryByRole('alertdialog'), null);
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Room 1');
+            assert.equal(toastCalls.length, 0);
+        });
+
+        it('applies parent changes made through the location actions', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/loc/20');
+            fireEvent.click(screen.getByRole('button', {name: 'Location actions for 20'}));
+            assert.equal(screen.getByTestId('location-card').textContent, 'Shelf B in Vault');
+        });
     });
 
-    it('shows not-implemented modals for location and asset codes before a product is scanned', async () => {
+    it('shows the asset modal whatever is shown', async () => {
         render(React.createElement(QuickScan));
-        await scan('i.mpm.ax/loc/20');
-        assert.ok(screen.getByRole('heading', {name: 'Locations are not yet implemented'}));
+        await scan('i.mpm.ax/a/5');
+        assert.ok(screen.getByRole('heading', {name: 'Assets are not yet implemented'}));
         fireEvent.click(screen.getByRole('button', {name: 'OK'}));
         assert.equal(screen.queryByRole('dialog'), null);
 
+        await scan(productOne.imei);
         await scan('i.mpm.ax/a/5');
         assert.ok(screen.getByRole('heading', {name: 'Assets are not yet implemented'}));
+        assert.equal(mutationCalls.length, 0);
         assert.equal(locationLookupCalls.length, 0);
-        assert.equal(productLookupCalls.length, 0);
-    });
-
-    it('moves the shown product to a scanned location', async () => {
-        render(React.createElement(QuickScan));
-        await scan(productOne.imei);
-        await scan('i.mpm.ax/loc/20');
-
-        assert.deepEqual(locationLookupCalls, [[apolloClient, '20']]);
-        assert.deepEqual(mutationCalls, [{variables: {id: '1', data: {location: {id: '20'}}}}]);
-        assert.deepEqual(invalidationCalls, [[apolloClient, '1']]);
-        assert.deepEqual(toastCalls, [{type: 'success', description: 'Product 1 moved to Shelf B.'}]);
-        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf B');
-    });
-
-    it('does not update the product when the scanned location is missing', async () => {
-        locationLookupHandler = async () => null;
-        render(React.createElement(QuickScan));
-        await scan(productOne.imei);
-        await scan('i.mpm.ax/loc/404');
-
-        assert.equal(mutationCalls.length, 0);
-        assert.match(screen.getByRole('alert').textContent, /No accessible location/);
-        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
-    });
-
-    it('shows the asset modal after a product is scanned', async () => {
-        render(React.createElement(QuickScan));
-        await scan(productOne.imei);
-        await scan('i.mpm.ax/a/5');
-        assert.ok(screen.getByRole('heading', {name: 'Assets are not yet implemented'}));
-        assert.equal(mutationCalls.length, 0);
     });
 
     it('rejects unrecognised short links and clears the input', async () => {
@@ -270,41 +513,42 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.equal(productLookupCalls.length, 0);
     });
 
-    it('shows product actions and applies location changes made through them', async () => {
+    it('lists the scan actions available for what is shown', async () => {
         render(React.createElement(QuickScan));
-        assert.equal(screen.queryByRole('button', {name: /Actions for/}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Actions'}), null);
-        await scan(productOne.imei);
-        const actionsHeading = screen.getByRole('heading', {name: 'Actions'});
-        assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Actions for 1'})));
-        fireEvent.click(screen.getByRole('button', {name: 'Actions for 1'}));
-        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf C');
-    });
-
-    it('lists the scan actions available for the current state', async () => {
-        render(React.createElement(QuickScan));
-        const items = () => screen.getByRole('list', {name: 'Scan Actions'}).querySelectorAll('li');
-        assert.deepEqual([...items()].map((item) => item.textContent), [
-            'i.mpm.ax/pr/[ID] or IMEI → : Look up product',
-            'i.mpm.ax/loc/[ID] → : Open location (not yet implemented)',
-            'i.mpm.ax/a/[ID] → : Open asset (not yet implemented)',
+        assert.deepEqual(scanActions(), [
+            'Product ID or IMEI → : Look up product',
+            'Location → : Open location',
+            'Asset → : Open asset (not yet implemented)',
         ]);
 
         await scan(productOne.imei);
-        assert.deepEqual([...items()].map((item) => item.textContent), [
-            'i.mpm.ax/pr/[ID] or IMEI → : Look up another product',
-            'i.mpm.ax/loc/[ID] → : Move this product here',
-            'i.mpm.ax/a/[ID] → : Open asset (not yet implemented)',
+        assert.deepEqual(scanActions(), [
+            'Product ID or IMEI → : Look up another product',
+            'Location → : Move this product here',
+            'Asset → : Open asset (not yet implemented)',
         ]);
-        assert.equal(items()[1].className, '');
-        assert.equal(items()[2].className, 'opacity-60');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        await scan('i.mpm.ax/loc/20');
+        assert.deepEqual(scanActions(), [
+            'Product ID or IMEI → : Switch to product',
+            'Location → : Set as parent of this location',
+            'Asset → : Open asset (not yet implemented)',
+        ]);
+        const items = screen.getByRole('list', {name: 'Scan Actions'}).querySelectorAll('li');
+        assert.equal(items[1].className, '');
+        assert.equal(items[2].className, 'opacity-60');
     });
 
-    it('clears the current product', async () => {
+    it('clears the shown product or location', async () => {
         render(React.createElement(QuickScan));
         await scan(productOne.imei);
         fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
         assert.equal(screen.queryByTestId('product-card'), null);
         assert.equal(screen.getByText('Scan a label or IMEI').tagName, 'LABEL');
+
+        await scan('i.mpm.ax/loc/20');
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        assert.equal(screen.queryByTestId('location-card'), null);
     });
 });

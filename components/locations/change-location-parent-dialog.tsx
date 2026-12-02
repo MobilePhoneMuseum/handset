@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
-import {lookupLocationById, resolveLocationAncestorPath} from '@/app/locations/location-queries';
+import {checkLocationParent, lookupLocationById} from '@/app/locations/location-queries';
 import {UPDATE_LOCATION_PARENT} from '@/app/locations/new/queries';
+import {invalidateLocationLists} from '@/lib/apollo/location-cache';
 import {location_slug} from '@/lib/location-slug';
 import {LocationUriPathError, parseLocationLink} from '@/lib/validations/location-link';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -27,6 +28,7 @@ type ChangeLocationParentDialogProps = {
     canRemoveParent?: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onParentChanged?: (parent: { id: string; name: string | null } | null) => void;
 };
 
 type ChangeLocationParentMutation = {
@@ -46,7 +48,8 @@ export function ChangeLocationParentDialog({
                                                locationName,
                                                canRemoveParent = false,
                                                open,
-                                               onOpenChange
+                                               onOpenChange,
+                                               onParentChanged,
                                            }: ChangeLocationParentDialogProps) {
     const client = useApolloClient();
     const [changeParent] = useMutation<ChangeLocationParentMutation, ChangeLocationParentMutationVariables>(UPDATE_LOCATION_PARENT);
@@ -74,14 +77,14 @@ export function ChangeLocationParentDialog({
             const result = await changeParent({
                 variables: {id: locationId, data: {location}},
             });
-            if (!result.data?.update_archive_location_item) {
+            const updated = result.data?.update_archive_location_item;
+            if (!updated) {
                 setError('The parent location was not updated. Check your access and try again.');
                 return;
             }
 
-            client.cache.evict({id: 'ROOT_QUERY', fieldName: 'archive_location'});
-            client.cache.evict({id: 'ROOT_QUERY', fieldName: 'archive_location_aggregated'});
-            client.cache.gc();
+            invalidateLocationLists(client);
+            onParentChanged?.(updated.location);
             resetForm();
             onOpenChange(false);
         } catch (submitError: unknown) {
@@ -113,28 +116,13 @@ export function ChangeLocationParentDialog({
         setError(null);
 
         try {
-            const parent = await lookupLocationById(client, parentId);
-            if (!parent) {
-                setError('No accessible location was found for this ID. Check the link and try again.');
+            const check = await checkLocationParent(locationId, parentId, (id) => lookupLocationById(client, id));
+            if (!check.ok) {
+                setError(check.error);
                 return;
             }
 
-            if (String(parent.id) === String(locationId)) {
-                setError('A location cannot be its own parent. Choose a different location.');
-                return;
-            }
-
-            const ancestorPath = await resolveLocationAncestorPath(parent, (id) => lookupLocationById(client, id));
-            if (ancestorPath.error || ancestorPath.missingAncestor || ancestorPath.cycle) {
-                setError('Unable to verify the full parent hierarchy. Resolve the inaccessible or cyclic location chain and try again.');
-                return;
-            }
-            if (ancestorPath.locations.some((ancestor) => String(ancestor.id) === String(locationId))) {
-                setError('This parent is already inside the location being updated. Choose a different parent to avoid a cycle.');
-                return;
-            }
-
-            await submitParentUpdate({id: parent.id});
+            await submitParentUpdate({id: check.parent.id});
         } catch (submitError: unknown) {
             const message = submitError instanceof Error ? submitError.message : '';
             setError(/forbidden|unauthorized|permission|access denied|\b401\b|\b403\b/i.test(message)

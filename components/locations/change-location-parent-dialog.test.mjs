@@ -4,7 +4,7 @@ import {JSDOM} from 'jsdom';
 import {afterEach, beforeEach, describe, it} from 'node:test';
 import typescript from 'typescript';
 import {readFile} from 'node:fs/promises';
-import {resolveLocationAncestorPath} from '../../app/locations/location-queries.ts';
+import {checkLocationParent} from '../../app/locations/location-queries.ts';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -94,10 +94,11 @@ new Function('require', 'module', 'exports', compiled)(
                     lookupCalls.push(args);
                     return lookupHandler(args[1]);
                 },
-                resolveLocationAncestorPath,
+                checkLocationParent,
             };
         }
         if (specifier === '@/app/locations/new/queries') return {UPDATE_LOCATION_PARENT: updateMutation};
+        if (specifier === '@/lib/apollo/location-cache') return require('../../lib/apollo/location-cache.ts');
         if (specifier === '@/lib/location-slug') return {location_slug: locationSlug};
         if (specifier === '@/lib/validations/location-link') return require('../../lib/validations/location-link.ts');
         if (specifier === '@hugeicons/react') {
@@ -114,6 +115,8 @@ new Function('require', 'module', 'exports', compiled)(
 
 const {ChangeLocationParentDialog} = componentModule.exports;
 
+let parentChanges;
+
 function DialogHarness() {
     const [open, setOpen] = React.useState(true);
     return React.createElement(ChangeLocationParentDialog, {
@@ -122,6 +125,7 @@ function DialogHarness() {
         canRemoveParent: true,
         open,
         onOpenChange: setOpen,
+        onParentChanged: (nextParent) => parentChanges.push(nextParent),
     });
 }
 
@@ -149,6 +153,7 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
         mutationCalls = [];
         cacheEvictions = [];
         cacheGcCalls = 0;
+        parentChanges = [];
         lookupHandler = async (id) => id === parent.id ? parent : id === child.id ? child : null;
         mutationHandler = async () => ({data: {update_archive_location_item: {id: child.id, location: parent}}});
     });
@@ -167,10 +172,12 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
             [{id: 'ROOT_QUERY', fieldName: 'archive_location_aggregated'}],
         ]);
         assert.equal(cacheGcCalls, 1);
+        assert.deepEqual(parentChanges, [parent]);
         assert.equal(screen.queryByRole('dialog'), null);
     });
 
     it('unsets the parent without a lookup, evicts location lists, and closes the dialog', async () => {
+        mutationHandler = async () => ({data: {update_archive_location_item: {id: child.id, location: null}}});
         render(React.createElement(DialogHarness));
         await removeParentAndFlush();
 
@@ -181,6 +188,7 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
             [{id: 'ROOT_QUERY', fieldName: 'archive_location_aggregated'}],
         ]);
         assert.equal(cacheGcCalls, 1);
+        assert.deepEqual(parentChanges, [null]);
         assert.equal(screen.queryByRole('dialog'), null);
     });
 
@@ -304,6 +312,7 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
         assert.match(screen.getByRole('alert').textContent, /Unable to update the parent location/i);
         assert.equal(lookupCalls.length, 0);
         assert.equal(cacheEvictions.length, 0);
+        assert.deepEqual(parentChanges, []);
         assert.ok(screen.getByRole('dialog'));
     });
 
@@ -318,6 +327,7 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
         assert.match(screen.getByRole('alert').textContent, /Unable to update the parent location/i);
         assert.equal(screen.getByLabelText('Parent Location').value, `${locationSlug}${parent.id}`);
         assert.equal(cacheEvictions.length, 0);
+        assert.deepEqual(parentChanges, []);
         assert.ok(screen.getByRole('dialog'));
     });
 });

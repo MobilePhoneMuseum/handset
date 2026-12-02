@@ -9,17 +9,13 @@ import {DataTable} from '@/components/data-table';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {ClipboardCopyIcon, Location02Icon, Location08Icon, Menu01Icon, PrinterIcon} from '@hugeicons/core-free-icons';
-import {StatusBadge} from '@/components/status-badge';
-import {getLocationStatusLabel} from '@/app/locations/location-status';
-import {getLocationTypeLabel} from '@/lib/location-type';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Skeleton} from '@/components/ui/skeleton';
 import {
     buildLocationFilterVariables,
     LOCATION_LIST_QUERY,
     LOCATION_PARENT_QUERY,
     LOCATION_PRODUCTS_QUERY,
-    type LocationParentQueryResult,
+    type LocationDetails,
 } from '@/app/locations/location-queries';
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
@@ -39,7 +35,7 @@ import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
-import {DetailField} from '@/components/detail-field';
+import {getLocationTitle, LocationSummaryCard} from '@/components/locations/location-summary-card';
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
@@ -171,50 +167,7 @@ export default function LocationPage() {
 
                 {location && (
                     <>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{location.name || 'Unnamed location'}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                                    <DetailField label="URI"
-                                                 className="font-mono text-xl">{location_slug + encodeURIComponent(location.id)}</DetailField>
-                                    <DetailField label="Status">
-                                        {location.status ? (
-                                            <StatusBadge
-                                                status={location.status}
-                                                label={getLocationStatusLabel(location.status)}
-                                            />
-                                        ) : '—'}
-                                    </DetailField>
-                                    <DetailField label="Slug" className="font-mono">{location.slug || '—'}</DetailField>
-                                    <DetailField label="Type">{getLocationTypeLabel(location.type) || '—'}</DetailField>
-                                    <DetailField label="Parent">
-                                        {location.location ? (
-                                            <Link
-                                                href={`/location/${encodeURIComponent(location.location.id)}`}
-                                                className="text-primary underline-offset-4 hover:underline"
-                                            >
-                                                {location.location.name || 'Unnamed parent'}
-                                            </Link>
-                                        ) : '—'}
-                                    </DetailField>
-                                    <DetailField label="Description" className="sm:col-span-2">
-                                        {location.description || '—'}
-                                    </DetailField>
-                                    <DetailField label="Geography" className="sm:col-span-2">
-                                        {location.geo == null ? (
-                                            '—'
-                                        ) : (
-                                            <pre
-                                                className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">
-                                                {JSON.stringify(location.geo, null, 2) ?? String(location.geo)}
-                                            </pre>
-                                        )}
-                                    </DetailField>
-                                </dl>
-                            </CardContent>
-                        </Card>
+                        <LocationSummaryCard location={location}/>
 
                         {showChildrenSection && <section aria-labelledby="contains-heading" className="space-y-3">
                             <div>
@@ -278,7 +231,7 @@ export default function LocationPage() {
 }
 
 function LocationPageActions({location}: {
-    location: NonNullable<LocationParentQueryResult['archive_location_by_id']>;
+    location: LocationDetails;
 }) {
     const [parentDialogOpen, setParentDialogOpen] = React.useState(false);
     const [previewOpen, setPreviewOpen] = React.useState(false);
@@ -328,7 +281,7 @@ function LocationPageActions({location}: {
             <ChangeLocationParentDialog
                 key={location.id}
                 locationId={location.id}
-                locationName={location.name?.trim() || `Unnamed location (${location.id})`}
+                locationName={getLocationTitle(location)}
                 canRemoveParent={Boolean(location.location)}
                 open={parentDialogOpen}
                 onOpenChange={setParentDialogOpen}

@@ -13,8 +13,7 @@ const {
     LOCATION_PRODUCTS_QUERY
 } = await import('../../locations/location-queries.ts');
 const locationTypes = await import('../../../lib/location-type.ts');
-const source = await readFile(new URL('./page.tsx', import.meta.url), 'utf8');
-const compiled = typescript.transpileModule(source, {
+const transpile = (source) => typescript.transpileModule(source, {
     compilerOptions: {
         esModuleInterop: true,
         jsx: typescript.JsxEmit.ReactJSX,
@@ -22,6 +21,16 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+const compiled = transpile(await readFile(new URL('./page.tsx', import.meta.url), 'utf8'));
+// The summary card is rendered for real, using the same stubs as the page, so its content stays covered here.
+const summaryCardCompiled = transpile(await readFile(new URL('../../../components/locations/location-summary-card.tsx', import.meta.url), 'utf8'));
+let resolveDependency;
+
+function loadSummaryCard() {
+    const summaryCardModule = {exports: {}};
+    new Function('require', 'module', 'exports', summaryCardCompiled)(resolveDependency, summaryCardModule, summaryCardModule.exports);
+    return summaryCardModule.exports;
+}
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -106,7 +115,7 @@ function MockSkeleton(props) {
 
 const pageModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
-    (specifier) => {
+    resolveDependency = (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === 'next/link') return MockLink;
@@ -204,6 +213,7 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/lib/location-slug') return {location_slug: '/loc/'};
         if (specifier === '@/components/detail-field') return {DetailField: MockDetailField};
+        if (specifier === '@/components/locations/location-summary-card') return loadSummaryCard();
         if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
         throw new Error(`Unexpected location page dependency: ${specifier}`);

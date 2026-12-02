@@ -78,6 +78,8 @@ export type LocationParentQueryResult = {
     archive_location_by_id: Pick<LocationRow, 'id' | 'name' | 'status' | 'slug' | 'description' | 'type' | 'geo' | 'location'> | null;
 };
 
+export type LocationDetails = NonNullable<LocationParentQueryResult['archive_location_by_id']>;
+
 export type LocationProductsQueryVariables = {
     id: LocationId;
     limit?: number | null;
@@ -135,6 +137,44 @@ export async function resolveLocationAncestorPath(
     }
 
     return {locations, missingAncestor, cycle, error};
+}
+
+export type LocationParentCheck =
+    | { ok: true; parent: LocationDetails }
+    | { ok: false; error: string };
+
+/**
+ * Checks that `parentId` can become the parent of `locationId` without creating a cycle.
+ * Errors thrown by `fetchLocation` are left for the caller to report.
+ */
+export async function checkLocationParent(
+    locationId: LocationId,
+    parentId: LocationId,
+    fetchLocation: (id: LocationId) => Promise<LocationParentQueryResult['archive_location_by_id']>,
+): Promise<LocationParentCheck> {
+    const parent = await fetchLocation(parentId);
+    if (!parent) {
+        return {ok: false, error: 'No accessible location was found for this ID. Check the link and try again.'};
+    }
+    if (String(parent.id) === String(locationId)) {
+        return {ok: false, error: 'A location cannot be its own parent. Choose a different location.'};
+    }
+
+    const ancestorPath = await resolveLocationAncestorPath(parent, fetchLocation);
+    if (ancestorPath.error || ancestorPath.missingAncestor || ancestorPath.cycle) {
+        return {
+            ok: false,
+            error: 'Unable to verify the full parent hierarchy. Resolve the inaccessible or cyclic location chain and try again.',
+        };
+    }
+    if (ancestorPath.locations.some((ancestor) => String(ancestor.id) === String(locationId))) {
+        return {
+            ok: false,
+            error: 'This parent is already inside the location being updated. Choose a different parent to avoid a cycle.',
+        };
+    }
+
+    return {ok: true, parent};
 }
 
 export const LOCATION_LIST_QUERY = parse(/* GraphQL */ `
