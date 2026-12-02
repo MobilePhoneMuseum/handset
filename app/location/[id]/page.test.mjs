@@ -54,6 +54,7 @@ let productsResponse;
 let printerConnected = true;
 let printLabelBehavior = async () => true;
 let previewProps;
+const routerPushes = [];
 
 function MockLabelPreviewDialog(props) {
     previewProps = props;
@@ -119,7 +120,9 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === 'next/link') return MockLink;
-        if (specifier === 'next/navigation') return {useParams: () => ({id: locationId})};
+        if (specifier === 'next/navigation') {
+            return {useParams: () => ({id: locationId}), useRouter: () => ({push: (href) => routerPushes.push(href)})};
+        }
         if (specifier === '@apollo/client/react') {
             return {
                 useQuery: (query, options) => {
@@ -141,6 +144,7 @@ new Function('require', 'module', 'exports', compiled)(
                 Location02Icon: {name: 'parent'},
                 MoreHorizontalIcon: {name: 'more'},
                 PrinterIcon: {name: 'printer'},
+                TaskDone01Icon: {name: 'audit'},
             };
         }
         if (specifier === '@/components/ui/dropdown-menu') {
@@ -271,6 +275,7 @@ afterEach(() => {
     printerConnected = true;
     printLabelBehavior = async () => true;
     previewProps = undefined;
+    routerPushes.length = 0;
     locationId = 'location-1';
     setLoadedResponses();
 });
@@ -288,6 +293,14 @@ describe('Location detail contained products', () => {
         assert.equal(dialog.getAttribute('data-location-id'), 'location-1');
         assert.equal(dialog.getAttribute('data-location-name'), 'Storage Room');
         assert.equal(dialog.getAttribute('data-can-remove-parent'), 'false');
+    });
+
+    it('opens the audit for the location from the Actions menu', () => {
+        render(React.createElement(LocationPage));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Audit Location'}));
+
+        assert.deepEqual(routerPushes, ['/location/location-1/audit']);
     });
 
     it('allows unsetting a parent for a parented location', () => {

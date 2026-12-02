@@ -47,12 +47,14 @@ let printHandler;
 let isConnected;
 let parentDialogProps;
 let previewDialogProps;
+let routerPushes;
 
 const componentModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === 'next/navigation') return {useRouter: () => ({push: (href) => routerPushes.push(href)})};
         if (specifier === '@/components/ui/button') {
             return {
                 Button: ({children, variant, ...props}) => React.createElement('button', {
@@ -125,6 +127,7 @@ describe('LocationActions', {concurrency: false}, () => {
         isConnected = true;
         parentDialogProps = undefined;
         previewDialogProps = undefined;
+        routerPushes = [];
     });
 
     afterEach(() => cleanup());
@@ -170,6 +173,12 @@ describe('LocationActions', {concurrency: false}, () => {
         assert.equal(parentDialogProps.canRemoveParent, true);
         parentDialogProps.onParentChanged(null);
         assert.deepEqual(changes, [null]);
+    });
+
+    it('opens the audit for the location', async () => {
+        render(React.createElement(LocationActions, {location}));
+        await clickAndFlush('Audit Location');
+        assert.deepEqual(routerPushes, ['/location/20/audit']);
     });
 
     it('only allows removing the parent of a location that has one', () => {

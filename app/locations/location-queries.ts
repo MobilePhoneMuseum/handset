@@ -2,6 +2,7 @@ import {parse} from 'graphql';
 import type {TypedDocumentNode} from '@graphql-typed-document-node/core';
 import type {ApolloClient} from '@apollo/client';
 import type {QueryProductsQuery} from '@/types/gql/graphql';
+import type {QuickScanProduct} from '@/app/quick-scan/queries';
 
 export type LocationId = string;
 
@@ -261,6 +262,43 @@ export const LOCATION_PRODUCTS_QUERY = parse(/* GraphQL */ `
         }
     }
 `) as TypedDocumentNode<LocationProductsQueryResult, LocationProductsQueryVariables>;
+
+export type LocationAuditProductsQueryResult = {
+    archive_location_by_id: {
+        id: LocationId;
+        contains_products: Array<QuickScanProduct | null> | null;
+    } | null;
+};
+
+// Every product at the location (limit -1), in the shape Quick Scan lookups return so scanned products can join the list.
+export const LOCATION_AUDIT_PRODUCTS_QUERY = parse(/* GraphQL */ `
+    query QueryLocationAuditProducts($id: ID!) {
+        archive_location_by_id(id: $id) {
+            id
+            contains_products(limit: -1, sort: ["id"]) {
+                id
+                status
+                imei
+                description
+                location {
+                    id
+                    name
+                    slug
+                    type
+                }
+                model_id {
+                    id
+                    name
+                    display_name
+                    brand_id {
+                        id
+                        name
+                    }
+                }
+            }
+        }
+    }
+`) as TypedDocumentNode<LocationAuditProductsQueryResult, { id: LocationId }>;
 
 export async function lookupLocationById(client: ApolloClient, id: LocationId) {
     const result = await client.query({

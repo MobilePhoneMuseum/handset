@@ -8,8 +8,7 @@ import {checkLocationParent} from '../../app/locations/location-queries.ts';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
-const source = await readFile(new URL('./quick-scan.tsx', import.meta.url), 'utf8');
-const compiled = typescript.transpileModule(source, {
+const compile = (source) => typescript.transpileModule(source, {
     compilerOptions: {
         esModuleInterop: true,
         jsx: typescript.JsxEmit.ReactJSX,
@@ -17,6 +16,8 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+const compiled = compile(await readFile(new URL('./quick-scan.tsx', import.meta.url), 'utf8'));
+const scanActionBarCompiled = compile(await readFile(new URL('../scan/scan-action-bar.tsx', import.meta.url), 'utf8'));
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -58,174 +59,180 @@ let mutationHandler;
 
 const AlertDialogContext = React.createContext(() => undefined);
 
-const componentModule = {exports: {}};
-new Function('require', 'module', 'exports', compiled)(
-    (specifier) => {
-        if (specifier === 'react') return React;
-        if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
-        if (specifier === '@apollo/client/react') {
-            return {
-                useApolloClient: () => apolloClient,
-                useMutation: (document) => [async (options) => {
-                    mutationDocuments.push(document);
-                    mutationCalls.push(options);
-                    return mutationHandler(options, document);
-                }],
-            };
-        }
-        if (specifier === '@/components/page-headbar') {
-            return {
-                __esModule: true,
-                default: ({
-                              title,
-                              children
-                          }) => React.createElement('div', null, React.createElement('h1', null, title), children)
-            };
-        }
-        if (specifier === '@/components/ui/button') {
-            return {
-                Button: ({children, variant, ...props}) => React.createElement('button', {
-                    ...props,
-                    'data-variant': variant,
-                }, children),
-            };
-        }
-        if (specifier === '@/components/ui/card') {
-            return {
-                Card: ({children}) => React.createElement('section', null, children),
-                CardContent: ({children}) => React.createElement('div', null, children),
-                CardHeader: ({children}) => React.createElement('header', null, children),
-                CardTitle: ({children}) => React.createElement('h3', null, children),
-            };
-        }
-        if (specifier === '@/components/ui/alert-dialog') {
-            return {
-                AlertDialog: ({open, onOpenChange, children}) => open
-                    ? React.createElement(AlertDialogContext.Provider, {value: onOpenChange}, children)
-                    : null,
-                AlertDialogContent: ({children}) => React.createElement('section', {role: 'alertdialog'}, children),
-                AlertDialogHeader: ({children}) => React.createElement('header', null, children),
-                AlertDialogTitle: ({children}) => React.createElement('h2', null, children),
-                AlertDialogDescription: ({children}) => React.createElement('p', null, children),
-                AlertDialogFooter: ({children}) => React.createElement('div', null, children),
-                AlertDialogCancel: ({children, ...props}) => {
-                    const onOpenChange = React.useContext(AlertDialogContext);
-                    return React.createElement('button', {
-                        ...props,
-                        type: 'button',
-                        onClick: () => onOpenChange(false),
-                    }, children);
-                },
-                AlertDialogAction: ({children, ...props}) => React.createElement('button', {
-                    ...props,
-                    type: 'button',
-                }, children),
-            };
-        }
-        if (specifier === '@/components/ui/dialog') {
-            return {
-                Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
-                DialogContent: ({children}) => React.createElement('section', {role: 'dialog'}, children),
-                DialogDescription: ({children}) => React.createElement('p', null, children),
-                DialogFooter: ({children}) => React.createElement('div', null, children),
-                DialogHeader: ({children}) => React.createElement('header', null, children),
-                DialogTitle: ({children}) => React.createElement('h2', null, children),
-            };
-        }
-        if (specifier === '@/components/ui/field') {
-            return {
-                Field: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
-                FieldError: ({children, ...props}) => React.createElement('div', props, children),
-                FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
-            };
-        }
-        if (specifier === '@/components/ui/input') {
-            return {Input: (props) => React.createElement('input', props)};
-        }
-        if (specifier === '@/components/ui/tooltip') {
-            return {
-                Tooltip: ({children}) => React.createElement(React.Fragment, null, children),
-                TooltipContent: ({children}) => React.createElement('div', null, children),
-                TooltipTrigger: ({children}) => React.createElement(React.Fragment, null, children),
-            };
-        }
-        if (specifier === '@/components/ui/toast') {
-            return {toast: {add: (toast) => toastCalls.push(toast)}};
-        }
-        if (specifier === '@/components/products/product-summary-card') {
-            return {
-                getProductTitle: (product) => `Product ${product.id}`,
-                ProductSummaryCard: ({product}) => React.createElement('article', {'data-testid': 'product-card'},
-                    `Product ${product.id} @ ${product.location?.name ?? 'No location'}`),
-            };
-        }
-        if (specifier === '@/components/products/product-actions') {
-            return {
-                ProductActions: ({product, onLocationChanged}) => React.createElement('button', {
-                    type: 'button',
-                    onClick: () => onLocationChanged({id: '30', name: 'Shelf C'}),
-                }, `Actions for ${product.id}`),
-            };
-        }
-        if (specifier === '@/components/locations/location-summary-card') {
-            return {
-                getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`,
-                LocationSummaryCard: ({location: item}) => React.createElement('article', {'data-testid': 'location-card'},
-                    `${item.name} in ${item.location?.name ?? 'no parent'}`),
-            };
-        }
-        if (specifier === '@/components/locations/location-actions') {
-            return {
-                LocationActions: ({location: item, onParentChanged}) => React.createElement('button', {
-                    type: 'button',
-                    onClick: () => onParentChanged({id: '99', name: 'Vault'}),
-                }, `Location actions for ${item.id}`),
-            };
-        }
-        if (specifier === '@/app/quick-scan/queries') {
-            return {
-                lookupScannedProduct: (...args) => {
-                    productLookupCalls.push(args);
-                    return productLookupHandler(...args);
-                },
-            };
-        }
-        if (specifier === '@/app/locations/location-queries') {
-            return {
-                checkLocationParent,
-                lookupLocationById: (...args) => {
-                    locationLookupCalls.push(args);
-                    return locationLookupHandler(...args);
-                },
-            };
-        }
-        if (specifier === '@/app/locations/new/queries') return {UPDATE_LOCATION_PARENT: updateLocationParentMutation};
-        if (specifier === '@/app/products/change-product-location') {
-            return {CHANGE_PRODUCT_LOCATION: changeProductLocationMutation};
-        }
-        if (specifier === '@/lib/apollo/location-cache') {
-            return {invalidateLocationLists: (...args) => locationInvalidationCalls.push(args)};
-        }
-        if (specifier === '@/lib/apollo/product-cache') {
-            return {
-                invalidateProductCache: async (...args) => {
-                    invalidationCalls.push(args);
-                    return true;
-                },
-            };
-        }
-        if (specifier === '@/lib/location-slug') return {shortUrlHost: 'i.mpm.ax'};
-        if (specifier === '@/lib/product-location-errors') return require('../../lib/product-location-errors.ts');
-        if (specifier === '@/lib/scan-code') return require('../../lib/scan-code.ts');
-        if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
-        if (specifier === '@hugeicons/core-free-icons') return {};
-        throw new Error(`Unexpected dependency: ${specifier}`);
-    },
-    componentModule,
-    componentModule.exports,
-);
+function loadModule(code, requireMock) {
+    const loaded = {exports: {}};
+    new Function('require', 'module', 'exports', code)(requireMock, loaded, loaded.exports);
+    return loaded.exports;
+}
 
-const {QuickScan} = componentModule.exports;
+let scanActionBarModule;
+const requireMock = (specifier) => {
+    if (specifier === 'react') return React;
+    if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+    if (specifier === '@apollo/client/react') {
+        return {
+            useApolloClient: () => apolloClient,
+            useMutation: (document) => [async (options) => {
+                mutationDocuments.push(document);
+                mutationCalls.push(options);
+                return mutationHandler(options, document);
+            }],
+        };
+    }
+    if (specifier === '@/components/page-headbar') {
+        return {
+            __esModule: true,
+            default: ({
+                          title,
+                          children
+                      }) => React.createElement('div', null, React.createElement('h1', null, title), children)
+        };
+    }
+    if (specifier === '@/components/ui/button') {
+        return {
+            Button: ({children, variant, ...props}) => React.createElement('button', {
+                ...props,
+                'data-variant': variant,
+            }, children),
+        };
+    }
+    if (specifier === '@/components/ui/card') {
+        return {
+            Card: ({children}) => React.createElement('section', null, children),
+            CardContent: ({children}) => React.createElement('div', null, children),
+            CardHeader: ({children}) => React.createElement('header', null, children),
+            CardTitle: ({children}) => React.createElement('h3', null, children),
+        };
+    }
+    if (specifier === '@/components/ui/alert-dialog') {
+        return {
+            AlertDialog: ({open, onOpenChange, children}) => open
+                ? React.createElement(AlertDialogContext.Provider, {value: onOpenChange}, children)
+                : null,
+            AlertDialogContent: ({children}) => React.createElement('section', {role: 'alertdialog'}, children),
+            AlertDialogHeader: ({children}) => React.createElement('header', null, children),
+            AlertDialogTitle: ({children}) => React.createElement('h2', null, children),
+            AlertDialogDescription: ({children}) => React.createElement('p', null, children),
+            AlertDialogFooter: ({children}) => React.createElement('div', null, children),
+            AlertDialogCancel: ({children, ...props}) => {
+                const onOpenChange = React.useContext(AlertDialogContext);
+                return React.createElement('button', {
+                    ...props,
+                    type: 'button',
+                    onClick: () => onOpenChange(false),
+                }, children);
+            },
+            AlertDialogAction: ({children, ...props}) => React.createElement('button', {
+                ...props,
+                type: 'button',
+            }, children),
+        };
+    }
+    if (specifier === '@/components/ui/dialog') {
+        return {
+            Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
+            DialogContent: ({children}) => React.createElement('section', {role: 'dialog'}, children),
+            DialogDescription: ({children}) => React.createElement('p', null, children),
+            DialogFooter: ({children}) => React.createElement('div', null, children),
+            DialogHeader: ({children}) => React.createElement('header', null, children),
+            DialogTitle: ({children}) => React.createElement('h2', null, children),
+        };
+    }
+    if (specifier === '@/components/ui/field') {
+        return {
+            Field: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
+            FieldError: ({children, ...props}) => React.createElement('div', props, children),
+            FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
+        };
+    }
+    if (specifier === '@/components/ui/input') {
+        return {Input: (props) => React.createElement('input', props)};
+    }
+    if (specifier === '@/components/ui/tooltip') {
+        return {
+            Tooltip: ({children}) => React.createElement(React.Fragment, null, children),
+            TooltipContent: ({children}) => React.createElement('div', null, children),
+            TooltipTrigger: ({children}) => React.createElement(React.Fragment, null, children),
+        };
+    }
+    if (specifier === '@/components/ui/toast') {
+        return {toast: {add: (toast) => toastCalls.push(toast)}};
+    }
+    if (specifier === '@/components/products/product-summary-card') {
+        return {
+            getProductTitle: (product) => `Product ${product.id}`,
+            ProductSummaryCard: ({product}) => React.createElement('article', {'data-testid': 'product-card'},
+                `Product ${product.id} @ ${product.location?.name ?? 'No location'}`),
+        };
+    }
+    if (specifier === '@/components/products/product-actions') {
+        return {
+            ProductActions: ({product, onLocationChanged}) => React.createElement('button', {
+                type: 'button',
+                onClick: () => onLocationChanged({id: '30', name: 'Shelf C'}),
+            }, `Actions for ${product.id}`),
+        };
+    }
+    if (specifier === '@/components/locations/location-summary-card') {
+        return {
+            getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`,
+            LocationSummaryCard: ({location: item}) => React.createElement('article', {'data-testid': 'location-card'},
+                `${item.name} in ${item.location?.name ?? 'no parent'}`),
+        };
+    }
+    if (specifier === '@/components/locations/location-actions') {
+        return {
+            LocationActions: ({location: item, onParentChanged}) => React.createElement('button', {
+                type: 'button',
+                onClick: () => onParentChanged({id: '99', name: 'Vault'}),
+            }, `Location actions for ${item.id}`),
+        };
+    }
+    if (specifier === '@/app/quick-scan/queries') {
+        return {
+            lookupScannedProduct: (...args) => {
+                productLookupCalls.push(args);
+                return productLookupHandler(...args);
+            },
+        };
+    }
+    if (specifier === '@/app/locations/location-queries') {
+        return {
+            checkLocationParent,
+            lookupLocationById: (...args) => {
+                locationLookupCalls.push(args);
+                return locationLookupHandler(...args);
+            },
+        };
+    }
+    if (specifier === '@/app/locations/new/queries') return {UPDATE_LOCATION_PARENT: updateLocationParentMutation};
+    if (specifier === '@/app/products/change-product-location') {
+        return {CHANGE_PRODUCT_LOCATION: changeProductLocationMutation};
+    }
+    if (specifier === '@/lib/apollo/location-cache') {
+        return {invalidateLocationLists: (...args) => locationInvalidationCalls.push(args)};
+    }
+    if (specifier === '@/lib/apollo/product-cache') {
+        return {
+            invalidateProductCache: async (...args) => {
+                invalidationCalls.push(args);
+                return true;
+            },
+        };
+    }
+    if (specifier === '@/lib/location-slug') return {shortUrlHost: 'i.mpm.ax'};
+    if (specifier === '@/lib/product-location-errors') return require('../../lib/product-location-errors.ts');
+    if (specifier === '@/lib/scan-code') return require('../../lib/scan-code.ts');
+    if (specifier === '@/components/scan/scan-action-bar') {
+        scanActionBarModule ??= loadModule(scanActionBarCompiled, requireMock);
+        return scanActionBarModule;
+    }
+    if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
+    if (specifier === '@hugeicons/core-free-icons') return {};
+    throw new Error(`Unexpected dependency: ${specifier}`);
+};
+
+const {QuickScan} = loadModule(compiled, requireMock);
 
 async function scan(value) {
     fireEvent.change(screen.getByRole('textbox'), {target: {value}});

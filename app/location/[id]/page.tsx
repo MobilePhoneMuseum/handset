@@ -2,13 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
-import {useParams} from 'next/navigation';
+import {useParams, useRouter} from 'next/navigation';
 import {useQuery} from '@apollo/client/react';
 import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-table';
 import {DataTable} from '@/components/data-table';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {ClipboardCopyIcon, Location02Icon, Location08Icon, Menu01Icon, PrinterIcon} from '@hugeicons/core-free-icons';
+import {
+    ClipboardCopyIcon,
+    Location02Icon,
+    Location08Icon,
+    Menu01Icon,
+    PrinterIcon,
+    TaskDone01Icon,
+} from '@hugeicons/core-free-icons';
 import {Skeleton} from '@/components/ui/skeleton';
 import {
     buildLocationFilterVariables,
@@ -235,6 +242,7 @@ function LocationPageActions({location}: {
 }) {
     const [parentDialogOpen, setParentDialogOpen] = React.useState(false);
     const [previewOpen, setPreviewOpen] = React.useState(false);
+    const router = useRouter();
     const printer = usePrinter();
 
     const handleQuickPrint = () => quickPrintLabel(printer, location, locationLabelTemplate, 1, notify);
@@ -268,6 +276,13 @@ function LocationPageActions({location}: {
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
                             <HugeiconsIcon icon={PrinterIcon}/> Preview &amp; Print...
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Audit</DropdownMenuLabel>
+                        <DropdownMenuItem
+                            onClick={() => router.push(`/location/${encodeURIComponent(location.id)}/audit`)}>
+                            <HugeiconsIcon icon={TaskDone01Icon}/> Audit Location
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                 </DropdownMenuContent>

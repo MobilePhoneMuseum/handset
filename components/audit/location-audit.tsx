@@ -1,0 +1,478 @@
+'use client';
+
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import Link from 'next/link';
+import {useApolloClient, useMutation, useQuery} from '@apollo/client/react';
+import PageHeadbar from '@/components/page-headbar';
+import {Button} from '@/components/ui/button';
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
+import {toast} from '@/components/ui/toast';
+import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
+import {getProductTitle} from '@/components/products/product-summary-card';
+import {getLocationTitle} from '@/components/locations/location-summary-card';
+import {type ScanAction, ScanActionBar} from '@/components/scan/scan-action-bar';
+import {
+    LOCATION_AUDIT_PRODUCTS_QUERY,
+    LOCATION_PARENT_QUERY,
+    type LocationDetails,
+} from '@/app/locations/location-queries';
+import {lookupScannedProduct, type ProductLookup} from '@/app/quick-scan/queries';
+import {CHANGE_PRODUCT_LOCATIONS} from '@/app/products/change-product-location';
+import {
+    addAuditProduct,
+    type AuditProduct,
+    type AuditRow,
+    type AuditStatus,
+    findAuditRow,
+    initAudit,
+    markPresent,
+    summariseAudit,
+    undoAuditScan,
+} from '@/lib/audit';
+import {invalidateProductCache} from '@/lib/apollo/product-cache';
+import {product_slug} from '@/lib/location-slug';
+import {isPermissionError} from '@/lib/product-location-errors';
+import type {ScanCode} from '@/lib/scan-code';
+import {useNavigationLock} from '@/hooks/use-navigation-lock';
+import {HugeiconsIcon} from '@hugeicons/react';
+import {
+    AddCircleIcon,
+    Cancel01Icon,
+    CheckmarkCircle02Icon,
+    DashedLineCircleIcon,
+    Loading03Icon,
+    TaskDone01Icon,
+    Undo02Icon,
+} from '@hugeicons/core-free-icons';
+
+const scanActions: ScanAction[] = [
+    {code: 'Product ID or IMEI', action: 'Mark as present, or add as new', available: true},
+    {code: 'Location', action: 'Not accepted', available: false},
+    {code: 'Asset', action: 'Not accepted', available: false},
+];
+
+const presentStates: Record<AuditStatus, { label: string; icon: typeof CheckmarkCircle02Icon; className: string }> = {
+    missing: {label: 'Not Scanned', icon: DashedLineCircleIcon, className: 'text-muted-foreground'},
+    present: {label: 'Scanned', icon: CheckmarkCircle02Icon, className: 'text-emerald-600 dark:text-emerald-400'},
+    new: {label: 'New', icon: AddCircleIcon, className: 'text-amber-600 dark:text-amber-400'},
+};
+
+function getPresentExplanation({product, status}: AuditRow) {
+    switch (status) {
+        case 'missing':
+            return 'Completing the audit without scanning this will mark it as lost.';
+        case 'present':
+            return '';
+        case 'new':
+            return `This is currently marked ${product.location ? `as being located in ${getLocationTitle(product.location)}` : 'with no location'}. Completing the audit will move it here.`;
+    }
+}
+
+function getLocationHref(locationId: string) {
+    return `/location/${encodeURIComponent(locationId)}`;
+}
+
+function getModelName(product: AuditProduct) {
+    return product.model_id?.display_name || product.model_id?.name || '';
+}
+
+/** Loads the location and its products, then starts an audit of them. */
+export function LocationAudit({locationId}: { locationId: string }) {
+    const locationQuery = useQuery(LOCATION_PARENT_QUERY, {
+        variables: {id: locationId},
+        fetchPolicy: 'network-only',
+    });
+    const productsQuery = useQuery(LOCATION_AUDIT_PRODUCTS_QUERY, {
+        variables: {id: locationId},
+        fetchPolicy: 'network-only',
+    });
+    const location = locationQuery.data?.archive_location_by_id;
+    const products = productsQuery.data?.archive_location_by_id?.contains_products;
+    const error = locationQuery.error ?? productsQuery.error;
+    const loading = locationQuery.loading || productsQuery.loading;
+
+    if (location && products && !loading) {
+        return (
+            <AuditSession
+                key={location.id}
+                location={location}
+                products={products.filter((product): product is AuditProduct => product !== null)}
+            />
+        );
+    }
+
+    return (
+        <>
+            <PageHeadbar title="Audit Location" icon={<HugeiconsIcon icon={TaskDone01Icon}/>}/>
+            <main className="space-y-2 p-4">
+                {loading && <p role="status">Loading location...</p>}
+                {!loading && (
+                    <div role="alert" className="space-y-2 text-sm text-destructive">
+                        <p>
+                            {error
+                                ? `Unable to load this location: ${error.message}`
+                                : 'This location is missing or you do not have permission to view it.'}
+                        </p>
+                        <Link href="/locations" className="text-primary underline">Return to locations</Link>
+                    </div>
+                )}
+            </main>
+        </>
+    );
+}
+
+function AuditSession({location, products}: { location: LocationDetails; products: AuditProduct[] }) {
+    const client = useApolloClient();
+    const [changeProductLocations] = useMutation(CHANGE_PRODUCT_LOCATIONS);
+    const [rows, setRows] = useState<AuditRow[]>(() => initAudit(products));
+    const [lastScannedId, setLastScannedId] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [pending, setPending] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [completing, setCompleting] = useState(false);
+    const [completeError, setCompleteError] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const submissionInProgress = useRef(false);
+    const locationHref = getLocationHref(location.id);
+    const locationTitle = getLocationTitle(location);
+    const lock = useNavigationLock(true, locationHref);
+    const summary = summariseAudit(rows);
+    const expectedCount = products.length;
+
+    // The input is disabled while a scan is pending, so hand focus back once it is ready for the next scan.
+    useEffect(() => {
+        if (!pending && !confirmOpen && !lock.leavePending) inputRef.current?.focus();
+    }, [pending, confirmOpen, lock.leavePending, rows]);
+
+    const scrollToRow = useCallback((row: HTMLTableRowElement | null) => {
+        row?.scrollIntoView?.({block: 'nearest'});
+    }, []);
+
+    const undoScan = (row: AuditRow) => {
+        setRows(undoAuditScan(rows, row.product.id));
+        if (String(row.product.id) === lastScannedId) setLastScannedId(null);
+    };
+
+    // Rows already listed are recorded straight away; anything else is looked up first.
+    const recordListed = (row: AuditRow) => {
+        setLastScannedId(String(row.product.id));
+        if (row.status === 'missing') {
+            setRows(markPresent(rows, row.product.id));
+            return;
+        }
+        toast.add({type: 'warning', description: `${getProductTitle(row.product)} has already been scanned.`});
+    };
+
+    const handleScan = async (code: ScanCode) => {
+        if (submissionInProgress.current) return;
+        if (code.kind === 'location' || code.kind === 'asset') {
+            setError('Only products can be scanned during an audit. Scan a product label or IMEI.');
+            return;
+        }
+
+        const lookup: ProductLookup = code.kind === 'product' ? {id: code.id} : {imei: code.imei};
+        const listed = findAuditRow(rows, lookup);
+        if (listed) {
+            recordListed(listed);
+            return;
+        }
+
+        submissionInProgress.current = true;
+        setPending(true);
+        try {
+            let found: AuditProduct | null;
+            try {
+                found = await lookupScannedProduct(client, lookup);
+            } catch {
+                setError('Unable to look up this product. Check your connection and try again.');
+                return;
+            }
+            if (!found) {
+                setError(`No product was found for ${'id' in lookup ? `ID ${lookup.id}` : `IMEI/Serial ${lookup.imei}`}.`);
+                return;
+            }
+
+            // An IMEI scan can still find a listed product, e.g. one whose IMEI was added after the audit began.
+            const listedById = findAuditRow(rows, {id: found.id});
+            if (listedById) {
+                recordListed(listedById);
+                return;
+            }
+            setRows(addAuditProduct(rows, found, location.id));
+            setLastScannedId(String(found.id));
+        } finally {
+            submissionInProgress.current = false;
+            setPending(false);
+        }
+    };
+
+    const updateLocations = async (ids: string[], locationId: string | null) => {
+        if (ids.length === 0) return 0;
+        const result = await changeProductLocations({
+            variables: {ids, data: {location: locationId ? {id: locationId} : null}},
+        });
+        const updatedIds = new Set(result.data?.update_product_items?.map((product) => String(product.id)) ?? []);
+        return ids.filter((id) => updatedIds.has(String(id))).length;
+    };
+
+    const completeAudit = async () => {
+        if (completing) return;
+        const missingIds = summary.missing.map((row) => row.product.id);
+        const newIds = summary.new.map((row) => row.product.id);
+
+        setCompleting(true);
+        setCompleteError(null);
+        try {
+            // Both updates are safe to repeat, so a retry after a partial failure simply runs them again.
+            const removed = await updateLocations(missingIds, null);
+            const moved = await updateLocations(newIds, location.id);
+            const changedIds = [...missingIds, ...newIds];
+            const refreshed = changedIds.length === 0 || await invalidateProductCache(client, changedIds);
+
+            if (removed !== missingIds.length || moved !== newIds.length) {
+                setCompleteError([
+                    removed !== missingIds.length && `${removed} of ${missingIds.length} products were confirmed removed from ${locationTitle}.`,
+                    moved !== newIds.length && `${moved} of ${newIds.length} products were confirmed moved here.`,
+                    'Check your access and try again.',
+                ].filter(Boolean).join(' '));
+                return;
+            }
+
+            toast.add({
+                type: refreshed ? 'success' : 'warning',
+                description: `Audit of ${locationTitle} complete: ${missingIds.length} removed, ${newIds.length} moved here, ${summary.present.length} confirmed.`
+                    + (refreshed ? '' : ' Reload the Products list to see the latest locations.'),
+            });
+            setConfirmOpen(false);
+            lock.release(locationHref);
+        } catch (completeAuditError: unknown) {
+            setCompleteError(isPermissionError(completeAuditError)
+                ? 'You do not have permission to change these products. Contact an administrator.'
+                : 'Unable to save the audit. Check your connection and try again.');
+        } finally {
+            setCompleting(false);
+        }
+    };
+
+    const scannedCount = summary.present.length + summary.new.length;
+
+    return (
+        <>
+            <PageHeadbar
+                title={`Audit: ${(location.type ?? 'Location')} - ${location.name ?? ''}`}
+                icon={<HugeiconsIcon icon={TaskDone01Icon}/>}
+            >
+                <div className="flex gap-2">
+                    <Button type="button" variant="outline" onClick={() => lock.requestLeave(locationHref)}
+                            disabled={pending || completing}>
+                        <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-start"/>
+                        Cancel
+                    </Button>
+                    <Button type="button" onClick={() => {
+                        setCompleteError(null);
+                        setConfirmOpen(true);
+                    }} disabled={pending || completing}>
+                        <HugeiconsIcon icon={CheckmarkCircle02Icon} data-icon="inline-start"/>
+                        Complete Audit
+                    </Button>
+                </div>
+            </PageHeadbar>
+
+            <main className="space-y-4 p-4">
+                <p role="status" className="text-sm text-muted-foreground">
+                    {summary.present.length} of {expectedCount} confirmed present · {summary.new.length} new
+                </p>
+
+                <div className="overflow-hidden rounded-none border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="text-center">Audit</TableHead>
+                                <TableHead>ID</TableHead>
+                                <TableHead>IMEI</TableHead>
+                                <TableHead>Model Name</TableHead>
+                                <TableHead>Description</TableHead>
+                                <TableHead><span className="sr-only">Undo</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rows.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                        No products are recorded here. Scan any that are present to add them.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {rows.map((row) => {
+                                const id = String(row.product.id);
+                                const isLastScanned = id === lastScannedId;
+                                return (
+                                    <TableRow key={id} ref={isLastScanned ? scrollToRow : undefined}
+                                              data-status={row.status}
+                                              data-last-scanned={isLastScanned || undefined}
+                                              className={isLastScanned ? 'bg-primary/10' : undefined}>
+                                        <TableCell className="text-center">
+                                            <PresentIcon row={row}/>
+                                        </TableCell>
+                                        <TableCell>
+                                            {/* Opens in a new tab, so checking a product does not leave the audit. */}
+                                            <Link href={`/product/${encodeURIComponent(id)}`} target="_blank"
+                                                  rel="noopener"
+                                                  className="font-medium underline-offset-4 hover:underline">
+                                                <span
+                                                    className="hidden font-mono text-xs text-muted-foreground lg:inline">
+                                                    {product_slug}
+                                                </span>
+                                                <span className="font-mono">{id}</span>
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell className="font-mono">{row.product.imei}</TableCell>
+                                        <TableCell>{getModelName(row.product)}</TableCell>
+                                        <TableCell>
+                                            <span className="block max-w-125 truncate">{row.product.description}</span>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {/* Nothing to undo until a product is scanned, so unscanned rows grey it out. */}
+                                            <Button type="button" variant="ghost" size="xs"
+                                                    onClick={() => undoScan(row)}
+                                                    disabled={row.status === 'missing' || pending || completing}
+                                                    aria-label={`Undo scan of ${id}`}>
+                                                <HugeiconsIcon icon={Undo02Icon} data-icon="inline-start"/>
+                                                Undo
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
+            </main>
+
+            <ScanActionBar
+                inputId="audit-scan-input"
+                inputRef={inputRef}
+                label={scannedCount > 0 ? 'Scan next' : 'Scan a product label or IMEI'}
+                actions={scanActions}
+                pending={pending}
+                error={error}
+                onErrorChange={setError}
+                onScan={handleScan}
+            />
+
+            <AlertDialog open={confirmOpen} onOpenChange={(open) => !open && !completing && setConfirmOpen(false)}>
+                <AlertDialogContent className="data-[size=default]:lg:max-w-2xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Complete audit of {locationTitle}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {scannedCount === 0 && expectedCount > 0
+                                ? <strong>Nothing has been scanned, so every product will be removed from this
+                                    location.</strong>
+                                : 'These changes will be saved once you confirm.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <div className="max-h-[50vh] space-y-4 overflow-y-auto text-sm">
+                        <AuditSummaryGroup
+                            title={`${summary.missing.length} not found → will be removed from this location`}
+                            rows={summary.missing}
+                        />
+                        <AuditSummaryGroup
+                            title={`${summary.new.length} new → will be moved here`}
+                            rows={summary.new}
+                            showFrom
+                        />
+                        <AuditSummaryGroup
+                            title={`${summary.present.length} confirmed present → no change`}
+                            rows={summary.present}
+                        />
+                    </div>
+
+                    {completeError && <p role="alert" className="text-sm text-destructive">{completeError}</p>}
+
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={completing}>Keep scanning</AlertDialogCancel>
+                        <Button type="button" onClick={completeAudit} disabled={completing} autoFocus>
+                            {completing &&
+                                <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
+                            {completing ? 'Saving...' : getConfirmLabel(summary.missing.length, summary.new.length)}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog open={lock.leavePending} onOpenChange={(open) => !open && lock.stay()}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Leave audit?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {scannedCount > 0
+                                ? `Results for ${scannedCount} scanned product${scannedCount === 1 ? '' : 's'} will be discarded, and nothing will be changed.`
+                                : 'The audit will be discarded, and nothing will be changed.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel autoFocus>Stay</AlertDialogCancel>
+                        <Button type="button" variant="destructive" onClick={lock.leave}>Discard &amp; leave</Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
+    );
+}
+
+function PresentIcon({row}: { row: AuditRow }) {
+    const state = presentStates[row.status];
+    return (
+        <Tooltip>
+            {/* Not focusable: clicking it must leave focus in the scan input, where the barcode scanner types. */}
+            <TooltipTrigger
+                render={<span role="img" aria-label={state.label} className={`inline-flex ${state.className}`}/>}>
+                <HugeiconsIcon icon={state.icon} className="size-5"/>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+                <p><strong>{state.label}.</strong> {getPresentExplanation(row)}</p>
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
+function getConfirmLabel(removeCount: number, moveCount: number) {
+    const parts = [removeCount > 0 && `Remove ${removeCount}`, moveCount > 0 && `move ${moveCount}`].filter(Boolean);
+    if (parts.length === 0) return 'Complete audit';
+    const label = parts.join(', ');
+    return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function AuditSummaryGroup({title, rows, showFrom = false}: { title: string; rows: AuditRow[]; showFrom?: boolean }) {
+    return (
+        <section>
+            <h3 className="font-medium">{title}</h3>
+            {rows.length > 0 && (
+                <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                    {rows.map(({product}) => (
+                        <li key={product.id}>
+                            <span className="font-mono text-foreground">{product.id}</span>
+                            {' · '}{getProductTitle(product)}
+                            {product.imei && <> · <span className="font-mono">{product.imei}</span></>}
+                            {showFrom && (
+                                <em>
+                                    {' · '}from {product.location ? getLocationTitle(product.location) : 'no location'}
+                                </em>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}

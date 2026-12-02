@@ -23,23 +23,20 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {Field, FieldError, FieldLabel} from '@/components/ui/field';
-import {Input} from '@/components/ui/input';
 import {toast} from '@/components/ui/toast';
-import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
 import {getProductTitle, ProductSummaryCard} from '@/components/products/product-summary-card';
 import {ProductActions} from '@/components/products/product-actions';
 import {getLocationTitle, LocationSummaryCard} from '@/components/locations/location-summary-card';
 import {LocationActions} from '@/components/locations/location-actions';
+import {type ScanAction, ScanActionBar} from '@/components/scan/scan-action-bar';
 import {lookupScannedProduct, type ProductLookup, type QuickScanProduct} from '@/app/quick-scan/queries';
 import {checkLocationParent, type LocationDetails, lookupLocationById} from '@/app/locations/location-queries';
 import {UPDATE_LOCATION_PARENT} from '@/app/locations/new/queries';
 import {CHANGE_PRODUCT_LOCATION} from '@/app/products/change-product-location';
 import {invalidateLocationLists} from '@/lib/apollo/location-cache';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
-import {shortUrlHost} from '@/lib/location-slug';
 import {getActionableError, isPermissionError} from '@/lib/product-location-errors';
-import {parseScanCode, ScanCodeError} from '@/lib/scan-code';
+import type {ScanCode} from '@/lib/scan-code';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Cancel01Icon, Loading03Icon, QrCodeScanIcon} from '@hugeicons/core-free-icons';
 
@@ -64,12 +61,6 @@ type UpdateLocationParentMutation = {
 type UpdateLocationParentMutationVariables = {
     id: string;
     data: { location: { id: string } | null };
-};
-
-type ScanAction = {
-    code: string;
-    action: string;
-    available: boolean;
 };
 
 function getScanActions(view: ScanView['kind'] | null): ScanAction[] {
@@ -111,7 +102,6 @@ export function QuickScan() {
     const [changeProductLocation] = useMutation(CHANGE_PRODUCT_LOCATION);
     const [changeLocationParent] = useMutation<UpdateLocationParentMutation, UpdateLocationParentMutationVariables>(UPDATE_LOCATION_PARENT);
     const [view, setView] = useState<ScanView | null>(null);
-    const [scanValue, setScanValue] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
     const [assetNotImplemented, setAssetNotImplemented] = useState(false);
@@ -119,9 +109,6 @@ export function QuickScan() {
     const [parentChangePending, setParentChangePending] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const submissionInProgress = useRef(false);
-    const inputId = 'quick-scan-input';
-    const descriptionId = `${inputId}-description`;
-    const errorId = `${inputId}-error`;
 
     // The input is disabled while a scan is pending, so hand focus back once it is ready for the next scan.
     useEffect(() => {
@@ -246,22 +233,8 @@ export function QuickScan() {
         setParentChange(null);
     };
 
-    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    const handleScan = async (code: ScanCode) => {
         if (submissionInProgress.current) return;
-
-        let code;
-        try {
-            code = parseScanCode(scanValue, shortUrlHost);
-        } catch (parseError: unknown) {
-            setError(parseError instanceof ScanCodeError ? parseError.message : 'That code could not be read.');
-            setScanValue('');
-            inputRef.current?.focus();
-            return;
-        }
-
-        setScanValue('');
-        setError(null);
 
         if (code.kind === 'asset') {
             setAssetNotImplemented(true);
@@ -303,7 +276,6 @@ export function QuickScan() {
 
     const handleClear = () => {
         setView(null);
-        setScanValue('');
         setError(null);
     };
 
@@ -342,64 +314,16 @@ export function QuickScan() {
                 )}
             </main>
 
-            {/* Action bar: sits at the bottom of the window, and stays there when the content scrolls. */}
-            <div
-                className="sticky bottom-0 z-10 -mx-2 -mb-4 mt-auto border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mb-6">
-                <form onSubmit={handleSubmit} className="mx-auto w-full max-w-4xl">
-                    <Field data-invalid={Boolean(error)} data-disabled={pending}>
-                        <FieldLabel htmlFor={inputId}>{view ? 'Scan next' : 'Scan a label or IMEI'}</FieldLabel>
-                        <div className="flex gap-2">
-                            <Tooltip>
-                                <TooltipTrigger className="flex-1">
-                                    <Input
-                                        ref={inputRef}
-                                        id={inputId}
-                                        value={scanValue}
-                                        onChange={(event) => {
-                                            setScanValue(event.target.value);
-                                            setError(null);
-                                        }}
-                                        onFocus={(event) => event.target.select()}
-                                        placeholder={`${shortUrlHost}/* or IMEI/Serial`}
-                                        className="font-mono"
-                                        autoComplete="off"
-                                        disabled={pending}
-                                        aria-invalid={Boolean(error)}
-                                        aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
-                                        autoFocus
-                                    />
-                                </TooltipTrigger>
-                                <TooltipContent side="top">
-                                    <p>Tip: You can use a barcode scanner here!</p>
-                                </TooltipContent>
-                            </Tooltip>
-                            <Button type="submit" disabled={pending}>
-                                {pending &&
-                                    <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start"
-                                                   className="animate-spin"/>}
-                                {pending ? 'Scanning...' : 'Go'}
-                            </Button>
-                        </div>
-                        {error
-                            ? <FieldError id={errorId} role="alert">{error}</FieldError>
-                            : null}
-                        <div id={descriptionId} className="text-xs text-muted-foreground">
-                            <p id={`${descriptionId}-heading`} className="font-medium">Scan Actions</p>
-                            <ul aria-labelledby={`${descriptionId}-heading`}
-                                className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
-                                {getScanActions(view?.kind ?? null).map(({code, action, available}) => (
-                                    <li key={code} className={available ? undefined : 'opacity-60'}>
-                                        <code className="font-mono text-foreground">{code}</code>
-                                        <span aria-hidden="true"> → </span>
-                                        <span className="sr-only">: </span>
-                                        {action}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </Field>
-                </form>
-            </div>
+            <ScanActionBar
+                inputId="quick-scan-input"
+                inputRef={inputRef}
+                label={view ? 'Scan next' : 'Scan a label or IMEI'}
+                actions={getScanActions(view?.kind ?? null)}
+                pending={pending}
+                error={error}
+                onErrorChange={setError}
+                onScan={handleScan}
+            />
 
             <Dialog open={assetNotImplemented} onOpenChange={(open) => !open && setAssetNotImplemented(false)}>
                 <DialogContent>
