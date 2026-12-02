@@ -330,7 +330,7 @@ describe('Location detail contained products', () => {
             await Promise.resolve();
         });
 
-        assert.deepEqual(printLabelCalls, [[location, locationLabelTemplate, {labelSize: 'small_50x20', copies: 1}]]);
+        assert.deepEqual(printLabelCalls, [[location, locationLabelTemplate, {copies: 1}]]);
         assert.deepEqual(toastMessages, [{type: 'success', description: 'Printed label for Storage Room'}]);
     });
 

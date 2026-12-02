@@ -26,9 +26,22 @@ const compiled = typescript.transpileModule(source, {
     },
 }).outputText;
 const hookModule = {exports: {}};
-new Function('require', 'module', 'exports', compiled)(require, hookModule, hookModule.exports);
+new Function('require', 'module', 'exports', compiled)(
+    (specifier) => specifier === '@/lib/printer/types'
+        ? {LABEL_SIZES: ['small_50x20', 'small_45x20', 'medium_70x30']}
+        : require(specifier),
+    hookModule,
+    hookModule.exports,
+);
 
-const {getLabelAutoprint, useLabelAutoprint, useLabelAutoprintEnabled} = hookModule.exports;
+const {
+    getLabelAutoprint,
+    getLabelSize,
+    useCurrentLabelSize,
+    useLabelAutoprint,
+    useLabelAutoprintEnabled,
+    useLabelSize,
+} = hookModule.exports;
 const storageKey = 'LABEL_AUTOPRINT';
 const localStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const windowLocalStorageDescriptor = Object.getOwnPropertyDescriptor(dom.window, 'localStorage');
@@ -172,4 +185,47 @@ test('keeps the last stored value displayed when a storage write fails', () => {
     act(() => result.current[1](false));
     assert.equal(result.current[0], true);
     assert.equal(dom.window.localStorage.getItem(storageKey), 'true');
+});
+test('label size defaults to 50x20 and rejects unknown or malformed stored values', () => {
+    assert.equal(getLabelSize(), 'small_50x20');
+    dom.window.localStorage.setItem('LABEL_SIZE', '"medium_70x30"');
+    assert.equal(getLabelSize(), 'medium_70x30');
+
+    for (const storedValue of ['{malformed', 'medium_70x30', '"small_47x20"', '1', 'null', 'true']) {
+        dom.window.localStorage.setItem('LABEL_SIZE', storedValue);
+        assert.equal(getLabelSize(), 'small_50x20', `stored value ${storedValue} should be rejected`);
+        const {result, unmount} = renderHook(() => useLabelSize());
+        assert.equal(result.current[0], 'small_50x20', `stored value ${storedValue} should be rejected`);
+        unmount();
+    }
+});
+
+test('persists the label size and notifies subscribers', () => {
+    const current = renderHook(() => useCurrentLabelSize());
+    const setting = renderHook(() => useLabelSize());
+    assert.equal(current.result.current, 'small_50x20');
+
+    act(() => setting.result.current[1]('small_45x20'));
+    assert.equal(setting.result.current[0], 'small_45x20');
+    assert.equal(current.result.current, 'small_45x20');
+    assert.equal(dom.window.localStorage.getItem('LABEL_SIZE'), '"small_45x20"');
+    assert.equal(getLabelSize(), 'small_45x20');
+
+    dom.window.localStorage.setItem('LABEL_SIZE', '"medium_70x30"');
+    act(() => {
+        dom.window.dispatchEvent(new dom.window.StorageEvent('storage', {
+            key: 'LABEL_SIZE',
+            newValue: '"medium_70x30"'
+        }));
+    });
+    assert.equal(current.result.current, 'medium_70x30');
+});
+
+test('label size and autoprint settings are stored independently', () => {
+    const autoprint = renderHook(() => useLabelAutoprintEnabled());
+    const setting = renderHook(() => useLabelSize());
+
+    act(() => setting.result.current[1]('medium_70x30'));
+    assert.equal(autoprint.result.current, false);
+    assert.equal(dom.window.localStorage.getItem(storageKey), null);
 });

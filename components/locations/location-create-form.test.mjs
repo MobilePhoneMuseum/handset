@@ -332,13 +332,13 @@ describe('LocationCreateForm success dialog', {concurrency: false}, () => {
                 name: 'Storage Room',
                 slug: 'storage-room',
                 type: 'site'
-            }, {id: 'location-label-template'}, {labelSize: 'small_50x20', copies: 1}],
+            }, {id: 'location-label-template'}, {copies: 1}],
             [{
                 id: 'created-1',
                 name: 'Storage Room',
                 slug: 'storage-room',
                 type: 'site'
-            }, {id: 'location-label-template'}, {labelSize: 'small_50x20', copies: 2}],
+            }, {id: 'location-label-template'}, {copies: 2}],
         ]);
         assert.deepEqual(toastCalls, [
             {type: 'success', description: 'Labels printed.'},
@@ -359,7 +359,7 @@ describe('LocationCreateForm success dialog', {concurrency: false}, () => {
         assert.deepEqual(printCalls, [[
             {id: 'created-1', name: 'Storage Room', slug: 'storage-room', type: 'site'},
             {id: 'location-label-template'},
-            {labelSize: 'small_50x20', copies: 1},
+            {copies: 1},
         ]]);
         assert.ok(screen.getByRole('heading', {name: 'Location #created-1 Created'}));
     });

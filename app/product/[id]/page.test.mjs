@@ -243,7 +243,7 @@ describe('Product detail page', () => {
             await Promise.resolve();
         });
 
-        assert.deepEqual(printLabelCalls, [[product, productLabelTemplate, {labelSize: 'small_50x20', copies: 2}]]);
+        assert.deepEqual(printLabelCalls, [[product, productLabelTemplate, {copies: 2}]]);
     });
 
     it('opens the label preview with the loaded product and template', () => {

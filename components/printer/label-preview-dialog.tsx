@@ -2,8 +2,9 @@
 
 import React, {useEffect, useState} from 'react';
 import {usePrinter} from '@/hooks/use-printer';
+import {useCurrentLabelSize} from '@/hooks/use-local-configuration';
 import type {LabelSize, LabelTemplate} from '@/lib/printer/types';
-import {generateLabelSvg, LABEL_SIZE_LABELS} from '@/lib/printer/label-templates';
+import {generateLabelSvg, LABEL_SIZE_LABELS, selectSupportedLabelSize} from '@/lib/printer/label-templates';
 import {
     Dialog,
     DialogContent,
@@ -17,7 +18,8 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {toast} from '@/components/ui/toast';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {Alert02Icon, Loading03Icon, PrinterIcon, UsbIcon,} from '@hugeicons/core-free-icons';
+import {Alert02Icon, Loading03Icon, PrinterIcon,} from '@hugeicons/core-free-icons';
+import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
 
 interface LabelPreviewDialogProps<T, Content> {
     item: T | null;
@@ -42,13 +44,18 @@ export function LabelPreviewDialog<T, Content>({
                                                    onOpenChange,
                                                }: LabelPreviewDialogProps<T, Content>) {
     const {isConnected, isPrinting, isSupported, printLabel} = usePrinter();
-    const [labelSize, setLabelSize] = useState<LabelSize>(template.supportedSizes[0] ?? 'small_50x20');
+    const configuredLabelSize = useCurrentLabelSize();
+    // Overrides the configured label size for this print only; cleared whenever the dialog is reopened
+    const [labelSizeOverride, setLabelSizeOverride] = useState<LabelSize | null>(null);
+    const [wasOpen, setWasOpen] = useState(open);
     const [copies, setCopies] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
     const [previewState, setPreviewState] = useState<LabelPreviewState<T, Content> | null>(null);
-    const selectedLabelSize = template.supportedSizes.includes(labelSize)
-        ? labelSize
-        : template.supportedSizes[0];
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) setLabelSizeOverride(null);
+    }
+    const selectedLabelSize = selectSupportedLabelSize(template, labelSizeOverride, configuredLabelSize);
 
     useEffect(() => {
         let isCurrent = true;
@@ -118,7 +125,7 @@ export function LabelPreviewDialog<T, Content>({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <HugeiconsIcon icon={PrinterIcon} className="size-5"/>
@@ -156,7 +163,7 @@ export function LabelPreviewDialog<T, Content>({
                             <select
                                 id="label-size"
                                 value={selectedLabelSize}
-                                onChange={(e) => setLabelSize(e.target.value as LabelSize)}
+                                onChange={(e) => setLabelSizeOverride(e.target.value as LabelSize)}
                                 className="flex h-9 w-full rounded-none border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             >
                                 {template.supportedSizes.map((size) => (
@@ -181,16 +188,27 @@ export function LabelPreviewDialog<T, Content>({
                         </div>
                     </div>
 
+                    {selectedLabelSize && selectedLabelSize !== configuredLabelSize && (
+                        <Alert className="bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-400">
+                            <HugeiconsIcon icon={Alert02Icon} className="size-4 shrink-0"/>
+                            <AlertTitle>Label Size Override</AlertTitle>
+                            <AlertDescription>
+                                The printer is configured for {LABEL_SIZE_LABELS[configuredLabelSize]} labels -
+                                ensure <b>{LABEL_SIZE_LABELS[selectedLabelSize]}</b> labels are loaded before printing.
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
                     {!isConnected && (
-                        <div
-                            className="flex items-center gap-2 border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-400">
-                            <HugeiconsIcon icon={!isSupported ? Alert02Icon : UsbIcon} className="size-4 shrink-0"/>
-                            <span>
-                {!isSupported
-                    ? 'WebUSB is not supported in this browser. Connect in Chrome or Edge to print.'
-                    : 'Printer is disconnected. Please connect a USB printer before printing.'}
-              </span>
-                        </div>
+                        <Alert className="bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-400">
+                            <HugeiconsIcon icon={Alert02Icon} className="size-4 shrink-0"/>
+                            <AlertTitle>Printer Not Available</AlertTitle>
+                            <AlertDescription>
+                                {!isSupported
+                                    ? 'WebUSB is not supported in this browser. Connect in Chrome or Edge to print.'
+                                    : 'No printer is connected.'}
+                            </AlertDescription>
+                        </Alert>
                     )}
                 </div>
 

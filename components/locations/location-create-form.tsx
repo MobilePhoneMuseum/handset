@@ -124,10 +124,7 @@ export function LocationCreateForm() {
         }
 
         try {
-            const ok = await printLabel(locationToPrint, locationLabelTemplate, {
-                labelSize: 'small_50x20',
-                copies,
-            });
+            const ok = await printLabel(locationToPrint, locationLabelTemplate, {copies});
             if (ok) {
                 toast.add({type: 'success', description: 'Labels printed.'});
             } else {

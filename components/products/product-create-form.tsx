@@ -282,10 +282,7 @@ export function ProductCreateForm() {
         }
 
         try {
-            const ok = await printLabel(productToPrint, productLabelTemplate, {
-                labelSize: 'small_50x20',
-                copies: copies,
-            });
+            const ok = await printLabel(productToPrint, productLabelTemplate, {copies});
             if (ok) {
                 toast.add({
                     type: 'success',

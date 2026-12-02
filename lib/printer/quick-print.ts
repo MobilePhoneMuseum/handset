@@ -1,7 +1,7 @@
 import type {Notify} from '@/lib/notify';
 import type {LabelTemplate, PrinterContextValue} from '@/lib/printer/types';
 
-/** Prints `copies` small labels for one item, reporting the outcome through `notify`. */
+/** Prints `copies` labels of the configured size for one item, reporting the outcome through `notify`. */
 export async function quickPrintLabel<T, Content>(
     printer: Pick<PrinterContextValue, 'isConnected' | 'printLabel'>,
     item: T,
@@ -14,7 +14,7 @@ export async function quickPrintLabel<T, Content>(
         return false;
     }
     try {
-        const ok = await printer.printLabel(item, template, {labelSize: 'small_50x20', copies});
+        const ok = await printer.printLabel(item, template, {copies});
         if (ok) {
             notify({
                 type: 'success',

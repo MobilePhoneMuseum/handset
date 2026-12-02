@@ -28,6 +28,7 @@ import {
     FieldTitle
 } from "@/components/ui/field";
 import {Switch} from "@/components/ui/switch";
+import {LabelSizeField} from "@/components/printer/label-size-field";
 
 const subscribeToMount = () => () => {
 }
@@ -56,26 +57,29 @@ export function ConfigurationMenu() {
                                 <FieldLegend variant="label">
                                     Label Printing
                                 </FieldLegend>
-                                <FieldLabel htmlFor="terms-checkbox-desc">
-                                    <Field orientation="horizontal">
-                                        <FieldContent>
-                                            <FieldTitle>
-                                                Autoprint on Creation
-                                            </FieldTitle>
-                                            <FieldDescription>
-                                                Automatically prints the default number of labels when creating a new
-                                                Object.
-                                            </FieldDescription>
-                                        </FieldContent>
-                                        <Switch
-                                            id="terms-checkbox-desc"
-                                            name="terms-checkbox-desc"
-                                            checked={isMounted && autoprintLabels}
-                                            disabled={!isMounted}
-                                            onCheckedChange={setAutoprintLabels}
-                                        />
-                                    </Field>
-                                </FieldLabel>
+                                <FieldGroup>
+                                    <FieldLabel htmlFor="label-autoprint">
+                                        <Field orientation="horizontal">
+                                            <FieldContent>
+                                                <FieldTitle>
+                                                    Autoprint on Creation
+                                                </FieldTitle>
+                                                <FieldDescription>
+                                                    Automatically prints the default number of labels when creating a
+                                                    new Object.
+                                                </FieldDescription>
+                                            </FieldContent>
+                                            <Switch
+                                                id="label-autoprint"
+                                                name="label-autoprint"
+                                                checked={isMounted && autoprintLabels}
+                                                disabled={!isMounted}
+                                                onCheckedChange={setAutoprintLabels}
+                                            />
+                                        </Field>
+                                    </FieldLabel>
+                                    <LabelSizeField/>
+                                </FieldGroup>
                             </FieldSet>
                             <FieldSeparator/>
                         </FieldGroup>

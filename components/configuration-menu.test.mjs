@@ -72,6 +72,7 @@ const hookSource = await readFile(new URL('../hooks/use-local-configuration.ts',
 const localConfigurationHook = loadModule(compile(hookSource), (specifier) => {
     if (specifier === 'react') return React;
     if (specifier === 'react-use') return require('react-use');
+    if (specifier === '@/lib/printer/types') return {LABEL_SIZES: ['small_50x20', 'small_45x20', 'medium_70x30']};
     throw new Error(`Unexpected hook dependency: ${specifier}`);
 });
 

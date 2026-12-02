@@ -1,63 +1,96 @@
 import {useCallback, useSyncExternalStore} from "react"
 import {useLocalStorage} from "react-use"
+import {LABEL_SIZES, type LabelSize} from "@/lib/printer/types"
 
-const LABEL_AUTOPRINT_STORAGE_KEY = "LABEL_AUTOPRINT"
-const LABEL_AUTOPRINT_DEFAULT = false
-const labelAutoprintSubscribers = new Set<() => void>()
+interface LocalConfigurationOption<T> {
+    get: () => T
+    useValue: () => T
+    useSetting: () => [T, (value: T) => void]
+}
 
-export function getLabelAutoprint(): boolean {
-    try {
-        const storedValue = window.localStorage.getItem(LABEL_AUTOPRINT_STORAGE_KEY)
-        if (storedValue === null) return LABEL_AUTOPRINT_DEFAULT
+function createLocalConfigurationOption<T>(
+    storageKey: string,
+    defaultValue: T,
+    isValid: (value: unknown) => value is T,
+    invalidMessage: string,
+): LocalConfigurationOption<T> {
+    const subscribers = new Set<() => void>()
 
-        const parsed: unknown = JSON.parse(storedValue)
-        return typeof parsed === "boolean" ? parsed : LABEL_AUTOPRINT_DEFAULT
-    } catch {
-        return LABEL_AUTOPRINT_DEFAULT
+    const get = (): T => {
+        try {
+            const storedValue = window.localStorage.getItem(storageKey)
+            if (storedValue === null) return defaultValue
+
+            const parsed: unknown = JSON.parse(storedValue)
+            return isValid(parsed) ? parsed : defaultValue
+        } catch {
+            return defaultValue
+        }
     }
-}
 
-function subscribeToLabelAutoprint(subscriber: () => void): () => void {
-    labelAutoprintSubscribers.add(subscriber)
-    const handleStorage = (event: StorageEvent) => {
-        if (event.key === LABEL_AUTOPRINT_STORAGE_KEY || event.key === null) subscriber()
+    const subscribe = (subscriber: () => void): () => void => {
+        subscribers.add(subscriber)
+        const handleStorage = (event: StorageEvent) => {
+            if (event.key === storageKey || event.key === null) subscriber()
+        }
+        if (typeof window !== "undefined") window.addEventListener("storage", handleStorage)
+
+        return () => {
+            subscribers.delete(subscriber)
+            if (typeof window !== "undefined") window.removeEventListener("storage", handleStorage)
+        }
     }
-    if (typeof window !== "undefined") window.addEventListener("storage", handleStorage)
 
-    return () => {
-        labelAutoprintSubscribers.delete(subscriber)
-        if (typeof window !== "undefined") window.removeEventListener("storage", handleStorage)
+    const notifySubscribers = (): void => {
+        subscribers.forEach((subscriber) => subscriber())
     }
+
+    const useValue = (): T => useSyncExternalStore(subscribe, get, () => defaultValue)
+
+    const useSetting = (): [T, (value: T) => void] => {
+        const [storedValue, setStoredValue] = useLocalStorage<T>(storageKey, defaultValue, {
+            raw: false,
+            serializer: (value) => JSON.stringify(value),
+            deserializer: (value) => {
+                const parsed: unknown = JSON.parse(value)
+                if (!isValid(parsed)) {
+                    throw new TypeError(invalidMessage)
+                }
+                return parsed
+            },
+        })
+        const setValue = useCallback((value: T) => {
+            setStoredValue(value)
+            notifySubscribers()
+        }, [setStoredValue])
+
+        return [isValid(storedValue) ? storedValue : defaultValue, setValue]
+    }
+
+    return {get, useValue, useSetting}
 }
 
-function notifyLabelAutoprintSubscribers(): void {
-    labelAutoprintSubscribers.forEach((subscriber) => subscriber())
-}
+const labelAutoprint = createLocalConfigurationOption<boolean>(
+    "LABEL_AUTOPRINT",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    "LABEL_AUTOPRINT must be a boolean",
+)
 
-export function useLabelAutoprintEnabled(): boolean {
-    return useSyncExternalStore(
-        subscribeToLabelAutoprint,
-        getLabelAutoprint,
-        () => LABEL_AUTOPRINT_DEFAULT,
-    )
-}
+export const getLabelAutoprint = labelAutoprint.get
+export const useLabelAutoprintEnabled = labelAutoprint.useValue
+export const useLabelAutoprint = labelAutoprint.useSetting
 
-export function useLabelAutoprint(): [boolean, (value: boolean) => void] {
-    const [storedValue, setStoredValue] = useLocalStorage<boolean>(LABEL_AUTOPRINT_STORAGE_KEY, LABEL_AUTOPRINT_DEFAULT, {
-        raw: false,
-        serializer: (value) => JSON.stringify(value),
-        deserializer: (value) => {
-            const parsed: unknown = JSON.parse(value)
-            if (typeof parsed !== "boolean") {
-                throw new TypeError("LABEL_AUTOPRINT must be a boolean")
-            }
-            return parsed
-        },
-    })
-    const setLabelAutoprint = useCallback((value: boolean) => {
-        setStoredValue(value)
-        notifyLabelAutoprintSubscribers()
-    }, [setStoredValue])
+export const LABEL_SIZE_DEFAULT: LabelSize = "small_50x20"
 
-    return [storedValue === true, setLabelAutoprint]
-}
+const labelSize = createLocalConfigurationOption<LabelSize>(
+    "LABEL_SIZE",
+    LABEL_SIZE_DEFAULT,
+    (value): value is LabelSize => (LABEL_SIZES as readonly unknown[]).includes(value),
+    `LABEL_SIZE must be one of ${LABEL_SIZES.join(", ")}`,
+)
+
+/** The label size loaded in the printer, used by every print job that doesn't choose its own size. */
+export const getLabelSize = labelSize.get
+export const useCurrentLabelSize = labelSize.useValue
+export const useLabelSize = labelSize.useSetting

@@ -92,6 +92,15 @@ export function resolveLabelSize<T, Content>(
     return labelSize;
 }
 
+/** Picks the first preferred size the template supports, falling back to the template's default size. */
+export function selectSupportedLabelSize<T, Content>(
+    template: LabelTemplate<T, Content>,
+    ...preferredSizes: (LabelSize | null | undefined)[]
+): LabelSize | undefined {
+    const preferred = preferredSizes.find((size) => size && template.supportedSizes.includes(size));
+    return preferred ?? template.supportedSizes[0];
+}
+
 function createRenderContext(labelSize: LabelSize): LabelRenderContext {
     return {
         labelSize,

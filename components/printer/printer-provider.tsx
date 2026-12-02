@@ -3,8 +3,17 @@
 import React, {createContext, useCallback, useEffect, useState} from 'react';
 import {PrinterService, printerService} from '@/lib/printer/printer-service';
 import {processBatchPrint} from '@/lib/printer/batch-print';
-import {buildFeedDocument, buildLabelDocument} from '@/lib/printer/label-templates';
+import {buildFeedDocument, buildLabelDocument, selectSupportedLabelSize} from '@/lib/printer/label-templates';
+import {getLabelSize} from '@/hooks/use-local-configuration';
 import type {LabelTemplate, PrinterContextValue, PrinterState, PrintOptions} from '@/lib/printer/types';
+
+// Jobs that don't choose a size print on the label size configured for this browser
+function withConfiguredLabelSize<T, Content>(
+    template: LabelTemplate<T, Content>,
+    options?: PrintOptions,
+): PrintOptions {
+    return {...options, labelSize: options?.labelSize ?? selectSupportedLabelSize(template, getLabelSize())};
+}
 
 export const PrinterContext = createContext<PrinterContextValue | null>(null);
 
@@ -125,7 +134,7 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
             }
             setState((prev) => ({...prev, isPrinting: true, error: null}));
             try {
-                const document = await buildLabelDocument(item, template, options);
+                const document = await buildLabelDocument(item, template, withConfiguredLabelSize(template, options));
                 await activePrinter.sendDocument(document);
                 return true;
             } catch (err) {
@@ -152,10 +161,11 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
             }
 
             setState((prev) => ({...prev, isPrinting: true, error: null}));
+            const batchOptions = withConfiguredLabelSize(template, options);
             try {
                 return await processBatchPrint(
                     items,
-                    (item) => buildLabelDocument(item, template, options),
+                    (item) => buildLabelDocument(item, template, batchOptions),
                     (document) => activePrinter.sendDocument(document),
                     (err) => {
                         const errorMessage = err instanceof Error ? err.message : 'Print job failed.';

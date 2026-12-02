@@ -28,6 +28,7 @@ const {act, cleanup, fireEvent, render, screen, waitFor} = await import('@testin
 let renderRequests = [];
 let printerCalls = [];
 let openChanges = [];
+let configuredLabelSize = 'small_50x20';
 const printer = {
     isConnected: true,
     isPrinting: false,
@@ -44,6 +45,7 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === '@/hooks/use-printer') return {usePrinter: () => printer};
+        if (specifier === '@/hooks/use-local-configuration') return {useCurrentLabelSize: () => configuredLabelSize};
         if (specifier === '@/lib/printer/types') return {};
         if (specifier === '@/lib/printer/label-templates') {
             return {
@@ -52,7 +54,10 @@ new Function('require', 'module', 'exports', compiled)(
                     resolve,
                     reject
                 })),
-                LABEL_SIZE_LABELS: {small_50x20: 'Small', small_50x25: 'Medium'},
+                LABEL_SIZE_LABELS: {small_50x20: 'Small', small_50x25: 'Medium', medium_70x30: 'Large'},
+                selectSupportedLabelSize: (template, ...preferredSizes) =>
+                    preferredSizes.find((size) => size && template.supportedSizes.includes(size))
+                    ?? template.supportedSizes[0],
             };
         }
         if (specifier === '@/components/ui/dialog') {
@@ -169,6 +174,8 @@ test('preview loading, failures, print gating, and stale async results are handl
         onOpenChange: (value) => openChanges.push(value),
     }));
     await waitFor(() => assert.equal(renderRequests.length, 4));
+    assert.equal(screen.getByLabelText('Label Size').value, 'small_50x20');
+    assert.equal(renderRequests[3].args[2].labelSize, 'small_50x20');
     await act(async () => {
         renderRequests[2].resolve('<svg id="stale-closed" />');
         await Promise.resolve();
@@ -189,7 +196,7 @@ test('preview loading, failures, print gating, and stale async results are handl
     });
     assert.equal(printerCalls.length, 1);
     assert.equal(printerCalls[0][0], currentItem);
-    assert.equal(printerCalls[0][2].labelSize, 'small_50x25');
+    assert.equal(printerCalls[0][2].labelSize, 'small_50x20');
     assert.deepEqual(openChanges, [false]);
 
     cleanup();
@@ -204,5 +211,53 @@ test('preview loading, failures, print gating, and stale async results are handl
     assert.equal(screen.getByRole('button', {name: /Print/}).disabled, true);
     failedView.unmount();
     cleanup();
+});
+
+test('defaults to the configured label size and prints with a per-task override', {timeout: 15000}, async () => {
+    renderRequests = [];
+    printerCalls = [];
+    openChanges = [];
+    configuredLabelSize = 'small_50x25';
+    const item = {id: 'configured'};
+    const view = renderDialog(item);
+
+    await waitFor(() => assert.equal(renderRequests.length, 1));
+    assert.equal(screen.getByLabelText('Label Size').value, 'small_50x25');
+    assert.equal(renderRequests[0].args[2].labelSize, 'small_50x25');
+    assert.equal(screen.queryByRole('alert'), null);
+
+    fireEvent.change(screen.getByLabelText('Label Size'), {target: {value: 'small_50x20'}});
+    assert.match(
+        screen.getByRole('alert').textContent,
+        /The printer is configured for Medium labels\.\s*Load Small labels before printing\./,
+    );
+    await waitFor(() => assert.equal(renderRequests.length, 2));
+    await act(async () => {
+        deferredSvg('<svg id="override-preview" />');
+        await Promise.resolve();
+    });
+    await act(async () => {
+        fireEvent.click(screen.getByRole('button', {name: /Print/}));
+        await Promise.resolve();
+    });
+    assert.equal(printerCalls.length, 1);
+    assert.equal(printerCalls[0][2].labelSize, 'small_50x20');
+
+    // A configured size the template can't print falls back to the template's default size
+    configuredLabelSize = 'medium_70x30';
+    view.rerender(React.createElement(LabelPreviewDialog, {
+        item, template, open: false, onOpenChange: () => {
+        }
+    }));
+    view.rerender(React.createElement(LabelPreviewDialog, {
+        item, template, open: true, onOpenChange: () => {
+        }
+    }));
+    assert.equal(screen.getByLabelText('Label Size').value, 'small_50x20');
+    assert.match(screen.getByRole('alert').textContent, /configured for Large labels\.\s*Load Small labels/);
+
+    view.unmount();
+    cleanup();
+    configuredLabelSize = 'small_50x20';
     dom.window.close();
 });
