@@ -14,7 +14,7 @@ export async function quickPrintLabel<T, Content>(
         return false;
     }
     try {
-        const ok = await printer.printLabel(item, template, {labelSize: 'small_47x20', copies});
+        const ok = await printer.printLabel(item, template, {labelSize: 'small_50x20', copies});
         if (ok) {
             notify({
                 type: 'success',

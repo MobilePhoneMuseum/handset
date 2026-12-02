@@ -283,7 +283,7 @@ export function ProductCreateForm() {
 
         try {
             const ok = await printLabel(productToPrint, productLabelTemplate, {
-                labelSize: 'small_47x20',
+                labelSize: 'small_50x20',
                 copies: copies,
             });
             if (ok) {

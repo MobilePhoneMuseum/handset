@@ -3,15 +3,35 @@ import {LabelDocumentBuilder, ReadyToPrintDocuments} from 'webzlp';
 import {DATAMatrix, encodeToMatrix} from 'datamatrix-svg-ts';
 import qrcode from 'qrcode-generator';
 import icon from '@/public/icon.svg';
-import type {LabelDimensions, LabelRenderContext, LabelSize, LabelTemplate, PrintOptions} from './types';
+import type {
+    LabelLayout,
+    LabelRenderContext,
+    LabelSize,
+    LabelSizeDefinition,
+    LabelTemplate,
+    PrintOptions,
+} from './types';
 import {createLabelFontFaceStyles} from './label-fonts';
 import env from "@/lib/env";
 
-export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
-    small_47x20: {
+export const SMALL_LABEL_LAYOUT: LabelLayout = {
+    widthDots: 406,
+    heightDots: 160,
+    dotsPerMm: 8,
+};
+
+export const LABEL_DIMENSIONS: Record<LabelSize, LabelSizeDefinition> = {
+    small_50x20: {
         widthDots: 406,
         heightDots: 160,
         dotsPerMm: 8,
+        layout: SMALL_LABEL_LAYOUT,
+    },
+    small_45x20: {
+        widthDots: 360,
+        heightDots: 160,
+        dotsPerMm: 8,
+        layout: SMALL_LABEL_LAYOUT,
     },
     // small_50x25: {
     //     widthDots: 406,
@@ -31,7 +51,8 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelDimensions> = {
 };
 
 export const LABEL_SIZE_LABELS: Record<LabelSize, string> = {
-    small_47x20: '47mm x 20mm (small)',
+    small_50x20: '50mm x 20mm (small)',
+    small_45x20: '45mm x 20mm (small)',
 };
 
 function escapeXml(value: string): string {
@@ -61,7 +82,7 @@ export function resolveLabelSize<T, Content>(
 function createRenderContext(labelSize: LabelSize): LabelRenderContext {
     return {
         labelSize,
-        dimensions: LABEL_DIMENSIONS[labelSize],
+        layout: LABEL_DIMENSIONS[labelSize].layout,
         renderDataMatrix: renderDataMatrixSvg,
         renderMuseumLogo,
     };
@@ -154,13 +175,13 @@ function renderMuseumLogo(
 }
 
 function renderProductLabelContent(content: ProductLabelContent, context: LabelRenderContext): string {
-    const {widthDots, heightDots} = context.dimensions;
+    const {widthDots, heightDots} = context.layout;
     const productModelName = escapeXml(truncateText(content.modelName, 24, 21));
     const productModelManu = escapeXml(truncateText(content.manufacturer, 25, 23));
     const productId = escapeXml(content.encodedId);
     const imei = content.imei ? escapeXml(content.imei) : '';
 
-    const isCompact = heightDots <= 203;
+    const isCompact = context.layout === SMALL_LABEL_LAYOUT;
     const qrMargin = isCompact ? 8 : 20;
     const qrSize = isCompact
         ? Math.max(heightDots - qrMargin * 2, 60)
@@ -276,7 +297,7 @@ interface LocationLabelContent {
 }
 
 function renderLocationLabelContent(content: LocationLabelContent, context: LabelRenderContext): string {
-    const {widthDots, heightDots} = context.dimensions;
+    const {widthDots, heightDots} = context.layout;
     const locationName = escapeXml(truncateText(content.name, 20, 17));
     const locationType = content.type ? escapeXml(truncateText(content.type.toUpperCase(), 24, 21)) : '';
     const locationId = escapeXml(truncateText(content.encodedId, 17, 14));
@@ -355,7 +376,7 @@ interface ProductLabelContent {
 }
 
 export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelContent> = {
-    supportedSizes: ['small_47x20'],
+    supportedSizes: ['small_50x20', 'small_45x20'],
     displayName: (item) => item.model_id?.display_name || item.model_id?.name || item.id,
     getContent: (item) => {
         const encodedId = encodeURIComponent(item.id);
@@ -371,7 +392,7 @@ export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelC
 };
 
 export const locationLabelTemplate: LabelTemplate<LocationLabelItem, LocationLabelContent> = {
-    supportedSizes: ['small_47x20'],
+    supportedSizes: ['small_50x20', 'small_45x20'],
     displayName: (item) => item.name?.trim() || item.id || 'Unnamed location',
     getContent: (item) => {
         const encodedId = encodeURIComponent(item.id);
@@ -391,7 +412,19 @@ function renderLabelSvgAtSize<T, Content>(
     template: LabelTemplate<T, Content>,
     labelSize: LabelSize,
 ): string {
-    return template.render(template.getContent(item), createRenderContext(labelSize));
+    const {widthDots, heightDots, layout} = LABEL_DIMENSIONS[labelSize];
+    const layoutSvg = template.render(template.getContent(item), createRenderContext(labelSize));
+    if (widthDots === layout.widthDots && heightDots === layout.heightDots) {
+        return layoutSvg;
+    }
+
+    // Scale the layout uniformly so barcodes stay square, centred on the target label.
+    return `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${widthDots} ${heightDots}" width="${widthDots}" height="${heightDots}">
+  <rect width="${widthDots}" height="${heightDots}" fill="white" />
+  ${layoutSvg.replace(/ width="\d+" height="\d+"/, ` width="${widthDots}" height="${heightDots}"`)}
+</svg>
+    `.trim();
 }
 
 export async function generateLabelSvg<T, Content>(

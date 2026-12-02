@@ -42,7 +42,7 @@ export function LabelPreviewDialog<T, Content>({
                                                    onOpenChange,
                                                }: LabelPreviewDialogProps<T, Content>) {
     const {isConnected, isPrinting, isSupported, printLabel} = usePrinter();
-    const [labelSize, setLabelSize] = useState<LabelSize>(template.supportedSizes[0] ?? 'small_47x20');
+    const [labelSize, setLabelSize] = useState<LabelSize>(template.supportedSizes[0] ?? 'small_50x20');
     const [copies, setCopies] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
     const [previewState, setPreviewState] = useState<LabelPreviewState<T, Content> | null>(null);

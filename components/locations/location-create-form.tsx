@@ -125,7 +125,7 @@ export function LocationCreateForm() {
 
         try {
             const ok = await printLabel(locationToPrint, locationLabelTemplate, {
-                labelSize: 'small_47x20',
+                labelSize: 'small_50x20',
                 copies,
             });
             if (ok) {

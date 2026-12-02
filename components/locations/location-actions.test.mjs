@@ -139,7 +139,7 @@ describe('LocationActions', {concurrency: false}, () => {
     it('quick prints one label when the printer is connected', async () => {
         render(React.createElement(LocationActions, {location}));
         await clickAndFlush('Quick Tag (print 1 label)');
-        assert.deepEqual(printCalls, [[location, locationLabelTemplate, {labelSize: 'small_47x20', copies: 1}]]);
+        assert.deepEqual(printCalls, [[location, locationLabelTemplate, {labelSize: 'small_50x20', copies: 1}]]);
         assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed label for Shelf B'}]);
     });
 

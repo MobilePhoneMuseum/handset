@@ -52,7 +52,7 @@ new Function('require', 'module', 'exports', compiled)(
                     resolve,
                     reject
                 })),
-                LABEL_SIZE_LABELS: {small_47x20: 'Small', small_50x25: 'Medium'},
+                LABEL_SIZE_LABELS: {small_50x20: 'Small', small_50x25: 'Medium'},
             };
         }
         if (specifier === '@/components/ui/dialog') {
@@ -100,7 +100,7 @@ new Function('require', 'module', 'exports', compiled)(
 
 const {LabelPreviewDialog} = componentModule.exports;
 const template = {
-    supportedSizes: ['small_47x20', 'small_50x25'],
+    supportedSizes: ['small_50x20', 'small_50x25'],
     displayName: (item) => item.id,
     getContent: (item) => item,
     render: () => '',

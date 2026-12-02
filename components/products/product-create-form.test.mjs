@@ -236,7 +236,7 @@ describe('ProductCreateForm automatic label printing', {concurrency: false}, () 
         });
 
         assert.deepEqual(printCalls, [[product, {id: 'product-label-template'}, {
-            labelSize: 'small_47x20',
+            labelSize: 'small_50x20',
             copies: 2
         }]]);
         assert.ok(screen.getByRole('heading', {name: 'Product #product-1 Registered'}));

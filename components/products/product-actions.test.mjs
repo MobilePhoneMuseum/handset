@@ -150,7 +150,7 @@ describe('ProductActions', {concurrency: false}, () => {
     it('quick prints two labels when the printer is connected', async () => {
         render(React.createElement(ProductActions, {product}));
         await clickAndFlush('Quick Tag (print 2 labels)');
-        assert.deepEqual(printCalls, [[product, productLabelTemplate, {labelSize: 'small_47x20', copies: 2}]]);
+        assert.deepEqual(printCalls, [[product, productLabelTemplate, {labelSize: 'small_50x20', copies: 2}]]);
         assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed labels for Nokia 3310'}]);
     });
 
