@@ -20,6 +20,12 @@ export const SMALL_LABEL_LAYOUT: LabelLayout = {
     dotsPerMm: 8,
 };
 
+export const MEDIUM_LABEL_LAYOUT: LabelLayout = {
+    widthDots: 560,
+    heightDots: 240,
+    dotsPerMm: 8,
+};
+
 export const LABEL_DIMENSIONS: Record<LabelSize, LabelSizeDefinition> = {
     small_50x20: {
         widthDots: 406,
@@ -32,6 +38,12 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelSizeDefinition> = {
         heightDots: 160,
         dotsPerMm: 8,
         layout: SMALL_LABEL_LAYOUT,
+    },
+    medium_70x30: {
+        widthDots: 560,
+        heightDots: 240,
+        dotsPerMm: 8,
+        layout: MEDIUM_LABEL_LAYOUT,
     },
     // small_50x25: {
     //     widthDots: 406,
@@ -53,6 +65,7 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelSizeDefinition> = {
 export const LABEL_SIZE_LABELS: Record<LabelSize, string> = {
     small_50x20: '50mm x 20mm (small)',
     small_45x20: '45mm x 20mm (small)',
+    medium_70x30: '70mm x 30mm (medium)',
 };
 
 function escapeXml(value: string): string {
@@ -175,31 +188,33 @@ function renderMuseumLogo(
 }
 
 function renderProductLabelContent(content: ProductLabelContent, context: LabelRenderContext): string {
+    return context.layout === MEDIUM_LABEL_LAYOUT
+        ? renderMediumProductLabel(content, context)
+        : renderSmallProductLabel(content, context);
+}
+
+function renderSmallProductLabel(content: ProductLabelContent, context: LabelRenderContext): string {
     const {widthDots, heightDots} = context.layout;
     const productModelName = escapeXml(truncateText(content.modelName, 24, 21));
     const productModelManu = escapeXml(truncateText(content.manufacturer, 25, 23));
     const productId = escapeXml(content.encodedId);
     const imei = content.imei ? escapeXml(content.imei) : '';
 
-    const isCompact = context.layout === SMALL_LABEL_LAYOUT;
-    const qrMargin = isCompact ? 8 : 20;
-    const qrSize = isCompact
-        ? Math.max(heightDots - qrMargin * 2, 60)
-        : Math.min(heightDots - 75, 180);
+    const qrMargin = 8;
+    const qrSize = Math.max(heightDots - qrMargin * 2, 60);
     const qrX = qrMargin;
-    const qrY = isCompact ? qrMargin : 55;
+    const qrY = qrMargin;
 
     const qrSvgBlock = context.renderDataMatrix(content.targetUrl, qrX, qrY, qrSize);
 
-    if (isCompact) {
-        const textX = qrX + qrSize + 10;
-        const textRight = widthDots - 8;
-        const logoHeight = 16;
-        const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
-        const logoSvg = context.renderMuseumLogo(textX, 8, logoHeight, logoWidth);
-        const brandingTextX = textX + logoWidth + 6;
+    const textX = qrX + qrSize + 10;
+    const textRight = widthDots - 8;
+    const logoHeight = 16;
+    const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
+    const logoSvg = context.renderMuseumLogo(textX, 8, logoHeight, logoWidth);
+    const brandingTextX = textX + logoWidth + 6;
 
-        return `
+    return `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${widthDots} ${heightDots}" width="${widthDots}" height="${heightDots}">
   <rect width="${widthDots}" height="${heightDots}" fill="white" />
   <rect x="4" y="4" width="${widthDots - 8}" height="${heightDots - 8}" fill="none" />
@@ -227,10 +242,10 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
 
   <!-- Product ID and IMEI -->
   ${
-            imei != ""
-                ? `<text x="${textX}" y="98" font-family="monospace, sans-serif" font-size="12" fill="black">S/N: ${imei}</text>`
-                : ''
-        }
+        imei != ""
+            ? `<text x="${textX}" y="98" font-family="monospace, sans-serif" font-size="12" fill="black">S/N: ${imei}</text>`
+            : ''
+    }
   
   <line x1="${textX}" y1="110" x2="${textRight}" y2="110" stroke="black" stroke-width="1" />
 
@@ -240,52 +255,67 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
   </text>
 </svg>
     `.trim();
-    }
+}
 
-    const textX = qrX + qrSize + 20;
-    const logoHeight = 22;
+function renderMediumProductLabel(content: ProductLabelContent, context: LabelRenderContext): string {
+    const {widthDots, heightDots} = context.layout;
+    const productModelName = escapeXml(truncateText(content.modelName, 29, 26));
+    const productModelManu = escapeXml(truncateText(content.manufacturer, 30, 28));
+    const productId = escapeXml(content.encodedId);
+    const imei = content.imei ? escapeXml(content.imei) : '';
+
+    const margin = 12;
+    const headerLineY = 44;
+    const qrY = headerLineY + 8;
+    const qrSize = heightDots - qrY - margin;
+    const qrSvgBlock = context.renderDataMatrix(content.targetUrl, margin, qrY, qrSize);
+
+    const textX = margin + qrSize + 16;
+    const textRight = widthDots - margin;
+    const logoHeight = 24;
     const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
-    const logoSvg = context.renderMuseumLogo(20, 14, logoHeight, logoWidth);
-    const brandingTextX = 20 + logoWidth + 8;
+    const logoSvg = context.renderMuseumLogo(margin, 10, logoHeight, logoWidth);
+    const brandingTextX = margin + logoWidth + 8;
 
     return `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${widthDots} ${heightDots}" width="${widthDots}" height="${heightDots}">
   <rect width="${widthDots}" height="${heightDots}" fill="white" />
-  <rect x="8" y="8" width="${widthDots - 16}" height="${heightDots - 16}" fill="none" stroke="black" stroke-width="2" />
-  
-  <!-- Header / Museum Branding with Logo -->
+
+  <!-- Header / Branding with Museum Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="31" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="1">
+  <text x="${brandingTextX}" y="29" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black" letter-spacing="1">
     Mobile Phone Museum
   </text>
-  <line x1="20" y1="40" x2="${widthDots - 20}" y2="40" stroke="black" stroke-width="1" />
+  <line x1="${margin}" y1="${headerLineY}" x2="${textRight}" y2="${headerLineY}" stroke="black" stroke-width="1" />
 
   <!-- Barcode on left side below header -->
   ${qrSvgBlock}
 
   <!-- Device Manufacturer -->
-  <text x="${textX}" y="80" font-family="Galano Grotesque, sans-serif" font-size="15" font-weight="400" fill="black">
+  <text x="${textX}" y="80" font-family="Galano Grotesque, sans-serif" font-size="20" font-weight="400" fill="black">
     ${productModelManu}
   </text>
 
   <!-- Device Title -->
-  <text x="${textX}" y="115" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black">
+  <text x="${textX}" y="115" font-family="Galano Grotesque, sans-serif" font-size="25" font-weight="700" fill="black">
     ${productModelName}
   </text>
 
   <!-- Product IMEI -->
-
   ${
         imei
-            ? `<text x="${textX}" y="145" font-family="monospace, sans-serif" font-size="13" fill="black">IMEI: ${imei}</text>`
+            ? `<text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="14" fill="black">S/N: ${imei}</text>`
             : ''
     }
 
+  <line x1="${textX}" y1="180" x2="${textRight}" y2="180" stroke="black" stroke-width="1" />
+
   <!-- Short URL -->
-  <text x="${textX}" y="${imei ? 175 : 145}" font-family="monospace, sans-serif" font-size="12" fill="black">
+  <text x="${textX}" y="215" font-family="monospace, sans-serif" font-size="26" fill="black">
+    ${new URL(env.appShortUrl).host}/pr/${productId}
   </text>
 </svg>
-  `.trim();
+    `.trim();
 }
 
 interface LocationLabelContent {
@@ -297,6 +327,12 @@ interface LocationLabelContent {
 }
 
 function renderLocationLabelContent(content: LocationLabelContent, context: LabelRenderContext): string {
+    return context.layout === MEDIUM_LABEL_LAYOUT
+        ? renderMediumLocationLabel(content, context)
+        : renderSmallLocationLabel(content, context);
+}
+
+function renderSmallLocationLabel(content: LocationLabelContent, context: LabelRenderContext): string {
     const {widthDots, heightDots} = context.layout;
     const locationName = escapeXml(truncateText(content.name, 20, 17));
     const locationType = content.type ? escapeXml(truncateText(content.type.toUpperCase(), 24, 21)) : '';
@@ -350,6 +386,58 @@ function renderLocationLabelContent(content: LocationLabelContent, context: Labe
     `.trim();
 }
 
+function renderMediumLocationLabel(content: LocationLabelContent, context: LabelRenderContext): string {
+    const {widthDots, heightDots} = context.layout;
+    const locationName = escapeXml(truncateText(content.name, 30, 27));
+    const locationType = content.type ? escapeXml(truncateText(content.type.toUpperCase(), 23, 20)) : '';
+    const locationId = escapeXml(truncateText(content.encodedId, 21, 18));
+    const locationSlug = escapeXml(content.slug);
+
+    const margin = 12;
+    const headerLineY = 44;
+    const qrY = headerLineY + 8;
+    const qrSize = heightDots - qrY - margin;
+    const qrSvgBlock = renderQrCodeSvg(content.targetUrl, margin, qrY, qrSize);
+
+    const textX = margin + qrSize + 16;
+    const textRight = widthDots - margin;
+    const logoHeight = 24;
+    const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
+    const logoSvg = context.renderMuseumLogo(margin, 10, logoHeight, logoWidth);
+    const brandingTextX = margin + logoWidth + 8;
+
+    return `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${widthDots} ${heightDots}" width="${widthDots}" height="${heightDots}">
+  <rect width="${widthDots}" height="${heightDots}" fill="white" />
+
+  <!-- Header / Branding with Museum Logo -->
+  ${logoSvg}
+  <text x="${brandingTextX}" y="29" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black" letter-spacing="1">
+    Mobile Phone Museum
+  </text>
+  ${locationType ? `<text x="${textRight}" y="29" text-anchor="end" font-family="monospace, sans-serif" font-weight="bolder" font-size="24" fill="black">${locationType}</text>` : ''}
+  <line x1="${margin}" y1="${headerLineY}" x2="${textRight}" y2="${headerLineY}" stroke="black" stroke-width="1" />
+
+  <!-- Location QR code -->
+  <!-- This is intentional - we want these to be obviously scannable by people, and differentiated from Products. -->
+  ${qrSvgBlock}
+
+  <text x="${textX}" y="80" font-family="Galano Grotesque, sans-serif" font-size="30" font-weight="700" fill="black">
+    ${locationName}
+  </text>
+
+  <text x="${textX}" y="120" font-family="monospace, sans-serif" font-size="20" fill="black">${locationSlug}</text>
+
+  <line x1="${textX}" y1="180" x2="${textRight}" y2="180" stroke="black" stroke-width="1" />
+
+  <!-- Short URL -->
+  <text x="${textX}" y="215" font-family="monospace, sans-serif" font-size="26" fill="black">
+    ${new URL(env.appShortUrl).host}/loc/${locationId}
+  </text>
+</svg>
+    `.trim();
+}
+
 export interface ProductLabelItem {
     id: string;
     imei?: string | null;
@@ -376,7 +464,7 @@ interface ProductLabelContent {
 }
 
 export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelContent> = {
-    supportedSizes: ['small_50x20', 'small_45x20'],
+    supportedSizes: ['small_50x20', 'small_45x20', 'medium_70x30'],
     displayName: (item) => item.model_id?.display_name || item.model_id?.name || item.id,
     getContent: (item) => {
         const encodedId = encodeURIComponent(item.id);
@@ -392,7 +480,7 @@ export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelC
 };
 
 export const locationLabelTemplate: LabelTemplate<LocationLabelItem, LocationLabelContent> = {
-    supportedSizes: ['small_50x20', 'small_45x20'],
+    supportedSizes: ['small_50x20', 'small_45x20', 'medium_70x30'],
     displayName: (item) => item.name?.trim() || item.id || 'Unnamed location',
     getContent: (item) => {
         const encodedId = encodeURIComponent(item.id);

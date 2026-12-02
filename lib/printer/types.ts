@@ -1,6 +1,6 @@
 import type {LabelPrinterUsb} from 'webzlp';
 
-export type LabelSize = 'small_50x20' | 'small_45x20'
+export type LabelSize = 'small_50x20' | 'small_45x20' | 'medium_70x30'
 
 export interface LabelDimensions {
     widthDots: number;
