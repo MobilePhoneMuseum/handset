@@ -5,8 +5,9 @@ import {useSession} from "@/lib/auth/auth-client";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {Contact02Icon, FlipPhoneIcon, HoldPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
+import {Contact02Icon, FlipPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
 import {AppEnvBadge} from "@/components/app-env-badge";
+import {SiteLogo} from "@/components/site-brand";
 import {AppDbBadge} from "@/components/app-db-badge";
 import {CountCard} from "@/components/count-card";
 import {useQuery} from "@apollo/client/react";
@@ -67,8 +68,7 @@ export default function HomeHero() {
         <div className="@container mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-8">
             <div className="w-full text-center">
                 <h1 className="mx-5 flex items-center justify-center gap-[0.12em] whitespace-nowrap font-heading font-nokia-fc22 font-black uppercase text-[min(16cqw,6rem)] leading-none">
-                    <HugeiconsIcon icon={HoldPhoneIcon} strokeWidth={2} className="size-[1em] shrink-0 -mr-2"
-                                   aria-hidden="true"/>
+                    <SiteLogo className="size-[1em] -mr-2"/>
                     Handset
                 </h1>
                 <h1 className="mt-8 text-2xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">

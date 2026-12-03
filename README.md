@@ -1,4 +1,9 @@
-# Handset
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/handset-brand-dark.svg">
+    <img src="public/handset-brand.svg" alt="Handset" width="480">
+  </picture>
+</h1>
 
 ## What is this?!
 

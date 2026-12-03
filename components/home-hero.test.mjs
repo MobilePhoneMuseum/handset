@@ -44,7 +44,6 @@ const CardDescription = ({
                              children,
                              ...props
                          }) => React.createElement('div', {'data-slot': 'card-description', ...props}, children);
-const HoldPhoneIcon = {name: 'product-icon'};
 const FlipPhoneIcon = {name: 'product-icon'};
 const Contact02Icon = {name: 'model-icon'};
 const HugeiconsIcon = ({icon, className, ...props}) => React.createElement('span', {
@@ -114,9 +113,15 @@ new Function('require', 'module', 'exports', compiled)(
             UserIcon: {},
             Contact02Icon,
             FlipPhoneIcon,
-            HoldPhoneIcon
         };
         if (specifier === '@/components/app-env-badge') return {AppEnvBadge: () => null};
+        if (specifier === '@/components/site-brand') return {
+            SiteLogo: ({className}) => React.createElement('span', {
+                'data-slot': 'site-logo',
+                'aria-hidden': 'true',
+                className
+            }),
+        };
         if (specifier === '@/components/app-db-badge') return {AppDbBadge: () => null};
         throw new Error(`Unexpected dependency: ${specifier}`);
     },
@@ -133,11 +138,11 @@ function renderHomeHero(session, productResult, modelResult = productResult) {
     return render(React.createElement(HomeHero));
 }
 
-test('shows the brand icon alongside the hero heading', () => {
+test('shows the site logo alongside the hero heading', () => {
     renderHomeHero(null, {data: undefined, loading: false});
 
     const heading = screen.getByRole('heading', {name: 'Handset'});
-    const icon = heading.querySelector('[data-icon="product-icon"]');
+    const icon = heading.querySelector('[data-slot="site-logo"]');
 
     assert.ok(icon);
     assert.equal(icon.getAttribute('aria-hidden'), 'true');
