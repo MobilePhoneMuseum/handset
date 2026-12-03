@@ -512,6 +512,22 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.equal(locationLookupCalls.length, 0);
     });
 
+    it('shows the heading and hint together until something is scanned', async () => {
+        render(React.createElement(QuickScan));
+        const hint = 'Scan a product label, location label or IMEI below to see its details.';
+        const emptyState = screen.getByRole('heading', {name: 'Quick Scan'}).closest('main');
+        assert.ok(emptyState.contains(screen.getByText(hint)));
+        assert.equal(screen.queryByRole('button', {name: 'Clear'}), null);
+
+        await scan(productOne.imei);
+        assert.equal(screen.queryByText(hint), null);
+        assert.equal(screen.getByRole('heading', {name: 'Quick Scan'}).closest('main'), null);
+        assert.ok(screen.getByRole('button', {name: 'Clear'}));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        assert.ok(screen.getByRole('heading', {name: 'Quick Scan'}).closest('main').contains(screen.getByText(hint)));
+    });
+
     it('rejects unrecognised short links and clears the input', async () => {
         render(React.createElement(QuickScan));
         await scan('i.mpm.ax/foo/1');

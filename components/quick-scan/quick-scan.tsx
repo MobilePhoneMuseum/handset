@@ -281,38 +281,45 @@ export function QuickScan() {
 
     return (
         <>
-            <PageHeadbar title="Quick Scan" icon={<HugeiconsIcon icon={QrCodeScanIcon}/>}>
-                {view && (
-                    <Button type="button" variant="outline" onClick={handleClear} disabled={pending}>
-                        <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-start"/>
-                        Clear
-                    </Button>
-                )}
-            </PageHeadbar>
+            {view ? (
+                <>
+                    <PageHeadbar title="Quick Scan" icon={<HugeiconsIcon icon={QrCodeScanIcon}/>}>
+                        <Button type="button" variant="outline" onClick={handleClear} disabled={pending}>
+                            <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-start"/>
+                            Clear
+                        </Button>
+                    </PageHeadbar>
 
-            <main className="space-y-6 p-4">
-                {view?.kind === 'product' && (
-                    <>
-                        <ProductSummaryCard product={view.product}/>
-                        <ActionsCard>
-                            <ProductActions product={view.product} onLocationChanged={handleProductLocationChanged}/>
-                        </ActionsCard>
-                    </>
-                )}
-                {view?.kind === 'location' && (
-                    <>
-                        <LocationSummaryCard location={view.location}/>
-                        <ActionsCard>
-                            <LocationActions location={view.location} onParentChanged={handleLocationParentChanged}/>
-                        </ActionsCard>
-                    </>
-                )}
-                {!view && (
+                    <main className="space-y-6 p-4">
+                        {view.kind === 'product' && (
+                            <>
+                                <ProductSummaryCard product={view.product}/>
+                                <ActionsCard>
+                                    <ProductActions product={view.product}
+                                                    onLocationChanged={handleProductLocationChanged}/>
+                                </ActionsCard>
+                            </>
+                        )}
+                        {view.kind === 'location' && (
+                            <>
+                                <LocationSummaryCard location={view.location}/>
+                                <ActionsCard>
+                                    <LocationActions location={view.location}
+                                                     onParentChanged={handleLocationParentChanged}/>
+                                </ActionsCard>
+                            </>
+                        )}
+                    </main>
+                </>
+            ) : (
+                // Waiting for the first scan: centre the heading and hint in the space above the action bar.
+                <main className="flex flex-1 flex-col items-center justify-center p-4 text-center">
+                    <PageHeadbar title="Quick Scan" icon={<HugeiconsIcon icon={QrCodeScanIcon}/>}/>
                     <p className="text-muted-foreground">
                         Scan a product label, location label or IMEI below to see its details.
                     </p>
-                )}
-            </main>
+                </main>
+            )}
 
             <ScanActionBar
                 inputId="quick-scan-input"
