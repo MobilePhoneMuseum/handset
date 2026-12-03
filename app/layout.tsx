@@ -1,4 +1,4 @@
-import type {Metadata} from "next";
+import type {Metadata, Viewport} from "next";
 import "./globals.css";
 import {cn} from "@/lib/utils";
 import {TooltipProvider} from "@/components/ui/tooltip";
@@ -14,6 +14,18 @@ import {galanoGrotesque, mono, monoHeading, montserrat, nokiaFC22} from "@/app/f
 export const metadata: Metadata = {
     title: "Handset",
     description: "A toolkit for librarians.",
+    appleWebApp: {
+        capable: true,
+        title: "Handset",
+        statusBarStyle: "default",
+    },
+};
+
+export const viewport: Viewport = {
+    themeColor: [
+        {media: "(prefers-color-scheme: light)", color: "#ffffff"},
+        {media: "(prefers-color-scheme: dark)", color: "#090b0c"},
+    ],
 };
 
 export default async function RootLayout({children}: LayoutProps<"/">) {
@@ -24,10 +36,6 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
             className={cn("h-full", "antialiased", mono.variable, "font-sans", montserrat.variable, monoHeading.variable, nokiaFC22.variable, galanoGrotesque.variable)}
             suppressHydrationWarning
         >
-        <head>
-            <meta name="apple-mobile-web-app-title" content="Handset"/>
-            <title>Handset</title>
-        </head>
         <body className="min-h-full flex flex-col">
         <ThemeProvider
             attribute="class"

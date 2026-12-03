@@ -68,7 +68,7 @@ export default async function proxy(req: NextRequest) {
     return res;
 }
 
-// Routes Proxy should not run on
+// Routes Proxy should not run on. The manifest and icons are fetched without cookies, so must stay public.
 export const config = {
-    matcher: ['/((?!api|_next/static|_next/image|.*\\.png$).*)'],
+    matcher: ['/((?!api|_next/static|_next/image|manifest\\.webmanifest|favicon\\.ico|.*\\.(?:png|svg)$).*)'],
 };
