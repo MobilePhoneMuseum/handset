@@ -9,7 +9,7 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import {HugeiconsIcon} from "@hugeicons/react"
-import {FlipPhoneIcon, LandPlotIcon} from "@hugeicons/core-free-icons"
+import {FlipPhoneIcon, LandPlotIcon, PackageIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
@@ -48,6 +48,14 @@ export function NavArchive({...props}) {
                                            tooltip="Products">
                             <HugeiconsIcon icon={FlipPhoneIcon} strokeWidth={2}/>
                             <span>Products</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem key="assets">
+                        <SidebarMenuButton render={<Link href="/assets/"/>}
+                                           isActive={isSectionActive(pathname, ["/assets", "/asset"])}
+                                           tooltip="Assets">
+                            <HugeiconsIcon icon={PackageIcon} strokeWidth={2}/>
+                            <span>Assets</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

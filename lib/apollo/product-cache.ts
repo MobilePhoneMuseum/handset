@@ -1,29 +1,31 @@
 import type {ApolloCache, ApolloClient} from '@apollo/client';
 
-const LOCATION_ENTITY_PREFIX = 'archive_location:';
 const LOCATION_PRODUCT_FIELDS = ['contains_products', 'contains_products_func'] as const;
 
-function hasLocationProductField(value: object): boolean {
+function hasRelationField(value: object, fieldNames: readonly string[]): boolean {
     return Object.keys(value).some((storeFieldName) =>
-        LOCATION_PRODUCT_FIELDS.some((fieldName) =>
+        fieldNames.some((fieldName) =>
             storeFieldName === fieldName || storeFieldName.startsWith(`${fieldName}(`)));
 }
 
-/** Drops cached location product lists and counts so location pages refetch after products move. */
-function evictLocationProductFields(cache: ApolloCache) {
+/**
+ * Drops cached relation lists and counts (such as a location's products) from every cached location,
+ * so location pages refetch after items move.
+ */
+export function evictLocationRelationFields(cache: ApolloCache, fieldNames: readonly string[]) {
     const snapshot = cache.extract() as Record<string, unknown>;
     for (const id of Object.keys(snapshot)) {
-        if (!id.startsWith(LOCATION_ENTITY_PREFIX)) continue;
-        for (const fieldName of LOCATION_PRODUCT_FIELDS) cache.evict({id, fieldName});
+        if (!id.startsWith('archive_location:')) continue;
+        for (const fieldName of fieldNames) cache.evict({id, fieldName});
     }
 
-    // Location product queries that omit the location id are stored inline under ROOT_QUERY.
+    // Location queries that omit the location id are stored inline under ROOT_QUERY.
     cache.modify({
         id: 'ROOT_QUERY',
         fields: {
             archive_location_by_id(value, {DELETE, isReference}) {
                 if (!value || typeof value !== 'object' || isReference(value)) return value;
-                return hasLocationProductField(value) ? DELETE : value;
+                return hasRelationField(value, fieldNames) ? DELETE : value;
             },
         },
     });
@@ -41,7 +43,7 @@ export async function invalidateProductCache(client: ApolloClient, productId?: s
                 }
                 cache.evict({id: 'ROOT_QUERY', fieldName: 'product'});
                 cache.evict({id: 'ROOT_QUERY', fieldName: 'product_aggregated'});
-                evictLocationProductFields(cache);
+                evictLocationRelationFields(cache, LOCATION_PRODUCT_FIELDS);
             },
         });
         return true;

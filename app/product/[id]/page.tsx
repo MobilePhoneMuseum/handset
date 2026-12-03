@@ -35,6 +35,7 @@ import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
+import {ProductAssetsSection} from '@/components/assets/asset-sections';
 
 const notify: Notify = (notification) => toast.add(notification);
 
@@ -88,6 +89,7 @@ export default function ProductPage() {
                 )}
 
                 {product && <ProductSummaryCard product={product}/>}
+                {product && <ProductAssetsSection key={product.id} productId={product.id}/>}
             </main>
         </>
     );

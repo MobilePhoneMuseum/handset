@@ -77,3 +77,11 @@ test('renders each item as a single link and marks the current section active', 
     assert.match(markup, /<a href="\/locations\/" data-active="" data-tooltip="Locations">/);
     assert.match(markup, /<a href="\/products\/" data-tooltip="Products">/);
 });
+
+test('links to Assets and marks it active on asset pages', () => {
+    currentPathname = '/asset/7';
+    const markup = renderToStaticMarkup(React.createElement(NavArchive));
+
+    assert.match(markup, /<a href="\/assets\/" data-active="" data-tooltip="Assets">/);
+    assert.match(markup, /<a href="\/products\/" data-tooltip="Products">/);
+});

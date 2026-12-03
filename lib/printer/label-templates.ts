@@ -260,7 +260,7 @@ function renderSmallProductLabel(content: ProductLabelContent, context: LabelRen
 
   <!-- Short URL -->
   <text x="${textX}" y="140" font-family="monospace, sans-serif" font-size="22" fill="black">
-    ${new URL(env.appShortUrl).host}/pr/${productId}
+    ${new URL(env.appShortUrl).host}/${content.shortPath}/${productId}
   </text>
 </svg>
     `.trim();
@@ -321,7 +321,7 @@ function renderMediumProductLabel(content: ProductLabelContent, context: LabelRe
 
   <!-- Short URL -->
   <text x="${textX}" y="215" font-family="monospace, sans-serif" font-size="26" fill="black">
-    ${new URL(env.appShortUrl).host}/pr/${productId}
+    ${new URL(env.appShortUrl).host}/${content.shortPath}/${productId}
   </text>
 </svg>
     `.trim();
@@ -457,6 +457,13 @@ export interface ProductLabelItem {
     } | null;
 }
 
+export interface AssetLabelItem {
+    id: string;
+    name?: string | null;
+    type?: string | null;
+    serial?: string | null;
+}
+
 export interface LocationLabelItem {
     id: string;
     name?: string | null;
@@ -464,11 +471,13 @@ export interface LocationLabelItem {
     slug?: string | null;
 }
 
+// Assets share the product layout: `manufacturer` holds the asset type, `modelName` its name and `imei` its serial.
 interface ProductLabelContent {
     manufacturer: string;
     modelName: string;
     imei?: string;
     encodedId: string;
+    shortPath: 'pr' | 'a';
     targetUrl: string;
 }
 
@@ -482,7 +491,25 @@ export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelC
             modelName: item.model_id?.name || 'MPM Asset',
             imei: item.imei || undefined,
             encodedId,
+            shortPath: 'pr',
             targetUrl: `${env.appShortUrl}/pr/${encodedId}`,
+        };
+    },
+    render: renderProductLabelContent,
+};
+
+export const assetLabelTemplate: LabelTemplate<AssetLabelItem, ProductLabelContent> = {
+    supportedSizes: ['small_50x20', 'small_45x20', 'medium_70x30'],
+    displayName: (item) => item.name?.trim() || item.id,
+    getContent: (item) => {
+        const encodedId = encodeURIComponent(item.id);
+        return {
+            manufacturer: item.type?.trim() || '',
+            modelName: item.name?.trim() || 'MPM Asset',
+            imei: item.serial?.trim() || undefined,
+            encodedId,
+            shortPath: 'a',
+            targetUrl: `${env.appShortUrl}/a/${encodedId}`,
         };
     },
     render: renderProductLabelContent,

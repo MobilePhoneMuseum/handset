@@ -138,6 +138,14 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
+        if (specifier === '@/components/assets/asset-sections') {
+            return {
+                ProductAssetsSection: ({productId: linkedProductId}) => React.createElement('section', {
+                    'aria-label': 'Linked assets',
+                    'data-product-id': linkedProductId,
+                }),
+            };
+        }
         throw new Error(`Unexpected product page dependency: ${specifier}`);
     },
     pageModule,
@@ -186,6 +194,15 @@ describe('Product detail page', () => {
         assert.strictEqual(summaryProps.product, productResponse.data.product_by_id);
         assert.equal(screen.getByRole('heading', {level: 1}).textContent, 'Product - Nokia 3310');
         assert.equal(screen.getByRole('link', {name: 'Products'}).getAttribute('href'), '/products');
+    });
+
+    it('lists the assets linked to the loaded product', () => {
+        const view = render(React.createElement(ProductPage));
+        assert.equal(screen.getByRole('region', {name: 'Linked assets'}).getAttribute('data-product-id'), 'product-1');
+
+        productResponse = {data: undefined, loading: true, error: null};
+        view.rerender(React.createElement(ProductPage));
+        assert.equal(screen.queryByRole('region', {name: 'Linked assets'}), null);
     });
 
     it('does not show Actions until a product is loaded', () => {

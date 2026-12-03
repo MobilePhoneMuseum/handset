@@ -220,6 +220,14 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/locations/location-summary-card') return loadSummaryCard();
         if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
+        if (specifier === '@/components/assets/asset-sections') {
+            return {
+                LocationAssetsSection: ({locationId: assetLocationId}) => React.createElement('section', {
+                    'aria-label': 'Location assets',
+                    'data-location-id': assetLocationId,
+                }),
+            };
+        }
         throw new Error(`Unexpected location page dependency: ${specifier}`);
     },
     pageModule,
@@ -293,6 +301,12 @@ describe('Location detail contained products', () => {
         assert.equal(dialog.getAttribute('data-location-id'), 'location-1');
         assert.equal(dialog.getAttribute('data-location-name'), 'Storage Room');
         assert.equal(dialog.getAttribute('data-can-remove-parent'), 'false');
+    });
+
+    it('lists the assets recorded at the loaded location', () => {
+        render(React.createElement(LocationPage));
+
+        assert.equal(screen.getByRole('region', {name: 'Location assets'}).getAttribute('data-location-id'), 'location-1');
     });
 
     it('opens the audit for the location from the Actions menu', () => {

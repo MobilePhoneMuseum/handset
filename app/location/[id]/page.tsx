@@ -46,6 +46,7 @@ import {getLocationTitle, LocationSummaryCard} from '@/components/locations/loca
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
+import {LocationAssetsSection} from '@/components/assets/asset-sections';
 
 const notify: Notify = (notification) => toast.add(notification);
 
@@ -230,6 +231,8 @@ export default function LocationPage() {
                                 />
                             )}
                         </section>}
+
+                        <LocationAssetsSection key={location.id} locationId={location.id}/>
                     </>
                 )}
             </main>
