@@ -101,6 +101,8 @@ new Function('require', 'module', 'exports', compiled)(
             }
         };
         if (specifier === '@/app/products/columns') return {columns: []};
+        if (specifier === '@/app/products/product-filter') return {buildProductFilter: () => undefined};
+        if (specifier === '@/lib/location-slug') return {shortUrlHost: 'i.mpm.ax'};
         if (specifier === '@/lib/printer/label-templates') return {productLabelTemplate: {}};
         if (specifier === '@/components/products/change-product-location-dialog') {
             return {ChangeProductLocationDialog: MockChangeProductLocationDialog};

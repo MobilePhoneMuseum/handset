@@ -52,7 +52,7 @@ export function ConfigurationMenu() {
                         <DrawerTitle>Handset Configuration</DrawerTitle>
                         <DrawerDescription>This configuration is local to this browser.</DrawerDescription>
                     </DrawerHeader>
-                    <div className="p-4">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
                         <FieldGroup className="mx-auto">
                             <FieldSet>
                                 <FieldLegend variant="label">

@@ -16,19 +16,19 @@ import {toast} from '@/components/ui/toast';
 import {columns, type Product} from '@/app/products/columns';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
+import {buildProductFilter} from '@/app/products/product-filter';
+import {shortUrlHost} from '@/lib/location-slug';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
         $limit: Int
         $page: Int
-        $search: String
         $filter: product_filter
         $sort: [String]
     ) {
         product(
             limit: $limit
             page: $page
-            search: $search
             filter: $filter
             sort: $sort
         ) {
@@ -53,7 +53,7 @@ const GET_PRODUCTS = gql(`
                 slug
             }
         }
-        product_aggregated(search: $search, filter: $filter) {
+        product_aggregated(filter: $filter) {
             count {
                 id
             }
@@ -106,20 +106,15 @@ export default function Page() {
         return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
     }, [sorting]);
 
-    const filterVariables = React.useMemo(() => {
-        if (!statusFilter || statusFilter === 'all') return undefined;
-        return {
-            status: {
-                _eq: statusFilter,
-            },
-        };
-    }, [statusFilter]);
+    const filterVariables = React.useMemo(
+        () => buildProductFilter(debouncedSearch, statusFilter, shortUrlHost),
+        [debouncedSearch, statusFilter]
+    );
 
     const {data, loading} = useQuery(GET_PRODUCTS, {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
-            search: debouncedSearch.trim() || undefined,
             filter: filterVariables,
             sort: sortVariables,
         },
@@ -186,6 +181,7 @@ export default function Page() {
                     toolbar={(table) => (
                         <DataTableToolbar
                             table={table}
+                            searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
                             searchValue={searchInput}
                             onSearchChange={handleSearchChange}
                             statusValue={statusFilter}

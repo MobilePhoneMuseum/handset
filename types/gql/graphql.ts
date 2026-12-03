@@ -1,4 +1,3 @@
- 
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
@@ -947,7 +946,6 @@ export type CreateDonorMutation = {
 export type QueryProductsQueryVariables = Exact<{
     limit?: number | null | undefined;
     page?: number | null | undefined;
-    search?: string | null | undefined;
     filter?: Product_Filter | null | undefined;
     sort?: Array<string | null | undefined> | string | null | undefined;
 }>;
@@ -1858,10 +1856,6 @@ export const QueryProductsDocument = {
             "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "Int"}}
         }, {
             "kind": "VariableDefinition",
-            "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "search"}},
-            "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "String"}}
-        }, {
-            "kind": "VariableDefinition",
             "variable": {"kind": "Variable", "name": {"kind": "Name", "value": "filter"}},
             "type": {"kind": "NamedType", "name": {"kind": "Name", "value": "product_filter"}}
         }, {
@@ -1881,10 +1875,6 @@ export const QueryProductsDocument = {
                     "kind": "Argument",
                     "name": {"kind": "Name", "value": "page"},
                     "value": {"kind": "Variable", "name": {"kind": "Name", "value": "page"}}
-                }, {
-                    "kind": "Argument",
-                    "name": {"kind": "Name", "value": "search"},
-                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "search"}}
                 }, {
                     "kind": "Argument",
                     "name": {"kind": "Name", "value": "filter"},
@@ -1941,10 +1931,6 @@ export const QueryProductsDocument = {
                 "kind": "Field",
                 "name": {"kind": "Name", "value": "product_aggregated"},
                 "arguments": [{
-                    "kind": "Argument",
-                    "name": {"kind": "Name", "value": "search"},
-                    "value": {"kind": "Variable", "name": {"kind": "Name", "value": "search"}}
-                }, {
                     "kind": "Argument",
                     "name": {"kind": "Name", "value": "filter"},
                     "value": {"kind": "Variable", "name": {"kind": "Name", "value": "filter"}}

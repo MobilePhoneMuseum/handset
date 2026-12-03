@@ -3,10 +3,7 @@ import {Separator} from "@/components/ui/separator"
 import {SidebarTrigger} from "@/components/ui/sidebar"
 import * as React from "react";
 import {useEffect, useMemo, useState} from "react";
-import {HugeiconsIcon} from "@hugeicons/react";
-import {HoldPhoneIcon} from "@hugeicons/core-free-icons";
-import {AppEnvBadge} from "@/components/app-env-badge";
-import Link from "next/link";
+import {SiteBrand} from "@/components/site-brand";
 
 // This is optional and can be omitted
 export type TitleObserverCallback = (title: string) => void;
@@ -69,18 +66,11 @@ export function SiteHeader() {
                         orientation="vertical"
                         className="mx-2 h-4 data-vertical:self-auto"
                     />
-                    <Link href="/">
-                        <span className="flex items-center gap-2">
-                            <HugeiconsIcon icon={HoldPhoneIcon} strokeWidth={2} className="size-5! -mr-2"/>
-                            <span className="text-base font-nokia-fc22 font-black font-heading uppercase">Handset</span>
-
-                        </span>
-
-                    </Link>
-                    <AppEnvBadge size="sm" className="ml-auto"/>
+                    {/* Below md only the logo icon stays here; the full brand moves into the sidebar, see AppSidebar. */}
+                    <SiteBrand compact/>
                     <Separator
                         orientation="vertical"
-                        className="mx-2 h-4 data-vertical:self-auto"
+                        className="mx-2 h-4 data-vertical:self-auto max-md:hidden"
                     />
                     <h1 className="text-base font-medium">{title}</h1>
                 </div>
