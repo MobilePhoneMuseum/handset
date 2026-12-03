@@ -81,11 +81,11 @@ export function PrinterSettingsDialog({
                     {/* Capability & Connection Status */}
                     <Alert>
                         {!isSupported ? (
-                            <HugeiconsIcon icon={Alert02Icon} className="size-3"/>
+                            <HugeiconsIcon icon={Alert02Icon} className="size-4"/>
                         ) : isConnected ? (
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3"/>
+                            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
                         ) : (
-                            <HugeiconsIcon icon={UsbIcon} className="size-3"/>
+                            <HugeiconsIcon icon={UsbIcon} className="size-4"/>
                         )}
                         <AlertTitle>{!isSupported
                             ? 'WebUSB is not supported in this browser'

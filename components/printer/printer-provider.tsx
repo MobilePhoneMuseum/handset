@@ -1,6 +1,6 @@
 'use client';
 
-import React, {createContext, useCallback, useEffect, useState} from 'react';
+import React, {createContext, useCallback, useEffect, useState, useSyncExternalStore} from 'react';
 import {PrinterService, printerService} from '@/lib/printer/printer-service';
 import {processBatchPrint} from '@/lib/printer/batch-print';
 import {buildFeedDocument, buildLabelDocument, selectSupportedLabelSize} from '@/lib/printer/label-templates';
@@ -17,9 +17,21 @@ function withConfiguredLabelSize<T, Content>(
 
 export const PrinterContext = createContext<PrinterContextValue | null>(null);
 
+// WebUSB support never changes after load, so there is nothing to subscribe to
+const subscribeToWebUsbSupport = () => () => {
+}
+const getWebUsbSupportedSnapshot = () => PrinterService.isWebUsbSupported()
+
+// The server cannot see navigator.usb, so hydration renders as unsupported before switching to the browser's value
+const getServerWebUsbSupportedSnapshot = () => false
+
 export function PrinterProvider({children}: { children: React.ReactNode }) {
-    const [state, setState] = useState<PrinterState>(() => ({
-        isSupported: PrinterService.isWebUsbSupported(),
+    const isSupported = useSyncExternalStore(
+        subscribeToWebUsbSupport,
+        getWebUsbSupportedSnapshot,
+        getServerWebUsbSupportedSnapshot,
+    );
+    const [state, setState] = useState<Omit<PrinterState, 'isSupported'>>(() => ({
         isConnected: false,
         isConnecting: false,
         isPrinting: false,
@@ -192,6 +204,7 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
 
     const value: PrinterContextValue = {
         ...state,
+        isSupported,
         connect,
         disconnect,
         printLabel,

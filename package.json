@@ -4,6 +4,13 @@
   "private": true,
   "scripts": {
     "generate": "graphql-codegen --config codegen.ts",
+    "test": "node --test 'app/**/*.test.mjs' 'components/**/*.test.mjs' 'hooks/**/*.test.mjs' 'lib/**/*.test.mjs'",
+    "test:audit": "node --test 'components/audit/**/*.test.mjs' lib/audit.test.mjs",
+    "test:auth": "node --test 'lib/auth/**/*.test.mjs'",
+    "test:locations": "node --test 'app/location/**/*.test.mjs' 'app/locations/**/*.test.mjs' 'components/locations/**/*.test.mjs' lib/location-type.test.mjs 'lib/validations/location*.test.mjs'",
+    "test:printer": "node --test 'components/printer/**/*.test.mjs' 'lib/printer/**/*.test.mjs'",
+    "test:products": "node --test 'app/product/**/*.test.mjs' 'app/products/**/*.test.mjs' 'components/products/**/*.test.mjs' 'lib/apollo/**/*.test.mjs'",
+    "test:quick-scan": "node --test 'components/quick-scan/**/*.test.mjs' lib/scan-code.test.mjs",
     "test:printer-fonts": "node --test components/printer/label-preview-dialog.test.mjs lib/printer/label-templates.test.mjs lib/printer/label-font-browser.test.mjs",
     "dev": "next dev",
     "build": "npm run generate && next build",

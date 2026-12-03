@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
         id: "/",
         name: "Handset",
         short_name: "Handset",
-        description: "A toolkit for librarians.",
+        description: "The Mobile Phone Museum librarian toolkit.",
         start_url: "/",
         scope: "/",
         display: "standalone",

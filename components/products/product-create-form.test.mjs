@@ -239,15 +239,15 @@ describe('ProductCreateForm automatic label printing', {concurrency: false}, () 
         assert.ok(screen.getByRole('heading', {name: 'Product #product-1 Registered'}));
     });
 
-    it('shows the autoprint alert below the submit button only while enabled', () => {
+    it('shows the autoprint alert before the submit button only while enabled', () => {
         render(React.createElement(ProductCreateForm));
         assert.equal(screen.queryByRole('alert'), null);
 
         act(() => setMockLabelAutoprint(true));
         const alert = screen.getByRole('alert');
         const submitButton = screen.getByRole('button', {name: 'Register Product'});
-        assert.match(alert.textContent, /Submitting this form will automatically attempt to print 2 product labels\./);
-        assert.ok(submitButton.compareDocumentPosition(alert) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+        assert.match(alert.textContent, /Label Autoprint is on/);
+        assert.ok(submitButton.compareDocumentPosition(alert) & dom.window.Node.DOCUMENT_POSITION_PRECEDING);
 
         act(() => setMockLabelAutoprint(false));
         assert.equal(screen.queryByRole('alert'), null);

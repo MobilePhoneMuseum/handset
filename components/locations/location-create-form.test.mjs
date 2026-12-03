@@ -280,15 +280,15 @@ describe('LocationCreateForm success dialog', {concurrency: false}, () => {
         assert.equal(screen.getByLabelText(/Type/).textContent, 'Select Type');
     });
 
-    it('shows the autoprint alert below the submit button only while enabled', () => {
+    it('shows the autoprint alert before the submit button only while enabled', () => {
         render(React.createElement(LocationCreateForm));
         assert.equal(screen.queryByRole('alert'), null);
 
         act(() => setMockLabelAutoprint(true));
         const alert = screen.getByRole('alert');
         const submitButton = screen.getByRole('button', {name: 'Create Location'});
-        assert.match(alert.textContent, /Submitting this form will automatically attempt to print 1 location label\./);
-        assert.ok(submitButton.compareDocumentPosition(alert) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+        assert.match(alert.textContent, /Label Autoprint is on/);
+        assert.ok(submitButton.compareDocumentPosition(alert) & dom.window.Node.DOCUMENT_POSITION_PRECEDING);
 
         act(() => setMockLabelAutoprint(false));
         assert.equal(screen.queryByRole('alert'), null);

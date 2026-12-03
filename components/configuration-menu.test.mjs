@@ -130,6 +130,9 @@ const configurationMenu = loadModule(compile(configurationSource), (specifier) =
     if (specifier === '@/components/printer/label-size-field') {
         return {LabelSizeField: () => React.createElement('div', null, 'Loaded Labels')};
     }
+    if (specifier === '@/components/theme-field') {
+        return {ThemeField: () => React.createElement('div', null, 'Theme')};
+    }
     if (specifier === '@/hooks/use-local-configuration') return localConfigurationHook;
     throw new Error(`Unexpected configuration menu dependency: ${specifier}`);
 });
@@ -170,16 +173,17 @@ function getSwitch(title) {
     return screen.getByRole('switch', {name: new RegExp(`^${title}`)});
 }
 
-test('groups the options into Label Printing and Audit Mode sections', () => {
+test('groups the options into Appearance, Label Printing and Audit Mode sections', () => {
     render(React.createElement(configurationMenu.ConfigurationMenu));
     openConfiguration();
 
     const sections = [...document.querySelectorAll('fieldset')];
     assert.deepEqual(sections.map((section) => section.querySelector('legend').textContent.trim()),
-        ['Label Printing', 'Audit Mode']);
-    assert.ok(sections[0].contains(getSwitch('Autoprint on Creation')));
-    assert.ok(sections[1].contains(getSwitch('Mark IMEI Scans for Label Printing')));
-    assert.match(sections[1].textContent,
+        ['Appearance', 'Label Printing', 'Audit Mode']);
+    assert.match(sections[0].textContent, /Theme/);
+    assert.ok(sections[1].contains(getSwitch('Autoprint on Creation')));
+    assert.ok(sections[2].contains(getSwitch('Mark IMEI Scans for Label Printing')));
+    assert.match(sections[2].textContent,
         /Scanning any IMEI or Serial in Audit Mode will automatically mark\s+the entry for batch label printing/);
 });
 

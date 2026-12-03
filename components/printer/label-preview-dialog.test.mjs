@@ -80,6 +80,14 @@ new Function('require', 'module', 'exports', compiled)(
                 }, children)
             };
         }
+        if (specifier === '@/components/ui/alert') {
+            const Container = ({children}) => React.createElement('div', null, children);
+            return {
+                Alert: ({children}) => React.createElement('div', {role: 'alert'}, children),
+                AlertDescription: Container,
+                AlertTitle: Container,
+            };
+        }
         if (specifier === '@/components/ui/input') return {Input: (props) => React.createElement('input', props)};
         if (specifier === '@/components/ui/label') return {
             Label: ({
@@ -229,7 +237,7 @@ test('defaults to the configured label size and prints with a per-task override'
     fireEvent.change(screen.getByLabelText('Label Size'), {target: {value: 'small_50x20'}});
     assert.match(
         screen.getByRole('alert').textContent,
-        /The printer is configured for Medium labels\.\s*Load Small labels before printing\./,
+        /Label Size Override.*The printer is configured for Medium labels - ensure Small labels are loaded before printing\./,
     );
     await waitFor(() => assert.equal(renderRequests.length, 2));
     await act(async () => {
@@ -254,7 +262,7 @@ test('defaults to the configured label size and prints with a per-task override'
         }
     }));
     assert.equal(screen.getByLabelText('Label Size').value, 'small_50x20');
-    assert.match(screen.getByRole('alert').textContent, /configured for Large labels\.\s*Load Small labels/);
+    assert.match(screen.getByRole('alert').textContent, /configured for Large labels - ensure Small labels are loaded/);
 
     view.unmount();
     cleanup();

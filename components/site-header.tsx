@@ -1,44 +1,32 @@
 "use client";
 import {Separator} from "@/components/ui/separator"
 import {SidebarTrigger} from "@/components/ui/sidebar"
-import * as React from "react";
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useSyncExternalStore} from "react";
 import {SiteBrand} from "@/components/site-brand";
 
 // This is optional and can be omitted
 export type TitleObserverCallback = (title: string) => void;
 
+function subscribeToTitle(onStoreChange: () => void) {
+    const observer = new MutationObserver(onStoreChange);
+
+    // <head> is observed because Next.js does not change title contents but removes and adds <title> node
+    observer.observe(document.head, {
+        subtree: true,
+        characterData: true,
+        childList: true,
+    });
+
+    return () => observer.disconnect();
+}
+
+const getTitleSnapshot = () => document.title
+
+// The server has no document, so hydration renders an empty title before switching to document.title
+const getServerTitleSnapshot = () => ""
+
 export function useTitleObserver(onTitleChange?: TitleObserverCallback) {
-    const [title, setTitle] = useState("");
-
-    const isMounted = useMemo(() => true, []);
-
-    useEffect(() => {
-        const observer = new MutationObserver((mutations) => {
-            let newTitle = undefined;
-            mutations.forEach((mutation) => {
-                if (mutation.target === document.head && mutation.type === "childList") {
-                    mutation.addedNodes.forEach((node) => {
-                        if (node.nodeName === "TITLE")
-                            newTitle = node.textContent;
-                    })
-                }
-                if (mutation.target.nodeName === "TITLE")
-                    newTitle = mutation.target.textContent;
-            });
-            if (newTitle !== undefined)
-                setTitle(newTitle);
-        });
-
-        // <head> is observed because Next.js does not change title contents but removes and adds <title> node
-        observer.observe(document.head, {
-            subtree: true,
-            characterData: true,
-            childList: true,
-        });
-
-        return () => observer.disconnect();
-    }, []);
+    const title = useSyncExternalStore(subscribeToTitle, getTitleSnapshot, getServerTitleSnapshot);
 
     // As mentioned earlier this is optional and can be omitted
     useEffect(() => {
@@ -46,12 +34,7 @@ export function useTitleObserver(onTitleChange?: TitleObserverCallback) {
             onTitleChange(title);
     }, [onTitleChange, title]);
 
-    // Return dynamically set title
-    if (title !== "")
-        return title;
-
-    // Fallback to static title
-    return isMounted && (typeof document !== 'undefined') ? document.title : "";
+    return title;
 }
 
 export function SiteHeader() {

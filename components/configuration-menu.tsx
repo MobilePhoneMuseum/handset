@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/field";
 import {Switch} from "@/components/ui/switch";
 import {LabelSizeField} from "@/components/printer/label-size-field";
+import {ThemeField} from "@/components/theme-field";
 
 const subscribeToMount = () => () => {
 }
@@ -54,6 +55,15 @@ export function ConfigurationMenu() {
                     </DrawerHeader>
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
                         <FieldGroup className="mx-auto">
+                            <FieldSet>
+                                <FieldLegend variant="label">
+                                    Appearance
+                                </FieldLegend>
+                                <FieldGroup>
+                                    <ThemeField/>
+                                </FieldGroup>
+                            </FieldSet>
+                            <FieldSeparator/>
                             <FieldSet>
                                 <FieldLegend variant="label">
                                     Label Printing

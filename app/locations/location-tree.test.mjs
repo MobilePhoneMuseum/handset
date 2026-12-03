@@ -104,6 +104,14 @@ new Function('require', 'module', 'exports', compiledColumns)(
         }
         if (specifier === '@/components/data-table-column-header') return {DataTableColumnHeader: () => null};
         if (specifier === '@/components/ui/badge') return {Badge: MockBadge};
+        if (specifier === '@/components/status-badge') {
+            return {StatusBadge: ({status, label}) => React.createElement(MockBadge, null, label ?? status)};
+        }
+        if (specifier === './location-status') return require('./location-status.ts');
+        if (specifier === '@/lib/location-type') return require('../../lib/location-type.ts');
+        if (specifier === '@/lib/location-slug') return {location_slug: 'short.example/loc/'};
+        if (specifier === '@/components/ui/checkbox') return {Checkbox: (props) => React.createElement('input', {type: 'checkbox', ...props})};
+        if (specifier === '@/components/locations/change-location-parent-dialog') return {ChangeLocationParentDialog: () => null};
         if (specifier === '@/hooks/use-printer') return {
             usePrinter: () => ({
                 isConnected: false,
@@ -133,6 +141,7 @@ new Function('require', 'module', 'exports', compiledColumns)(
         if (specifier === '@hugeicons/core-free-icons') {
             return {
                 ClipboardCopy: {name: 'copy'},
+                Location02Icon: {name: 'location'},
                 MoreHorizontalIcon: {name: 'more'},
                 PrinterIcon: {name: 'printer'},
             };
