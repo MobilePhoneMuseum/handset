@@ -27,7 +27,7 @@ const React = require('react');
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
 const {hydrateRoot} = await import('react-dom/client');
 const {renderToString} = await import('react-dom/server');
-const menuPrimitive = require('@base-ui/react/menu');
+const switchPrimitive = require('@base-ui/react/switch');
 
 function compile(source) {
     return typescript.transpileModule(source, {
@@ -57,15 +57,53 @@ const sidebarComponents = {
     SidebarMenuItem: ({children, ...props}) => React.createElement('li', props, children),
 };
 
-const dropdownSource = await readFile(new URL('../components/ui/dropdown-menu.tsx', import.meta.url), 'utf8');
-const dropdownMenu = loadModule(compile(dropdownSource), (specifier) => {
-    if (specifier === 'react') return React;
+// A minimal drawer: the trigger toggles it open, and its content only renders while open.
+const DrawerContext = React.createContext({open: false, setOpen: () => undefined});
+const drawerComponents = {
+    Drawer: ({children}) => {
+        const [open, setOpen] = React.useState(false);
+        return React.createElement(DrawerContext.Provider, {value: {open, setOpen}}, children);
+    },
+    DrawerTrigger: ({render, children}) => {
+        const {setOpen} = React.useContext(DrawerContext);
+        return React.cloneElement(render, {onClick: () => setOpen(true)}, children);
+    },
+    DrawerContent: ({children}) => React.useContext(DrawerContext).open
+        ? React.createElement('div', {role: 'dialog'}, children)
+        : null,
+    DrawerClose: ({children}) => {
+        const {setOpen} = React.useContext(DrawerContext);
+        return React.createElement('button', {type: 'button', onClick: () => setOpen(false)}, children);
+    },
+    DrawerHeader: ({children}) => React.createElement('header', null, children),
+    DrawerFooter: ({children}) => React.createElement('footer', null, children),
+    DrawerTitle: ({children}) => React.createElement('h2', null, children),
+    DrawerDescription: ({children}) => React.createElement('p', null, children),
+};
+
+const element = (tag) => {
+    const Element = ({children, ...props}) => React.createElement(tag, props, children);
+    Element.displayName = tag;
+    return Element;
+};
+const fieldComponents = {
+    Field: element('div'),
+    FieldContent: element('div'),
+    FieldDescription: element('p'),
+    FieldGroup: element('div'),
+    FieldLabel: element('label'),
+    FieldLegend: element('legend'),
+    FieldSeparator: element('hr'),
+    FieldSet: element('fieldset'),
+    FieldTitle: element('span'),
+};
+
+const switchSource = await readFile(new URL('./ui/switch.tsx', import.meta.url), 'utf8');
+const switchComponent = loadModule(compile(switchSource), (specifier) => {
     if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
-    if (specifier === '@base-ui/react/menu') return menuPrimitive;
-    if (specifier === '@/lib/utils') return {cn: (...values) => values.filter(Boolean).join(' ')};
-    if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
-    if (specifier === '@hugeicons/core-free-icons') return {ArrowRight01Icon: {}, Tick02Icon: {}};
-    throw new Error(`Unexpected dropdown dependency: ${specifier}`);
+    if (specifier === '@base-ui/react/switch') return switchPrimitive;
+    if (specifier === 'cn') return require('cn');
+    throw new Error(`Unexpected switch dependency: ${specifier}`);
 });
 
 const hookSource = await readFile(new URL('../hooks/use-local-configuration.ts', import.meta.url), 'utf8');
@@ -82,8 +120,16 @@ const configurationMenu = loadModule(compile(configurationSource), (specifier) =
     if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
     if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
     if (specifier === '@hugeicons/core-free-icons') return {SlidersHorizontalIcon: {}};
-    if (specifier === '@/components/ui/dropdown-menu') return dropdownMenu;
     if (specifier === '@/components/ui/sidebar') return sidebarComponents;
+    if (specifier === '@/components/ui/drawer') return drawerComponents;
+    if (specifier === '@/components/ui/button') {
+        return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+    }
+    if (specifier === '@/components/ui/field') return fieldComponents;
+    if (specifier === '@/components/ui/switch') return switchComponent;
+    if (specifier === '@/components/printer/label-size-field') {
+        return {LabelSizeField: () => React.createElement('div', null, 'Loaded Labels')};
+    }
     if (specifier === '@/hooks/use-local-configuration') return localConfigurationHook;
     throw new Error(`Unexpected configuration menu dependency: ${specifier}`);
 });
@@ -116,22 +162,56 @@ test('places Configure Handset immediately after Label Printing', () => {
     assert.deepEqual(buttons, ['Label Printing', 'Configure Handset...']);
 });
 
-test('exposes an accessible, keyboard-operable Autoprint on Creation checkbox', () => {
-    const {unmount} = render(React.createElement(configurationMenu.ConfigurationMenu));
-    const trigger = screen.getByRole('button', {name: 'Configure Handset...'});
-    fireEvent.click(trigger);
+function openConfiguration() {
+    fireEvent.click(screen.getByRole('button', {name: 'Configure Handset...'}));
+}
 
-    const checkbox = screen.getByRole('menuitemcheckbox', {name: 'Autoprint on Creation'});
-    assert.equal(checkbox.getAttribute('aria-checked'), 'false');
-    fireEvent.keyDown(checkbox, {key: ' '});
+function getSwitch(title) {
+    return screen.getByRole('switch', {name: new RegExp(`^${title}`)});
+}
 
-    assert.equal(checkbox.getAttribute('aria-checked'), 'true');
-    assert.equal(dom.window.localStorage.getItem('LABEL_AUTOPRINT'), 'true');
-    unmount();
+test('groups the options into Label Printing and Audit Mode sections', () => {
+    render(React.createElement(configurationMenu.ConfigurationMenu));
+    openConfiguration();
+
+    const sections = [...document.querySelectorAll('fieldset')];
+    assert.deepEqual(sections.map((section) => section.querySelector('legend').textContent.trim()),
+        ['Label Printing', 'Audit Mode']);
+    assert.ok(sections[0].contains(getSwitch('Autoprint on Creation')));
+    assert.ok(sections[1].contains(getSwitch('Mark IMEI Scans for Label Printing')));
+    assert.match(sections[1].textContent,
+        /Scanning any IMEI or Serial in Audit Mode will automatically mark\s+the entry for batch label printing/);
 });
 
-test('hydrates without a mismatch when the stored value is true', async () => {
+test('toggles Autoprint on Creation and stores it in this browser', () => {
+    render(React.createElement(configurationMenu.ConfigurationMenu));
+    openConfiguration();
+
+    const toggle = getSwitch('Autoprint on Creation');
+    assert.equal(toggle.getAttribute('aria-checked'), 'false');
+    fireEvent.click(toggle);
+
+    assert.equal(getSwitch('Autoprint on Creation').getAttribute('aria-checked'), 'true');
+    assert.equal(dom.window.localStorage.getItem('LABEL_AUTOPRINT'), 'true');
+    assert.equal(dom.window.localStorage.getItem('AUDIT_MARK_IMEI_SCANS'), null);
+});
+
+test('toggles Mark IMEI Scans for Label Printing and stores it in this browser', () => {
+    render(React.createElement(configurationMenu.ConfigurationMenu));
+    openConfiguration();
+
+    const toggle = getSwitch('Mark IMEI Scans for Label Printing');
+    assert.equal(toggle.getAttribute('aria-checked'), 'false');
+    fireEvent.click(toggle);
+
+    assert.equal(getSwitch('Mark IMEI Scans for Label Printing').getAttribute('aria-checked'), 'true');
+    assert.equal(dom.window.localStorage.getItem('AUDIT_MARK_IMEI_SCANS'), 'true');
+    assert.equal(dom.window.localStorage.getItem('LABEL_AUTOPRINT'), null);
+});
+
+test('hydrates without a mismatch when the stored values are true', async () => {
     dom.window.localStorage.setItem('LABEL_AUTOPRINT', 'true');
+    dom.window.localStorage.setItem('AUDIT_MARK_IMEI_SCANS', 'true');
     const container = document.createElement('div');
     container.innerHTML = renderToString(React.createElement(configurationMenu.ConfigurationMenu));
     document.body.append(container);
@@ -146,10 +226,12 @@ test('hydrates without a mismatch when the stored value is true', async () => {
         });
         assert.deepEqual(errors, []);
 
-        fireEvent.click(screen.getByRole('button', {name: 'Configure Handset...'}));
-        const checkbox = screen.getByRole('menuitemcheckbox', {name: 'Autoprint on Creation'});
-        assert.equal(checkbox.getAttribute('aria-checked'), 'true');
-        assert.equal(checkbox.hasAttribute('aria-disabled'), false);
+        openConfiguration();
+        for (const title of ['Autoprint on Creation', 'Mark IMEI Scans for Label Printing']) {
+            const toggle = getSwitch(title);
+            assert.equal(toggle.getAttribute('aria-checked'), 'true', title);
+            assert.equal(toggle.hasAttribute('aria-disabled') || toggle.hasAttribute('data-disabled'), false, title);
+        }
     } finally {
         console.error = originalConsoleError;
         if (root) {

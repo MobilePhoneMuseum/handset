@@ -12,8 +12,10 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogHeader,
+    AlertDialogMedia,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {Switch} from '@/components/ui/switch';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {toast} from '@/components/ui/toast';
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
@@ -43,13 +45,18 @@ import {product_slug} from '@/lib/location-slug';
 import {isPermissionError} from '@/lib/product-location-errors';
 import type {ScanCode} from '@/lib/scan-code';
 import {useNavigationLock} from '@/hooks/use-navigation-lock';
+import {usePrinter} from '@/hooks/use-printer';
+import {useAuditMarkImeiScansEnabled} from '@/hooks/use-local-configuration';
+import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {
     AddCircleIcon,
     Cancel01Icon,
     CheckmarkCircle02Icon,
     DashedLineCircleIcon,
+    GhostIcon,
     Loading03Icon,
+    PrinterIcon,
     TaskDone01Icon,
     Undo02Icon,
 } from '@hugeicons/core-free-icons';
@@ -140,22 +147,72 @@ function AuditSession({location, products}: { location: LocationDetails; product
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [completing, setCompleting] = useState(false);
     const [completeError, setCompleteError] = useState<string | null>(null);
+    // An IMEI/Serial with no matching product: the device is set aside rather than added to the audit.
+    const [unknownImei, setUnknownImei] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const submissionInProgress = useRef(false);
     const locationHref = getLocationHref(location.id);
     const locationTitle = getLocationTitle(location);
     const lock = useNavigationLock(true, locationHref);
+    const printer = usePrinter();
+    const markImeiScans = useAuditMarkImeiScansEnabled();
+    const [printIds, setPrintIds] = useState<ReadonlySet<string>>(() => new Set());
+    const [printing, setPrinting] = useState(false);
+    // Read from the rows, in table order, so products undone out of the audit drop out of the batch too.
+    const printRows = rows.filter((row) => printIds.has(String(row.product.id)));
+    const printDisabled = printing || printer.isPrinting;
     const summary = summariseAudit(rows);
     const expectedCount = products.length;
 
     // The input is disabled while a scan is pending, so hand focus back once it is ready for the next scan.
     useEffect(() => {
-        if (!pending && !confirmOpen && !lock.leavePending) inputRef.current?.focus();
-    }, [pending, confirmOpen, lock.leavePending, rows]);
+        if (!pending && !confirmOpen && !unknownImei && !lock.leavePending) inputRef.current?.focus();
+    }, [pending, confirmOpen, unknownImei, lock.leavePending, rows, printIds]);
 
     const scrollToRow = useCallback((row: HTMLTableRowElement | null) => {
         row?.scrollIntoView?.({block: 'nearest'});
     }, []);
+
+    const togglePrint = (productId: string, checked: boolean) => {
+        setPrintIds((current) => {
+            const next = new Set(current);
+            if (checked) next.add(productId);
+            else next.delete(productId);
+            return next;
+        });
+    };
+
+    const printLabels = async () => {
+        if (printDisabled || printRows.length === 0) return;
+        if (!printer.isConnected) {
+            toast.add({
+                type: 'error',
+                description: 'Printer is not connected. Please connect via printer settings in the sidebar.',
+            });
+            return;
+        }
+
+        setPrinting(true);
+        try {
+            const result = await printer.printBatchLabels(printRows.map((row) => row.product), productLabelTemplate);
+            if (result.success === 0) {
+                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
+                return;
+            }
+            toast.add({
+                type: result.failed > 0 ? 'warning' : 'success',
+                description: `Printed ${result.success} label${result.success === 1 ? '' : 's'}`
+                    + (result.failed > 0 ? ` (${result.failed} failed)` : '') + '.',
+            });
+            // Only clear what was printed: an IMEI scan may have marked another product meanwhile.
+            const printedIds = new Set(printRows.map((row) => String(row.product.id)));
+            setPrintIds((current) => new Set([...current].filter((id) => !printedIds.has(id))));
+        } catch {
+            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
+        } finally {
+            setPrinting(false);
+        }
+    };
 
     const undoScan = (row: AuditRow) => {
         setRows(undoAuditScan(rows, row.product.id));
@@ -180,9 +237,22 @@ function AuditSession({location, products}: { location: LocationDetails; product
         }
 
         const lookup: ProductLookup = code.kind === 'product' ? {id: code.id} : {imei: code.imei};
+        // With the configuration option on, IMEI/Serial scans also mark the product for batch label printing.
+        const markForPrinting = (product: AuditProduct) => {
+            if (code.kind !== 'imei' || !markImeiScans) return;
+            const alreadyMarked = printIds.has(String(product.id));
+            togglePrint(String(product.id), true);
+            toast.add({
+                type: 'info',
+                description: alreadyMarked
+                    ? `${getProductTitle(product)} is already marked for label printing.`
+                    : `${getProductTitle(product)} marked for label printing.`,
+            });
+        };
         const listed = findAuditRow(rows, lookup);
         if (listed) {
             recordListed(listed);
+            markForPrinting(listed.product);
             return;
         }
 
@@ -197,7 +267,8 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 return;
             }
             if (!found) {
-                setError(`No product was found for ${'id' in lookup ? `ID ${lookup.id}` : `IMEI/Serial ${lookup.imei}`}.`);
+                if ('imei' in lookup) setUnknownImei(lookup.imei);
+                else setError(`No product was found for ID ${lookup.id}.`);
                 return;
             }
 
@@ -205,10 +276,12 @@ function AuditSession({location, products}: { location: LocationDetails; product
             const listedById = findAuditRow(rows, {id: found.id});
             if (listedById) {
                 recordListed(listedById);
+                markForPrinting(listedById.product);
                 return;
             }
             setRows(addAuditProduct(rows, found, location.id));
             setLastScannedId(String(found.id));
+            markForPrinting(found);
         } finally {
             submissionInProgress.current = false;
             setPending(false);
@@ -272,6 +345,15 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 icon={<HugeiconsIcon icon={TaskDone01Icon}/>}
             >
                 <div className="flex gap-2">
+                    {printRows.length > 0 && (
+                        <Button type="button" variant="secondary" onClick={printLabels} disabled={printDisabled}>
+                            <HugeiconsIcon icon={printing ? Loading03Icon : PrinterIcon} data-icon="inline-start"
+                                           className={printing ? 'animate-spin' : undefined}/>
+                            {printing
+                                ? 'Printing...'
+                                : `Print ${printRows.length} Label${printRows.length === 1 ? '' : 's'}`}
+                        </Button>
+                    )}
                     <Button type="button" variant="outline" onClick={() => lock.requestLeave(locationHref)}
                             disabled={pending || completing}>
                         <HugeiconsIcon icon={Cancel01Icon} data-icon="inline-start"/>
@@ -301,13 +383,14 @@ function AuditSession({location, products}: { location: LocationDetails; product
                                 <TableHead>IMEI</TableHead>
                                 <TableHead>Model Name</TableHead>
                                 <TableHead>Description</TableHead>
+                                <TableHead className="text-center">Print Labels</TableHead>
                                 <TableHead><span className="sr-only">Undo</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {rows.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                                         No products are recorded here. Scan any that are present to add them.
                                     </TableCell>
                                 </TableRow>
@@ -339,6 +422,12 @@ function AuditSession({location, products}: { location: LocationDetails; product
                                         <TableCell>{getModelName(row.product)}</TableCell>
                                         <TableCell>
                                             <span className="block max-w-125 truncate">{row.product.description}</span>
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <Switch checked={printIds.has(id)}
+                                                    onCheckedChange={(checked) => togglePrint(id, checked)}
+                                                    disabled={printDisabled}
+                                                    aria-label={`Print label for ${id}`}/>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             {/* Nothing to undo until a product is scanned, so unscanned rows grey it out. */}
@@ -406,6 +495,26 @@ function AuditSession({location, products}: { location: LocationDetails; product
                                 <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
                             {completing ? 'Saving...' : getConfirmLabel(summary.missing.length, summary.new.length)}
                         </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog open={unknownImei !== null} onOpenChange={(open) => !open && setUnknownImei(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        {/* A ghost in the machine: a device the archive has no record of. */}
+                        <AlertDialogMedia aria-hidden="true">
+                            <HugeiconsIcon icon={GhostIcon}/>
+                        </AlertDialogMedia>
+                        <AlertDialogTitle>Device not in the archive</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            No product has the IMEI/Serial <span className="font-mono">{unknownImei}</span>.
+                            {' '}Put this device to one side so it can be reconciled or ingested later, then carry on
+                            scanning.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel autoFocus>OK, set aside</AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

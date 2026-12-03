@@ -40,6 +40,8 @@ const {
     useCurrentLabelSize,
     useLabelAutoprint,
     useLabelAutoprintEnabled,
+    useAuditMarkImeiScans,
+    useAuditMarkImeiScansEnabled,
     useLabelSize,
 } = hookModule.exports;
 const storageKey = 'LABEL_AUTOPRINT';
@@ -228,4 +230,16 @@ test('label size and autoprint settings are stored independently', () => {
     act(() => setting.result.current[1]('medium_70x30'));
     assert.equal(autoprint.result.current, false);
     assert.equal(dom.window.localStorage.getItem(storageKey), null);
+});
+
+test('stores the Audit Mode IMEI marking option separately, defaulting to off', () => {
+    const {result: setting} = renderHook(() => useAuditMarkImeiScans());
+    const {result: enabled} = renderHook(() => useAuditMarkImeiScansEnabled());
+    assert.equal(setting.current[0], false);
+    assert.equal(enabled.current, false);
+
+    act(() => setting.current[1](true));
+    assert.equal(window.localStorage.getItem('AUDIT_MARK_IMEI_SCANS'), 'true');
+    assert.equal(enabled.current, true);
+    assert.equal(window.localStorage.getItem(storageKey), null);
 });

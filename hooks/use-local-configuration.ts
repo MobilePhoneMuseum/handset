@@ -81,6 +81,17 @@ export const getLabelAutoprint = labelAutoprint.get
 export const useLabelAutoprintEnabled = labelAutoprint.useValue
 export const useLabelAutoprint = labelAutoprint.useSetting
 
+const auditMarkImeiScans = createLocalConfigurationOption<boolean>(
+    "AUDIT_MARK_IMEI_SCANS",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    "AUDIT_MARK_IMEI_SCANS must be a boolean",
+)
+
+/** In Audit Mode, IMEI/Serial scans also switch on that product's label printing toggle. */
+export const useAuditMarkImeiScansEnabled = auditMarkImeiScans.useValue
+export const useAuditMarkImeiScans = auditMarkImeiScans.useSetting
+
 export const LABEL_SIZE_DEFAULT: LabelSize = "small_50x20"
 
 const labelSize = createLocalConfigurationOption<LabelSize>(

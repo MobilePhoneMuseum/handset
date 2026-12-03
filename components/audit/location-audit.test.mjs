@@ -50,6 +50,11 @@ let invalidationCalls;
 let toastCalls;
 let lockCalls;
 let leavePending;
+let printerConnected;
+let printCalls;
+let printHandler;
+let markImeiScans;
+const productLabelTemplate = {name: 'productLabelTemplate'};
 
 const AlertDialogContext = React.createContext(() => undefined);
 
@@ -103,6 +108,7 @@ const requireMock = (specifier) => {
                 : null,
             AlertDialogContent: ({children}) => React.createElement('section', {role: 'alertdialog'}, children),
             AlertDialogHeader: ({children}) => React.createElement('header', null, children),
+            AlertDialogMedia: ({children, ...props}) => React.createElement('div', props, children),
             AlertDialogTitle: ({children}) => React.createElement('h2', null, children),
             AlertDialogDescription: ({children}) => React.createElement('p', null, children),
             AlertDialogFooter: ({children}) => React.createElement('div', null, children),
@@ -183,6 +189,31 @@ const requireMock = (specifier) => {
     if (specifier === '@/lib/location-slug') return {shortUrlHost: 'i.mpm.ax', product_slug: 'i.mpm.ax/pr/'};
     if (specifier === '@/lib/product-location-errors') return require('../../lib/product-location-errors.ts');
     if (specifier === '@/lib/scan-code') return require('../../lib/scan-code.ts');
+    if (specifier === '@/components/ui/switch') {
+        return {
+            Switch: ({checked, onCheckedChange, ...props}) => React.createElement('button', {
+                ...props,
+                type: 'button',
+                role: 'switch',
+                'aria-checked': checked,
+                onClick: () => onCheckedChange(!checked),
+            }),
+        };
+    }
+    if (specifier === '@/hooks/use-printer') {
+        return {
+            usePrinter: () => ({
+                isConnected: printerConnected,
+                isPrinting: false,
+                printBatchLabels: async (...args) => {
+                    printCalls.push(args);
+                    return printHandler(...args);
+                },
+            }),
+        };
+    }
+    if (specifier === '@/lib/printer/label-templates') return {productLabelTemplate};
+    if (specifier === '@/hooks/use-local-configuration') return {useAuditMarkImeiScansEnabled: () => markImeiScans};
     if (specifier === '@/hooks/use-navigation-lock') {
         return {
             useNavigationLock: (active, fallbackHref) => ({
@@ -216,6 +247,13 @@ async function clickAndFlush(name) {
     });
 }
 
+async function togglePrint(productId) {
+    await act(async () => {
+        fireEvent.click(screen.getByRole('switch', {name: `Print label for ${productId}`}));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
 // The Present cell reads as its icon's label; the other cells as their text.
 function tableRows() {
     return [...document.querySelectorAll('tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) =>
@@ -240,6 +278,10 @@ describe('LocationAudit', {concurrency: false}, () => {
         toastCalls = [];
         lockCalls = [];
         leavePending = false;
+        printerConnected = true;
+        printCalls = [];
+        printHandler = async (items) => ({success: items.length, failed: 0});
+        markImeiScans = false;
     });
 
     afterEach(() => cleanup());
@@ -248,8 +290,8 @@ describe('LocationAudit', {concurrency: false}, () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         assert.ok(screen.getByRole('heading', {name: 'Audit: shelf - Shelf B'}));
         assert.deepEqual(tableRows(), [
-            ['Not Scanned', 'i.mpm.ax/pr/1', '356938035643809', 'Model 1', 'Description 1', 'Undo'],
-            ['Not Scanned', 'i.mpm.ax/pr/2', 'SN-ABC123', 'Model 2', 'Description 2', 'Undo'],
+            ['Not Scanned', 'i.mpm.ax/pr/1', '356938035643809', 'Model 1', 'Description 1', '', 'Undo'],
+            ['Not Scanned', 'i.mpm.ax/pr/2', 'SN-ABC123', 'Model 2', 'Description 2', '', 'Undo'],
         ]);
         assert.equal(screen.getByRole('link', {name: 'i.mpm.ax/pr/1'}).getAttribute('target'), '_blank');
         assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 0 new');
@@ -307,6 +349,93 @@ describe('LocationAudit', {concurrency: false}, () => {
         assert.equal(document.activeElement, screen.getByRole('textbox'));
     });
 
+    it('shows the print button only while labels are toggled on', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
+
+        await togglePrint('1');
+        assert.ok(screen.getByRole('button', {name: 'Print 1 Label'}));
+        await togglePrint('2');
+        assert.ok(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        await togglePrint('1');
+        await togglePrint('2');
+        assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
+    });
+
+    it('batch prints the toggled labels in table order, then turns every toggle off', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('i.mpm.ax/pr/3');
+        await togglePrint('3');
+        await togglePrint('1');
+        await clickAndFlush('Print 2 Labels');
+
+        assert.deepEqual(printCalls, [[[expected[0], elsewhere], productLabelTemplate]]);
+        assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed 2 labels.'}]);
+        assert.deepEqual(screen.getAllByRole('switch').map((toggle) => toggle.getAttribute('aria-checked')),
+            ['false', 'false', 'false']);
+        assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
+    });
+
+    it('keeps the toggles when the printer is not connected or nothing printed', async () => {
+        printerConnected = false;
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await togglePrint('1');
+        await clickAndFlush('Print 1 Label');
+        assert.equal(printCalls.length, 0);
+        assert.match(toastCalls[0].description, /Printer is not connected/);
+        cleanup();
+
+        printerConnected = true;
+        printHandler = async (items) => ({success: 0, failed: items.length});
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await togglePrint('1');
+        await clickAndFlush('Print 1 Label');
+        assert.equal(toastCalls[1].description, 'Batch printing failed. Please check printer connection.');
+        assert.equal(screen.getByRole('switch', {name: 'Print label for 1'}).getAttribute('aria-checked'), 'true');
+    });
+
+    it('marks IMEI scans for printing when the configuration option is on', async () => {
+        markImeiScans = true;
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('sn-abc123');
+        await scan(elsewhere.imei);
+        await scan('i.mpm.ax/pr/1');
+        assert.deepEqual(screen.getAllByRole('switch').map((toggle) => toggle.getAttribute('aria-checked')),
+            ['false', 'true', 'true']);
+        assert.ok(screen.getByRole('button', {name: 'Print 2 Labels'}));
+        // Product links do not mark anything, so only the two IMEI scans notify.
+        assert.deepEqual(toastCalls, [
+            {type: 'info', description: 'Product 2 marked for label printing.'},
+            {type: 'info', description: 'Product 3 marked for label printing.'},
+        ]);
+    });
+
+    it('notifies when a scanned IMEI is already marked for printing', async () => {
+        markImeiScans = true;
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('sn-abc123');
+        await scan('sn-abc123');
+        assert.deepEqual(toastCalls.slice(1), [
+            {type: 'warning', description: 'Product 2 has already been scanned.'},
+            {type: 'info', description: 'Product 2 is already marked for label printing.'},
+        ]);
+    });
+
+    it('does not mark IMEI scans for printing when the configuration option is off', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('sn-abc123');
+        assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
+        assert.deepEqual(toastCalls, []);
+    });
+
+    it('drops a toggled product from the batch when it is undone out of the audit', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('i.mpm.ax/pr/3');
+        await togglePrint('3');
+        await clickAndFlush('Undo scan of 3');
+        assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
+    });
+
     it('rejects location and asset scans', async () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         for (const value of ['i.mpm.ax/loc/30', 'i.mpm.ax/a/5']) {
@@ -320,7 +449,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         await scan(elsewhere.imei);
         assert.deepEqual(productLookupCalls, [[apolloClient, {imei: elsewhere.imei}]]);
-        assert.deepEqual(tableRows()[2], ['New', 'i.mpm.ax/pr/3', elsewhere.imei, 'Model 3', 'Description 3', 'Undo']);
+        assert.deepEqual(tableRows()[2], ['New', 'i.mpm.ax/pr/3', elsewhere.imei, 'Model 3', 'Description 3', '', 'Undo']);
         assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 1 new');
     });
 
@@ -329,6 +458,22 @@ describe('LocationAudit', {concurrency: false}, () => {
         await scan('i.mpm.ax/pr/99');
         assert.equal(screen.getByRole('alert').textContent, 'No product was found for ID 99.');
         assert.equal(tableRows().length, 2);
+    });
+
+    it('asks for unknown IMEIs to be set aside, then returns to scanning', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('000000000000000');
+
+        const dialog = within(screen.getByRole('alertdialog'));
+        assert.ok(dialog.getByRole('heading', {name: 'Device not in the archive'}));
+        assert.match(dialog.getByText(/Put this device to one side/).textContent,
+            /No product has the IMEI\/Serial 000000000000000\. Put this device to one side so it can be reconciled or ingested later/);
+        assert.equal(screen.queryByRole('alert'), null);
+        assert.equal(tableRows().length, 2);
+
+        await clickAndFlush('OK, set aside');
+        assert.equal(screen.queryByRole('alertdialog'), null);
+        assert.equal(document.activeElement, screen.getByRole('textbox'));
     });
 
     it('summarises the changes, then removes missing products and moves new ones here', async () => {

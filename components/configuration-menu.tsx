@@ -4,7 +4,7 @@ import {useSyncExternalStore} from "react"
 import {HugeiconsIcon} from "@hugeicons/react"
 import {SlidersHorizontalIcon} from "@hugeicons/core-free-icons"
 import {SidebarMenuButton, SidebarMenuItem} from "@/components/ui/sidebar"
-import {useLabelAutoprint} from "@/hooks/use-local-configuration"
+import {useAuditMarkImeiScans, useLabelAutoprint} from "@/hooks/use-local-configuration"
 import {
     Drawer,
     DrawerClose,
@@ -38,6 +38,7 @@ const getServerSnapshot = () => false
 export function ConfigurationMenu() {
     const isMounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerSnapshot)
     const [autoprintLabels, setAutoprintLabels] = useLabelAutoprint()
+    const [markImeiScans, setMarkImeiScans] = useAuditMarkImeiScans()
 
     return (
         <SidebarMenuItem>
@@ -82,6 +83,33 @@ export function ConfigurationMenu() {
                                 </FieldGroup>
                             </FieldSet>
                             <FieldSeparator/>
+                            <FieldSet>
+                                <FieldLegend variant="label">
+                                    Audit Mode
+                                </FieldLegend>
+                                <FieldGroup>
+                                    <FieldLabel htmlFor="audit-mark-imei-scans">
+                                        <Field orientation="horizontal">
+                                            <FieldContent>
+                                                <FieldTitle>
+                                                    Mark IMEI Scans for Label Printing
+                                                </FieldTitle>
+                                                <FieldDescription>
+                                                    Scanning any IMEI or Serial in Audit Mode will automatically mark
+                                                    the entry for batch label printing
+                                                </FieldDescription>
+                                            </FieldContent>
+                                            <Switch
+                                                id="audit-mark-imei-scans"
+                                                name="audit-mark-imei-scans"
+                                                checked={isMounted && markImeiScans}
+                                                disabled={!isMounted}
+                                                onCheckedChange={setMarkImeiScans}
+                                            />
+                                        </Field>
+                                    </FieldLabel>
+                                </FieldGroup>
+                            </FieldSet>
                         </FieldGroup>
                     </div>
                     <DrawerFooter>

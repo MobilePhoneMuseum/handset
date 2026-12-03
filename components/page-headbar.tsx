@@ -25,7 +25,7 @@ export default function pageHeadbar({
                     {title}
                 </h1>
             </div>
-            <div className="mt-2 flex lg:mt-0 lg:ml-4">{children}</div>
+            {children && <div className="mt-2 flex lg:mt-0 lg:ml-4">{children}</div>}
         </div>
     )
 }
