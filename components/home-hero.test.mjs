@@ -99,7 +99,10 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/lib/auth/auth-client') return {useSession: () => ({data: currentSession})};
         if (specifier === '@/components/count-card') return {CountCard};
         if (specifier === '@/components/ui/button') {
-            const MockButton = ({children, ...props}) => React.createElement('button', props, children);
+            // Mirrors Base UI: a render element replaces the <button>, keeping the button's props and children.
+            const MockButton = ({children, render, nativeButton, ...props}) => render
+                ? React.cloneElement(render, {...props, 'data-native-button': String(nativeButton)}, children)
+                : React.createElement('button', props, children);
             MockButton.displayName = 'MockButton';
             return {Button: MockButton};
         }
@@ -237,5 +240,25 @@ test('shows unavailable states independently for query errors or missing aggrega
         'Product count unavailable',
         'Model count unavailable',
     ]);
+    cleanup();
+});
+test('renders a single h1, with the tagline as a paragraph', () => {
+    renderHomeHero(null, {data: undefined, loading: false});
+
+    const headings = document.querySelectorAll('h1');
+    assert.equal(headings.length, 1);
+    assert.equal(headings[0].textContent, 'Handset');
+    assert.equal(screen.getByText(/A suite of tools for the/).tagName, 'P');
+    cleanup();
+});
+
+test('renders the log in call to action as one link, not a button nested in a link', () => {
+    renderHomeHero(null, {data: undefined, loading: false});
+
+    const link = screen.getByRole('link', {name: 'Librarian Log In'});
+    assert.equal(link.getAttribute('href'), '/login');
+    assert.equal(link.getAttribute('data-native-button'), 'false');
+    assert.equal(link.querySelector('button'), null);
+    assert.equal(screen.queryByRole('button'), null);
     cleanup();
 });

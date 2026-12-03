@@ -4,7 +4,7 @@ import {useId, useSyncExternalStore} from "react"
 import {useTheme} from "next-themes"
 import {HugeiconsIcon} from "@hugeicons/react"
 import {ComputerIcon, Moon02Icon, Sun03Icon} from "@hugeicons/core-free-icons"
-import {Field, FieldContent, FieldDescription, FieldTitle} from "@/components/ui/field";
+import {Field, FieldContent, FieldTitle} from "@/components/ui/field";
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 
 const subscribeToMount = () => () => {
@@ -28,9 +28,6 @@ export function ThemeField() {
         <Field>
             <FieldContent>
                 <FieldTitle id={titleId}>Theme</FieldTitle>
-                <FieldDescription>
-                    Use day or night mode, or follow this device&apos;s system setting
-                </FieldDescription>
             </FieldContent>
             <ToggleGroup
                 aria-labelledby={titleId}

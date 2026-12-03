@@ -27,13 +27,13 @@ export function NavUsefulLinks({...props}) {
             <SidebarGroupLabel>Useful Links</SidebarGroupLabel>
             <SidebarGroupContent>
                 <SidebarMenu>
-                    <SidebarMenuItem key="locations">
-                        <Link href={`${env.appDirectusUrl}`} target="_blank">
-                            <SidebarMenuButton tooltip="Directus">
-                                <HugeiconsIcon icon={DatabaseIcon} strokeWidth={2}/>
-                                <span>Directus</span>
-                            </SidebarMenuButton>
-                        </Link>
+                    <SidebarMenuItem key="directus">
+                        <SidebarMenuButton
+                            render={<Link href={env.appDirectusUrl} target="_blank" rel="noopener noreferrer"/>}
+                            tooltip="Directus">
+                            <HugeiconsIcon icon={DatabaseIcon} strokeWidth={2}/>
+                            <span>Directus</span>
+                        </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroupContent>

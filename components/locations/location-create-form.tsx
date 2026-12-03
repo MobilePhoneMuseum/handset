@@ -35,6 +35,7 @@ import {CREATE_LOCATION} from '@/app/locations/new/queries';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {toast} from '@/components/ui/toast';
 import {usePrinter} from '@/hooks/use-printer';
+import {invalidateLocationLists} from '@/lib/apollo/location-cache';
 import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {LOCATION_TYPE_OPTIONS} from '@/lib/location-type';
@@ -86,9 +87,7 @@ export function LocationCreateForm() {
                 throw new Error('The location was created without returning its ID and name.');
             }
 
-            apolloClient.cache.evict({id: 'ROOT_QUERY', fieldName: 'archive_location'});
-            apolloClient.cache.evict({id: 'ROOT_QUERY', fieldName: 'archive_location_aggregated'});
-            apolloClient.cache.gc();
+            invalidateLocationLists(apolloClient);
             form.reset();
             const createdLocationForDialog = {
                 id: createdLocation.id,

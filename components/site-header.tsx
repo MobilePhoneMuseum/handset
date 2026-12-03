@@ -3,6 +3,7 @@ import {Separator} from "@/components/ui/separator"
 import {SidebarTrigger} from "@/components/ui/sidebar"
 import {useEffect, useSyncExternalStore} from "react";
 import {SiteBrand} from "@/components/site-brand";
+import env from "@/lib/env";
 
 // This is optional and can be omitted
 export type TitleObserverCallback = (title: string) => void;
@@ -20,7 +21,14 @@ function subscribeToTitle(onStoreChange: () => void) {
     return () => observer.disconnect();
 }
 
-const getTitleSnapshot = () => document.title
+// Matches the title template in app/layout.tsx ("%s · Handset"), so the header shows just the page title.
+const titleSuffix = ` · ${env.siteName || "Handset"}`
+
+export function stripTitleSuffix(title: string) {
+    return title.endsWith(titleSuffix) ? title.slice(0, -titleSuffix.length) : title
+}
+
+const getTitleSnapshot = () => stripTitleSuffix(document.title)
 
 // The server has no document, so hydration renders an empty title before switching to document.title
 const getServerTitleSnapshot = () => ""
@@ -55,7 +63,8 @@ export function SiteHeader() {
                         orientation="vertical"
                         className="mx-2 h-4 data-vertical:self-auto max-md:hidden"
                     />
-                    <h1 className="text-base font-medium">{title}</h1>
+                    {/* Not a heading: each page supplies its own h1 (PageHeadbar or the home hero). */}
+                    <span className="text-base font-medium">{title}</span>
                 </div>
             </div>
         </header>

@@ -151,8 +151,8 @@ function MockHugeiconsIcon() {
 
 MockHugeiconsIcon.displayName = 'MockHugeiconsIcon';
 
-function MockNextLink({href, children}) {
-    return React.createElement('a', {href}, children);
+function MockNextLink({href, children, ...props}) {
+    return React.createElement('a', {href, ...props}, children);
 }
 
 MockNextLink.displayName = 'MockNextLink';
@@ -187,7 +187,15 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/lib/printer/label-templates') return {locationLabelTemplate};
         if (specifier === '@/components/page-headbar') return MockPageHeadbar;
         if (specifier === '@/components/ui/button') {
-            return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+            return {
+                Button: ({children, render, nativeButton, ...props}) => {
+                    if (render) return React.cloneElement(render, {
+                        ...props,
+                        'data-native-button': String(nativeButton)
+                    }, children);
+                    return React.createElement('button', props, children);
+                },
+            };
         }
         if (specifier === '@hugeicons/react') return {HugeiconsIcon: MockHugeiconsIcon};
         if (specifier === '@hugeicons/core-free-icons') return {
@@ -243,6 +251,8 @@ describe('Locations list and tree modes', () => {
         render(React.createElement(Page));
 
         assert.equal(screen.getByRole('link', {name: 'Create New'}).getAttribute('href'), '/locations/new');
+        assert.equal(screen.getByRole('link', {name: 'Create New'}).querySelector('button'), null, 'the link is not wrapped around a button');
+        assert.equal(screen.getByRole('link', {name: 'Create New'}).getAttribute('data-native-button'), 'false');
     });
 
     it('uses stable location IDs for server-paginated row selection', () => {

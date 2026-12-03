@@ -110,7 +110,7 @@ export function QuickScan() {
     const inputRef = useRef<HTMLInputElement>(null);
     const submissionInProgress = useRef(false);
 
-    // The input is disabled while a scan is pending, so hand focus back once it is ready for the next scan.
+    // Dialogs take focus from the scan input, so hand it back once they close and it is ready for the next scan.
     useEffect(() => {
         if (!pending && !assetNotImplemented && !parentChange) inputRef.current?.focus();
     }, [pending, assetNotImplemented, parentChange, view]);
@@ -327,6 +327,8 @@ export function QuickScan() {
                 label={view ? 'Scan next' : 'Scan a label or IMEI'}
                 actions={getScanActions(view?.kind ?? null)}
                 pending={pending}
+                // Scans queued behind one that opened a dialog wait for it to be answered.
+                paused={assetNotImplemented || parentChange !== null}
                 error={error}
                 onErrorChange={setError}
                 onScan={handleScan}

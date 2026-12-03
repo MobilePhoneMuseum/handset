@@ -30,8 +30,21 @@ const initialProducts = [{id: 'product-1'}, {id: 'product-2'}];
 const replacementProducts = [{id: 'product-3'}];
 let clearSelectionCalls = 0;
 let dialogProps;
+let dataTableProps;
+let resetRowSelectionCalls = 0;
+const mockTable = {
+    resetRowSelection: () => {
+        resetRowSelectionCalls += 1;
+    },
+};
 
-function MockDataTable({renderBatchActions}) {
+function MockDataTableToolbar({onStatusChange}) {
+    return React.createElement('button', {type: 'button', onClick: () => onStatusChange('draft')}, 'Filter drafts');
+}
+
+function MockDataTable(props) {
+    const {renderBatchActions, toolbar} = props;
+    dataTableProps = props;
     const [selectedProducts, setSelectedProducts] = React.useState(initialProducts);
     const clearSelection = () => {
         clearSelectionCalls += 1;
@@ -39,6 +52,7 @@ function MockDataTable({renderBatchActions}) {
     };
 
     return React.createElement('div', null,
+        toolbar?.({...mockTable}),
         React.createElement('output', {'data-testid': 'selection'}, selectedProducts.map((product) => product.id).join(',')),
         React.createElement('button', {
             type: 'button',
@@ -74,7 +88,7 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === 'next/link') return ({children}) => children;
         if (specifier === '@/components/data-table') return {DataTable: MockDataTable};
-        if (specifier === '@/components/data-table-toolbar') return {DataTableToolbar: () => null};
+        if (specifier === '@/components/data-table-toolbar') return {DataTableToolbar: MockDataTableToolbar};
         if (specifier === '@apollo/client/react') {
             return {useQuery: () => ({data: {product: [], product_aggregated: []}, loading: false})};
         }
@@ -119,6 +133,38 @@ afterEach(() => {
     cleanup();
     clearSelectionCalls = 0;
     dialogProps = undefined;
+    dataTableProps = undefined;
+    resetRowSelectionCalls = 0;
+});
+
+describe('Products table selection', () => {
+    it('keys rows by product ID', () => {
+        render(React.createElement(Page));
+        assert.equal(dataTableProps.getRowId({id: 'product-42'}), 'product-42');
+    });
+
+    it('clears row selection when the visible product set changes', () => {
+        render(React.createElement(Page));
+        const initialResets = resetRowSelectionCalls;
+
+        fireEvent.click(screen.getByRole('button', {name: 'Filter drafts'}));
+        assert.equal(resetRowSelectionCalls, initialResets + 1);
+
+        React.act(() => dataTableProps.onPaginationChange({pageIndex: 3, pageSize: 20}));
+        assert.equal(resetRowSelectionCalls, initialResets + 2);
+
+        React.act(() => dataTableProps.onSortingChange([{id: 'imei', desc: true}]));
+        assert.equal(resetRowSelectionCalls, initialResets + 3);
+    });
+
+    it('does not clear row selection on unrelated re-renders', () => {
+        render(React.createElement(Page));
+        const initialResets = resetRowSelectionCalls;
+
+        fireEvent.click(screen.getByRole('button', {name: /set location/i}));
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel location change'}));
+        assert.equal(resetRowSelectionCalls, initialResets);
+    });
 });
 
 describe('Products batch location action', () => {

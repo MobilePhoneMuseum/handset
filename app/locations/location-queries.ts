@@ -90,6 +90,7 @@ export type LocationProductsQueryVariables = {
 
 export type LocationProductsQueryResult = {
     archive_location_by_id: {
+        id: LocationId;
         contains_products: Array<QueryProductsQuery['product'][number] | null> | null;
         contains_products_func: { count: number | null } | null;
     } | null;
@@ -234,6 +235,7 @@ export const LOCATION_PARENT_QUERY = parse(/* GraphQL */ `
 export const LOCATION_PRODUCTS_QUERY = parse(/* GraphQL */ `
     query QueryLocationProducts($id: ID!, $limit: Int, $page: Int, $sort: [String]) {
         archive_location_by_id(id: $id) {
+            id
             contains_products(limit: $limit, page: $page, sort: $sort) {
                 id
                 status

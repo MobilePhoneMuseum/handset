@@ -10,6 +10,7 @@ import {Button} from '@/components/ui/button';
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/ui/empty';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Spinner} from '@/components/ui/spinner';
+import {subscribeToLocationChanges} from '@/lib/apollo/location-cache';
 import {
     buildLocationFilterVariables,
     LOCATION_LIST_QUERY,
@@ -63,6 +64,11 @@ function getErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : 'Unknown error';
 }
 
+type BranchPageResult = {
+    receivedRows: LocationRow[];
+    total: number | null;
+};
+
 export function LocationTree({active = true}: { active?: boolean } = {}) {
     const client = useApolloClient();
     const [branches, setBranches] = React.useState<Map<LocationParentId, LocationBranch>>(
@@ -70,6 +76,8 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
     );
     const branchesRef = React.useRef(branches);
     const pendingRequests = React.useRef(new Set<string>());
+    // Bumped whenever locations change so responses requested before the change are discarded.
+    const generationRef = React.useRef(0);
     branchesRef.current = branches;
 
     const updateBranch = React.useCallback((parentId: LocationParentId, update: (branch: LocationBranch) => LocationBranch) => {
@@ -80,29 +88,42 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
         setBranches(nextBranches);
     }, []);
 
+    const fetchBranchPage = React.useCallback(async (
+        parentId: LocationParentId,
+        page: number,
+    ): Promise<BranchPageResult> => {
+        const result = await client.query({
+            query: LOCATION_LIST_QUERY,
+            variables: {
+                limit: PAGE_SIZE,
+                page,
+                filter: buildLocationFilterVariables(parentId, '', 'all'),
+                sort: ['name', 'id'],
+            },
+            fetchPolicy: 'cache-first',
+        });
+
+        return {
+            receivedRows: result.data?.archive_location ?? [],
+            total: result.data?.archive_location_aggregated?.[0]?.count?.id ?? null,
+        };
+    }, [client]);
+
     const loadBranchPage = React.useCallback(async (parentId: LocationParentId, page: number) => {
-        const requestKey = JSON.stringify([parentId, page]);
+        const generation = generationRef.current;
+        const requestKey = JSON.stringify([generation, parentId, page]);
         if (pendingRequests.current.has(requestKey)) return;
         pendingRequests.current.add(requestKey);
 
         updateBranch(parentId, (branch) => ({...branch, loading: true, error: null}));
 
         try {
-            const result = await client.query({
-                query: LOCATION_LIST_QUERY,
-                variables: {
-                    limit: PAGE_SIZE,
-                    page,
-                    filter: buildLocationFilterVariables(parentId, '', 'all'),
-                    sort: ['name', 'id'],
-                },
-                fetchPolicy: 'cache-first',
-            });
-            const receivedRows = result.data?.archive_location ?? [];
+            const {receivedRows, total: receivedTotal} = await fetchBranchPage(parentId, page);
+            if (generation !== generationRef.current) return;
 
             updateBranch(parentId, (branch) => {
                 const rows = mergeLocationRows(branch.rows, receivedRows);
-                const total = result.data?.archive_location_aggregated?.[0]?.count?.id ?? branch.total;
+                const total = receivedTotal ?? branch.total;
 
                 return {
                     ...branch,
@@ -119,6 +140,7 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                 };
             });
         } catch (error) {
+            if (generation !== generationRef.current) return;
             updateBranch(parentId, (branch) => ({
                 ...branch,
                 loading: false,
@@ -127,7 +149,76 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
         } finally {
             pendingRequests.current.delete(requestKey);
         }
-    }, [client, updateBranch]);
+    }, [fetchBranchPage, updateBranch]);
+
+    /** Refetches the pages a branch already showed, replacing its rows once all of them arrive. */
+    const reloadBranch = React.useCallback(async (parentId: LocationParentId, pageCount: number, generation: number) => {
+        try {
+            let rows: LocationRow[] = [];
+            let total: number | null = null;
+            let hasMore = false;
+            let page = 1;
+
+            for (; page <= pageCount; page += 1) {
+                const result = await fetchBranchPage(parentId, page);
+                if (generation !== generationRef.current) return;
+
+                const mergedRows = mergeLocationRows(rows, result.receivedRows);
+                total = result.total ?? total;
+                hasMore = result.receivedRows.length > 0
+                    && mergedRows.length > rows.length
+                    && (total === null || mergedRows.length < total);
+                rows = mergedRows;
+                if (!hasMore) break;
+            }
+
+            const loadedPages = Math.min(page, pageCount);
+            updateBranch(parentId, (branch) => ({
+                ...branch,
+                rows,
+                total,
+                nextPage: loadedPages + 1,
+                loading: false,
+                error: null,
+                loaded: true,
+                hasMore,
+            }));
+        } catch (error) {
+            if (generation !== generationRef.current) return;
+            // Drop the stale rows so Retry starts again from the first page.
+            updateBranch(parentId, (branch) => ({
+                ...createBranch(branch.expanded),
+                error: getErrorMessage(error),
+            }));
+        }
+    }, [fetchBranchPage, updateBranch]);
+
+    const reloadTree = React.useCallback(() => {
+        const rootBranch = branchesRef.current.get(null);
+        // Nothing has been shown yet; the first activation loads fresh data.
+        if (!rootBranch?.loaded && !rootBranch?.loading) return;
+
+        generationRef.current += 1;
+        const generation = generationRef.current;
+        const reloads: Array<[LocationParentId, number]> = [];
+        const nextBranches = new Map<LocationParentId, LocationBranch>();
+
+        branchesRef.current.forEach((branch, parentId) => {
+            if (parentId === null || branch.expanded) {
+                reloads.push([parentId, Math.max(1, branch.nextPage - 1)]);
+                nextBranches.set(parentId, {...branch, loading: true, error: null});
+            } else {
+                // Collapsed branches reload when they are next expanded.
+                nextBranches.set(parentId, createBranch(branch.expanded));
+            }
+        });
+
+        branchesRef.current = nextBranches;
+        setBranches(nextBranches);
+        reloads.forEach(([parentId, pageCount]) => void reloadBranch(parentId, pageCount, generation));
+    }, [reloadBranch]);
+
+    React.useEffect(() => subscribeToLocationChanges(client, reloadTree), [client, reloadTree]);
 
     React.useEffect(() => {
         if (!active) return;
@@ -171,7 +262,7 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                     <span role="alert" className="text-sm text-destructive">
                                         Repeated location detected; expansion stopped.
                                     </span>
-                                ) : !hasNoChildren && (
+                                ) : (
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -196,14 +287,16 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                 <LocationRowActions location={location}/>
                             </div>
                             {!isCycle && hasNoChildren && (
-                                <Empty className="ml-8 gap-1 border-0 p-3 text-left">
-                                    <EmptyHeader className="items-start gap-1">
-                                        <EmptyTitle>No contained locations</EmptyTitle>
-                                        <EmptyDescription>
-                                            No locations are assigned to {locationName}.
-                                        </EmptyDescription>
-                                    </EmptyHeader>
-                                </Empty>
+                                <div id={childBranchId} hidden={!childBranch?.expanded}>
+                                    <Empty className="ml-8 gap-1 border-0 p-3 text-left">
+                                        <EmptyHeader className="items-start gap-1">
+                                            <EmptyTitle>No contained locations</EmptyTitle>
+                                            <EmptyDescription>
+                                                No locations are assigned to {locationName}.
+                                            </EmptyDescription>
+                                        </EmptyHeader>
+                                    </Empty>
+                                </div>
                             )}
                             {!isCycle && !hasNoChildren && (
                                 <ul

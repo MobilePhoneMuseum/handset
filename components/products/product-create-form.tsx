@@ -118,6 +118,7 @@ export function ProductCreateForm() {
     } | null>(null);
     const [isLocationDialogOpen, setIsLocationDialogOpen] = React.useState(false);
     const [isSuccessDialogOpen, setIsSuccessDialogOpen] = React.useState(false);
+    const [isImageUploading, setIsImageUploading] = React.useState(false);
 
     const [createProduct, {loading: isSubmitting}] = useMutation<{
         create_product_item: CreatedProductItem;
@@ -209,6 +210,7 @@ export function ProductCreateForm() {
 
     const onSubmit = async (values: ProductFormValues) => {
         if (!values.model || checkedImei === null || values.imei !== checkedImei) return;
+        if (createdProduct || isImageUploading) return;
         try {
             const res = await createProduct({
                 variables: {
@@ -496,7 +498,7 @@ export function ProductCreateForm() {
                             <FieldGroup className="gap-4">
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Field>
-                                        <FieldLabel>Publication Status</FieldLabel>
+                                        <FieldLabel htmlFor="product-status">Publication Status</FieldLabel>
                                         <Select
                                             items={statusItems}
                                             value={form.watch('status')}
@@ -505,7 +507,7 @@ export function ProductCreateForm() {
                                             }}
                                             disabled={checkedImei === null || isSubmitting}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger id="product-status">
                                                 <SelectValue placeholder="Select Status"/>
                                             </SelectTrigger>
                                             <SelectContent>
@@ -518,8 +520,10 @@ export function ProductCreateForm() {
                                 </div>
 
                                 <Field>
-                                    <FieldLabel>Physical Condition & Distinctive Traits</FieldLabel>
+                                    <FieldLabel htmlFor="product-description">Physical Condition & Distinctive
+                                        Traits</FieldLabel>
                                     <Textarea
+                                        id="product-description"
                                         placeholder="e.g. Black housing, minor scuff on top bezel, includes original lithium battery and antenna..."
                                         rows={3}
                                         {...form.register('description')}
@@ -532,8 +536,9 @@ export function ProductCreateForm() {
                                 </Field>
 
                                 <Field>
-                                    <FieldLabel>Internal Notes</FieldLabel>
+                                    <FieldLabel htmlFor="product-note">Internal Notes</FieldLabel>
                                     <Textarea
+                                        id="product-note"
                                         placeholder="Internal notes, acquisition history, etc (e.g. Bin B4, donated during 2026 campaign)..."
                                         rows={3}
                                         {...form.register('note')}
@@ -564,6 +569,7 @@ export function ProductCreateForm() {
                                 getAccessToken={getAccessToken}
                                 value={form.watch('image_reference')}
                                 onChange={(file) => form.setValue('image_reference', file || null, {shouldValidate: true})}
+                                onUploadingChange={setIsImageUploading}
                                 disabled={checkedImei === null || isSubmitting}
                             />
                         </CardContent>
@@ -580,13 +586,18 @@ export function ProductCreateForm() {
                             )}
                             <Button
                                 type="submit"
-                                disabled={checkedImei === null || isSubmitting}
+                                disabled={checkedImei === null || isSubmitting || isImageUploading}
                                 className="gap-2 sm:min-w-40"
                             >
                                 {isSubmitting ? (
                                     <>
                                         <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
                                         Registering...
+                                    </>
+                                ) : isImageUploading ? (
+                                    <>
+                                        <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                        Uploading Photo...
                                     </>
                                 ) : (
                                     <>
@@ -650,7 +661,16 @@ export function ProductCreateForm() {
             </Dialog>
 
             {/* Post-Creation Success Dialog */}
-            <Dialog open={isSuccessDialogOpen} onOpenChange={setIsSuccessDialogOpen}>
+            <Dialog
+                open={isSuccessDialogOpen}
+                onOpenChange={(open) => {
+                    if (open) {
+                        setIsSuccessDialogOpen(true);
+                    } else {
+                        handleCreateAnother();
+                    }
+                }}
+            >
                 <DialogContent
                     className="sm:max-w-xl"
                     finalFocus={() => {

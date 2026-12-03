@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {PaginationState, SortingState} from '@tanstack/react-table';
+import type {PaginationState, ReactTable, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -18,6 +18,7 @@ import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {buildProductFilter} from '@/app/products/product-filter';
 import {shortUrlHost} from '@/lib/location-slug';
+import type {DataTableFeatures} from '@/components/data-table-features';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
@@ -60,6 +61,23 @@ const GET_PRODUCTS = gql(`
         }
     }
 `);
+
+function SelectionReset({table, resetKey}: {
+    table: ReactTable<DataTableFeatures, Product>;
+    resetKey: string;
+}) {
+    // The table instance changes identity every render, so only the key should trigger a reset.
+    const resetSelection = React.useEffectEvent(() => {
+        table.resetRowSelection();
+    });
+
+    React.useEffect(() => {
+        resetSelection();
+    }, [resetKey]);
+    return null;
+}
+
+const getProductRowId = (product: Product) => product.id;
 
 export default function Page() {
     const [pagination, setPagination] = React.useState<PaginationState>({
@@ -121,6 +139,15 @@ export default function Page() {
         notifyOnNetworkStatusChange: true,
     });
 
+    // Batch actions only see rows on the current page, so any change to the visible set clears the selection.
+    const selectionResetKey = JSON.stringify([
+        pagination.pageIndex,
+        pagination.pageSize,
+        debouncedSearch,
+        statusFilter,
+        sortVariables,
+    ]);
+
     const totalCount = data?.product_aggregated?.[0]?.count?.id ?? 0;
     const products = (data?.product ?? []) as Product[];
 
@@ -170,6 +197,7 @@ export default function Page() {
                 <DataTable
                     columns={columns}
                     data={products}
+                    getRowId={getProductRowId}
                     isLoading={loading}
                     pagination={pagination}
                     onPaginationChange={setPagination}
@@ -179,15 +207,18 @@ export default function Page() {
                     onSortingChange={setSorting}
                     manualSorting
                     toolbar={(table) => (
-                        <DataTableToolbar
-                            table={table}
-                            searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
-                            searchValue={searchInput}
-                            onSearchChange={handleSearchChange}
-                            statusValue={statusFilter}
-                            onStatusChange={handleStatusChange}
-                            onReset={handleReset}
-                        />
+                        <>
+                            <SelectionReset table={table} resetKey={selectionResetKey}/>
+                            <DataTableToolbar
+                                table={table}
+                                searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
+                                searchValue={searchInput}
+                                onSearchChange={handleSearchChange}
+                                statusValue={statusFilter}
+                                onStatusChange={handleStatusChange}
+                                onReset={handleReset}
+                            />
+                        </>
                     )}
                     renderBatchActions={(selectedProducts, clearSelection) => (
                         <>

@@ -498,6 +498,60 @@ describe('QuickScan', {concurrency: false}, () => {
         });
     });
 
+    it('queues scans made while a lookup is pending and handles them in order', async () => {
+        const pendingLookups = [];
+        productLookupHandler = async (_client, lookup) => new Promise((resolve) => {
+            pendingLookups.push(() => resolve('id' in lookup && lookup.id === '2' ? productTwo : productOne));
+        });
+        render(React.createElement(QuickScan));
+        await scan(productOne.imei);
+        const input = screen.getByRole('textbox');
+        assert.equal(input.disabled, false);
+        assert.equal(input.getAttribute('aria-busy'), 'true');
+        assert.equal(document.activeElement, input);
+
+        // Scanned before the first lookup finishes: queued rather than dropped.
+        await scan('i.mpm.ax/pr/2');
+        assert.equal(input.value, '');
+        assert.equal(productLookupCalls.length, 1);
+
+        await act(async () => {
+            pendingLookups.shift()();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
+        assert.deepEqual(productLookupCalls[1], [apolloClient, {id: '2'}]);
+
+        await act(async () => {
+            pendingLookups.shift()();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.equal(screen.getByTestId('product-card').textContent, 'Product 2 @ No location');
+        assert.equal(input.getAttribute('aria-busy'), 'false');
+        assert.equal(document.activeElement, input);
+    });
+
+    it('holds queued scans until a parent change prompt is answered', async () => {
+        render(React.createElement(QuickScan));
+        await scan('i.mpm.ax/loc/20');
+        let resolveParentLookup;
+        locationLookupHandler = async (_client, id) => new Promise((resolve) => {
+            resolveParentLookup = () => resolve(locations[id] ?? null);
+        });
+        await scan('i.mpm.ax/loc/40');
+        await scan(productOne.imei);
+        await act(async () => {
+            resolveParentLookup();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.ok(screen.getByRole('heading', {name: 'Change parent location?'}));
+        assert.equal(productLookupCalls.length, 0);
+
+        await clickAndFlush('Cancel');
+        assert.deepEqual(productLookupCalls, [[apolloClient, {imei: productOne.imei}]]);
+        assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
+    });
+
     it('shows the asset modal whatever is shown', async () => {
         render(React.createElement(QuickScan));
         await scan('i.mpm.ax/a/5');

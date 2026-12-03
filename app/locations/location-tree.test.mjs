@@ -53,7 +53,8 @@ Object.defineProperty(dom.window.navigator, 'clipboard', {
     configurable: true,
 });
 
-const {cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const {act, cleanup, fireEvent, render, screen, waitFor} = await import('@testing-library/react');
+const locationCache = require('../../lib/apollo/location-cache.ts');
 let currentClient;
 const actionToasts = [];
 
@@ -194,6 +195,7 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/skeleton') return {Skeleton: MockSkeleton};
         if (specifier === '@/components/ui/spinner') return {Spinner: MockSpinner};
         if (specifier === 'next/link') return MockLink;
+        if (specifier === '@/lib/apollo/location-cache') return locationCache;
         throw new Error(`Unexpected location tree dependency: ${specifier}`);
     },
     componentModule,
@@ -345,10 +347,23 @@ describe('location tree branch loading', () => {
         await screen.findByRole('link', {name: 'Empty parent'});
         assert.equal(requests.length, 2);
 
-        fireEvent.click(screen.getByRole('button', {name: 'Expand Empty parent'}));
+        const disclosure = screen.getByRole('button', {name: 'Expand Empty parent'});
+        disclosure.focus();
+        fireEvent.click(disclosure);
         await screen.findByText('No contained locations');
-        assert.equal(screen.queryByRole('button', {name: 'Expand Empty parent'}), null, 'an empty branch is shown as a leaf');
         assert.equal(requests.length, 3);
+
+        const collapse = screen.getByRole('button', {name: 'Collapse Empty parent'});
+        assert.equal(collapse, disclosure, 'the disclosure stays mounted when its branch is empty');
+        assert.equal(document.activeElement, disclosure, 'keyboard focus is not dropped to the document body');
+        assert.equal(collapse.getAttribute('aria-expanded'), 'true');
+        const emptyRegion = document.getElementById(collapse.getAttribute('aria-controls'));
+        assert.ok(emptyRegion?.textContent?.includes('No contained locations'));
+
+        fireEvent.click(collapse);
+        assert.equal(disclosure.getAttribute('aria-expanded'), 'false');
+        assert.equal(emptyRegion.hidden, true);
+        assert.equal(requests.length, 3, 'collapsing and expanding an empty branch reuses its loaded page');
     });
 
     it('announces initial root loading with a skeleton until the request resolves', async () => {
@@ -460,5 +475,73 @@ describe('location tree branch loading', () => {
         assert.ok(screen.getByRole('link', {name: 'Child of parent-a'}));
         assert.ok(screen.getByRole('link', {name: 'Child of parent-b'}));
         assert.equal(requests.length, 3, 'reopening a branch reuses its loaded page');
+    });
+
+    it('reloads roots and expanded branches after location lists are invalidated', async () => {
+        let moved = false;
+        const {client, requests} = createClient((variables) => {
+            if (isRootRequest(variables)) {
+                return {
+                    rows: [
+                        createLocation('parent-a', 'Parent A'),
+                        createLocation('parent-b', 'Parent B'),
+                        createLocation('parent-c', 'Parent C'),
+                    ],
+                    total: 3,
+                };
+            }
+            const parent = branchId(variables);
+            if (parent === 'parent-a') {
+                return moved ? {rows: [], total: 0} : {rows: [createLocation('mover', 'Mover')], total: 1};
+            }
+            if (parent === 'parent-b') {
+                return moved ? {rows: [createLocation('mover', 'Mover')], total: 1} : {rows: [], total: 0};
+            }
+            return {rows: [createLocation('child-of-c', 'Child of C')], total: 1};
+        });
+
+        render(React.createElement(LocationTree));
+        await screen.findByRole('link', {name: 'Parent A'});
+        fireEvent.click(screen.getByRole('button', {name: 'Expand Parent A'}));
+        await screen.findByRole('link', {name: 'Mover'});
+        fireEvent.click(screen.getByRole('button', {name: 'Expand Parent B'}));
+        await waitFor(() => assert.equal(screen.getAllByText('No contained locations').length, 1));
+        fireEvent.click(screen.getByRole('button', {name: 'Expand Parent C'}));
+        await screen.findByRole('link', {name: 'Child of C'});
+        fireEvent.click(screen.getByRole('button', {name: 'Collapse Parent C'}));
+        assert.equal(requests.length, 4);
+
+        moved = true;
+        act(() => locationCache.invalidateLocationLists(client));
+
+        await waitFor(() => {
+            const moverParent = screen.getByRole('link', {name: 'Mover'}).closest('ul');
+            assert.equal(moverParent?.id, 'location-tree-parent-b');
+        });
+        assert.equal(screen.getAllByRole('link', {name: 'Mover'}).length, 1);
+        assert.equal(screen.getByRole('button', {name: 'Collapse Parent A'}).getAttribute('aria-expanded'), 'true');
+        assert.equal(screen.getByRole('button', {name: 'Collapse Parent B'}).getAttribute('aria-expanded'), 'true');
+        assert.deepEqual(
+            requests.slice(4).map((request) => request.filter.location.id).sort((a, b) =>
+                JSON.stringify(a).localeCompare(JSON.stringify(b))),
+            [{_eq: 'parent-a'}, {_eq: 'parent-b'}, {_null: true}],
+            'roots and expanded branches reload; collapsed branches wait until reopened',
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: 'Expand Parent C'}));
+        await screen.findByRole('link', {name: 'Child of C'});
+        assert.equal(requests.length, 8);
+    });
+
+    it('does not query on invalidation before the tree has been shown', async () => {
+        const {client, requests} = createClient(() => ({rows: [createLocation('root', 'Root')], total: 1}));
+
+        const {rerender} = render(React.createElement(LocationTree, {active: false}));
+        act(() => locationCache.invalidateLocationLists(client));
+        assert.equal(requests.length, 0);
+
+        rerender(React.createElement(LocationTree, {active: true}));
+        await screen.findByRole('link', {name: 'Root'});
+        assert.equal(requests.length, 1);
     });
 });

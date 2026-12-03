@@ -66,7 +66,7 @@ export default function AuthForm({
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>
                 <CardHeader>
-                    <CardTitle>{title || "Login to MPM Directus"}</CardTitle>
+                    <CardTitle><h1>{title || "Login to MPM Directus"}</h1></CardTitle>
                     <CardDescription>
                         Use <b>Directus</b> credentials, please.
                         <AppDbBadge size="sm"/>

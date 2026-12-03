@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {useMutation, useQuery} from '@apollo/client/react';
+import {useApolloClient, useMutation, useQuery} from '@apollo/client/react';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -30,6 +30,7 @@ import {toast} from '@/components/ui/toast';
 import {cn} from '@/lib/utils';
 import {CREATE_DONOR, SEARCH_DONORS,} from '@/app/products/new/queries';
 import {donorFormSchema, type DonorFormValues, slugify,} from '@/lib/validations/product';
+import {invalidateDonorCache} from '@/lib/apollo/donor-cache';
 import {Donor} from "@/types/gql/schema";
 
 export type DonorItem = Donor;
@@ -162,6 +163,7 @@ export function DonorSelectOrCreate({
                         />
                         <Input
                             placeholder="Search existing donors or organizations..."
+                            aria-label="Search donors"
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -284,6 +286,7 @@ export function CreateDonorDialog({
                                       defaultName = '',
                                       onCreated,
                                   }: CreateDonorDialogProps) {
+    const apolloClient = useApolloClient();
     const [createDonor, {loading: isSubmitting}] = useMutation<{ create_donor_item: Donor }>(CREATE_DONOR);
 
     const form = useForm<DonorFormValues>({
@@ -326,6 +329,7 @@ export function CreateDonorDialog({
 
             const created = res?.data?.create_donor_item;
             if (created) {
+                void invalidateDonorCache(apolloClient);
                 toast.add({
                     type: 'success',
                     description: `Donor "${created.name}" created successfully`,
@@ -355,7 +359,13 @@ export function CreateDonorDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form
+                    onSubmit={(e) => {
+                        e.stopPropagation();
+                        void form.handleSubmit(onSubmit)(e);
+                    }}
+                    className="space-y-4"
+                >
                     <FieldGroup className="gap-4">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <Field>

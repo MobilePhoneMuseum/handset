@@ -13,12 +13,16 @@ export default function NewLocationPage() {
         <div className="space-y-6 pb-12">
             <PageHeadbar title="New Location" icon={<HugeiconsIcon icon={LandPlotIcon}/>}>
                 <div className="flex items-center gap-2">
-                    <Link href="/locations">
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
-                            Back to Locations
-                        </Button>
-                    </Link>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        nativeButton={false}
+                        render={<Link href="/locations"/>}
+                    >
+                        <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
+                        Back to Locations
+                    </Button>
                 </div>
             </PageHeadbar>
 

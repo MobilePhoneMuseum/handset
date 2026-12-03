@@ -128,12 +128,10 @@ export default function Page() {
         <>
             <PageHeadbar title="Archive Locations" icon={<HugeiconsIcon icon={LandPlotIcon}/>}>
                 <span className="ml-3">
-                    <Link href="/locations/new">
-                        <Button>
-                            <HugeiconsIcon icon={WandSparkles}/>
-                            Create New
-                        </Button>
-                    </Link>
+                    <Button nativeButton={false} render={<Link href="/locations/new"/>}>
+                        <HugeiconsIcon icon={WandSparkles}/>
+                        Create New
+                    </Button>
                 </span>
             </PageHeadbar>
 

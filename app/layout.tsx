@@ -10,13 +10,29 @@ import {Toaster} from "@/components/ui/toast";
 import {ApolloWrapper} from "@/app/ApolloWrapper";
 import {PrinterProvider} from "@/components/printer/printer-provider";
 import {galanoGrotesque, mono, monoHeading, montserrat, nokiaFC22} from "@/app/fonts";
+import env from "@/lib/env";
+
+// Keep in step with the suffix SiteHeader strips from document.title.
+const siteName = env.siteName || "Handset";
 
 export const metadata: Metadata = {
-    title: "Handset",
+    title: {
+        template: `%s · ${siteName}`,
+        default: siteName,
+    },
     description: "A toolkit for librarians.",
+    // The SVG follows the browser's light/dark scheme; the .ico is the fallback where SVG favicons aren't supported.
+    icons: {
+        icon: [
+            {url: "/favicon.ico", sizes: "any"},
+            {url: "/favicon.svg", type: "image/svg+xml"},
+        ],
+        // Setting icons here stops Next.js linking app/apple-icon.png automatically.
+        apple: {url: "/apple-icon.png", sizes: "180x180", type: "image/png"},
+    },
     appleWebApp: {
         capable: true,
-        title: "Handset",
+        title: siteName,
         statusBarStyle: "default",
     },
 };

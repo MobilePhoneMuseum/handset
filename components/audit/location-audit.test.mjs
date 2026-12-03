@@ -453,6 +453,55 @@ describe('LocationAudit', {concurrency: false}, () => {
         assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 1 new');
     });
 
+    it('keeps scanning while a lookup is pending, then records queued scans in order', async () => {
+        let resolveLookup;
+        productLookupHandler = async () => new Promise((resolve) => {
+            resolveLookup = resolve;
+        });
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan(elsewhere.imei);
+        const input = screen.getByRole('textbox');
+        assert.equal(input.disabled, false);
+        assert.equal(input.getAttribute('aria-busy'), 'true');
+        assert.equal(document.activeElement, input);
+
+        // Scanned before the lookup finishes: queued, not dropped, and the input is ready for another scan.
+        await scan('i.mpm.ax/pr/1');
+        await scan('sn-abc123');
+        assert.equal(input.value, '');
+        assert.equal(productLookupCalls.length, 1);
+        assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 0 new');
+
+        await act(async () => {
+            resolveLookup(elsewhere);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.deepEqual(tableRows().map((row) => row[0]), ['Scanned', 'Scanned', 'New']);
+        assert.equal(screen.getByRole('status').textContent, '2 of 2 confirmed present · 1 new');
+        assert.equal(input.getAttribute('aria-busy'), 'false');
+        assert.equal(document.activeElement, input);
+    });
+
+    it('holds queued scans until an unknown IMEI has been set aside', async () => {
+        let resolveLookup;
+        productLookupHandler = async () => new Promise((resolve) => {
+            resolveLookup = resolve;
+        });
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('000000000000000');
+        await scan('i.mpm.ax/pr/1');
+        await act(async () => {
+            resolveLookup(null);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.ok(screen.getByRole('alertdialog'));
+        assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 0 new');
+
+        await clickAndFlush('OK, set aside');
+        assert.equal(screen.queryByRole('alertdialog'), null);
+        assert.equal(screen.getByRole('status').textContent, '1 of 2 confirmed present · 0 new');
+    });
+
     it('shows an error when the scanned product does not exist', async () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         await scan('i.mpm.ax/pr/99');

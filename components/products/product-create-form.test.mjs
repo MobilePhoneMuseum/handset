@@ -99,7 +99,13 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/components/ui/dialog') {
             return {
-                Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
+                Dialog: ({open, onOpenChange, children}) => open ? React.createElement(React.Fragment, null,
+                    children,
+                    React.createElement('button', {
+                        type: 'button',
+                        onClick: () => onOpenChange(false)
+                    }, 'Dismiss dialog'),
+                ) : null,
                 DialogContent: ({children}) => React.createElement('section', {role: 'dialog'}, children),
                 DialogDescription: wrapper('p'),
                 DialogFooter: wrapper('footer'),
@@ -167,7 +173,20 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/products/donor-select-or-create') {
             return {DonorSelectOrCreate: () => null};
         }
-        if (specifier === '@/components/products/product-image-capture') return {ProductImageCapture: () => null};
+        if (specifier === '@/components/products/product-image-capture') {
+            return {
+                ProductImageCapture: ({onUploadingChange}) => React.createElement(React.Fragment, null,
+                    React.createElement('button', {
+                        type: 'button',
+                        onClick: () => onUploadingChange(true)
+                    }, 'Start upload'),
+                    React.createElement('button', {
+                        type: 'button',
+                        onClick: () => onUploadingChange(false)
+                    }, 'Finish upload'),
+                ),
+            };
+        }
         if (specifier === '@/components/products/change-product-location-dialog') {
             return {ChangeProductLocationDialog: () => null};
         }
@@ -296,5 +315,66 @@ describe('ProductCreateForm automatic label printing', {concurrency: false}, () 
         assert.ok(screen.getByRole('heading', {name: 'Product #product-1 Registered'}));
         assert.equal(printCalls.length, 1);
         assert.deepEqual(toastCalls.at(-1), {type: 'error', description: 'Label print failed.'});
+    });
+});
+
+describe('ProductCreateForm submission guards', {concurrency: false}, () => {
+    beforeEach(() => {
+        dom.window.localStorage.clear();
+        mutationCalls.length = 0;
+        printCalls.length = 0;
+        toastCalls.length = 0;
+        printerConnected = true;
+        printerPrinting = false;
+        printHandler = async () => true;
+        mutationHandler = async () => ({data: {create_product_item: product}});
+    });
+
+    afterEach(() => {
+        cleanup();
+        dom.window.localStorage.clear();
+    });
+
+    it('resets the form when the success dialog is dismissed', async () => {
+        render(React.createElement(ProductCreateForm));
+        fireEvent.click(screen.getByRole('button', {name: 'Skip'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Select Test Model'}));
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Register Product'}));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.ok(screen.getByRole('heading', {name: 'Product #product-1 Registered'}));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Dismiss dialog'}));
+
+        assert.equal(screen.queryByRole('heading', {name: 'Product #product-1 Registered'}), null);
+        assert.ok(screen.getByRole('button', {name: 'Skip'}));
+        assert.equal(screen.getByRole('button', {name: 'Register Product'}).disabled, true);
+        assert.equal(mutationCalls.length, 1);
+    });
+
+    it('blocks registration while the reference photo is uploading', async () => {
+        render(React.createElement(ProductCreateForm));
+        fireEvent.click(screen.getByRole('button', {name: 'Skip'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Select Test Model'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Start upload'}));
+
+        const uploadingButton = screen.getByRole('button', {name: 'Uploading Photo...'});
+        assert.equal(uploadingButton.disabled, true);
+        await act(async () => {
+            fireEvent.submit(uploadingButton.closest('form'));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.equal(mutationCalls.length, 0);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Finish upload'}));
+        assert.equal(screen.getByRole('button', {name: 'Register Product'}).disabled, false);
+    });
+
+    it('associates labels with the status, description and note controls', () => {
+        render(React.createElement(ProductCreateForm));
+        assert.equal(screen.getByLabelText('Publication Status').tagName, 'BUTTON');
+        assert.equal(screen.getByLabelText('Physical Condition & Distinctive Traits').tagName, 'TEXTAREA');
+        assert.equal(screen.getByLabelText('Internal Notes').tagName, 'TEXTAREA');
     });
 });

@@ -210,6 +210,7 @@ new Function('require', 'module', 'exports', compiled)(
                     : null,
             };
         }
+        if (specifier === '@/lib/apollo/location-cache') return require('../../lib/apollo/location-cache.ts');
         if (specifier === '@/lib/validations/location') return locationValidation;
         throw new Error(`Unexpected dependency: ${specifier}`);
     },

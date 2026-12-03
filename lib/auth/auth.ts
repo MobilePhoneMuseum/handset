@@ -12,6 +12,7 @@ import {
     getAuthSecret,
     needsRefresh,
     refreshDirectusTokens,
+    revokeDirectusRefreshToken,
     sealTokens,
     SESSION_MAX_AGE_S,
     TOKEN_COOKIE,
@@ -263,6 +264,9 @@ export const directusAuthPlugin = () => ({
             {
                 matcher: (ctx: { path?: string }) => ctx.path === "/sign-out",
                 handler: createAuthMiddleware(async (ctx) => {
+                    // Revoke the refresh token so a shared device can't resume this Directus session.
+                    const tokens = await unsealTokens(ctx.getCookie(TOKEN_COOKIE));
+                    if (tokens) await revokeDirectusRefreshToken(tokens);
                     ctx.setCookie(TOKEN_COOKIE, "", {...tokenCookieOptions, maxAge: 0});
                 }),
             },

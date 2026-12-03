@@ -11,11 +11,19 @@ import {
 import {HugeiconsIcon} from "@hugeicons/react"
 import {FlipPhoneIcon, LandPlotIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
+import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
 import * as React from "react";
 
+// A section is active on its list page and on its pages, including the singular detail routes (e.g. /product/123).
+export function isSectionActive(pathname: string | null, sections: string[]) {
+    if (!pathname) return false
+    return sections.some((section) => pathname === section || pathname.startsWith(`${section}/`))
+}
+
 export function NavArchive({...props}) {
     const {data: session} = useSession()
+    const pathname = usePathname()
 
     if (!session?.user) {
         return null
@@ -27,20 +35,20 @@ export function NavArchive({...props}) {
             <SidebarGroupContent>
                 <SidebarMenu>
                     <SidebarMenuItem key="locations">
-                        <Link href="/locations/">
-                            <SidebarMenuButton tooltip="Locations">
-                                <HugeiconsIcon icon={LandPlotIcon} strokeWidth={2}/>
-                                <span>Locations</span>
-                            </SidebarMenuButton>
-                        </Link>
+                        <SidebarMenuButton render={<Link href="/locations/"/>}
+                                           isActive={isSectionActive(pathname, ["/locations", "/location"])}
+                                           tooltip="Locations">
+                            <HugeiconsIcon icon={LandPlotIcon} strokeWidth={2}/>
+                            <span>Locations</span>
+                        </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem key="products">
-                        <Link href="/products/">
-                            <SidebarMenuButton tooltip="Products">
-                                <HugeiconsIcon icon={FlipPhoneIcon} strokeWidth={2}/>
-                                <span>Products</span>
-                            </SidebarMenuButton>
-                        </Link>
+                        <SidebarMenuButton render={<Link href="/products/"/>}
+                                           isActive={isSectionActive(pathname, ["/products", "/product"])}
+                                           tooltip="Products">
+                            <HugeiconsIcon icon={FlipPhoneIcon} strokeWidth={2}/>
+                            <span>Products</span>
+                        </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroupContent>

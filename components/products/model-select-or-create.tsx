@@ -179,6 +179,7 @@ export function ModelSelectOrCreate({
                         />
                         <Input
                             placeholder="Search existing models..."
+                            aria-label="Search models"
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -487,7 +488,13 @@ export function CreateModelDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form
+                    onSubmit={(e) => {
+                        e.stopPropagation();
+                        void form.handleSubmit(onSubmit)(e);
+                    }}
+                    className="space-y-4"
+                >
                     <FieldGroup className="gap-4">
                         <Field>
                             <FieldLabel>
@@ -521,6 +528,7 @@ export function CreateModelDialog({
                                             />
                                             <Input
                                                 placeholder="Search brands (e.g. Nokia, Apple, Motorola)..."
+                                                aria-label="Search brands"
                                                 value={brandSearch}
                                                 onChange={(e) => {
                                                     setBrandSearch(e.target.value);

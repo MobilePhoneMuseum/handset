@@ -25,6 +25,7 @@ export interface ProductImageCaptureProps {
     getAccessToken: () => Promise<string | null>;
     value?: DirectusUploadedFile | { id?: string } | string | null;
     onChange: (file?: DirectusUploadedFile | null) => void;
+    onUploadingChange?: (isUploading: boolean) => void;
     disabled?: boolean;
 }
 
@@ -32,6 +33,7 @@ export function ProductImageCapture({
                                         getAccessToken,
                                         value,
                                         onChange,
+                                        onUploadingChange,
                                         disabled = false,
                                     }: ProductImageCaptureProps) {
     const webcamRef = React.useRef<Webcam>(null);
@@ -59,6 +61,10 @@ export function ProductImageCapture({
             setLastUploadPayload(null);
         }
     }
+
+    React.useEffect(() => {
+        onUploadingChange?.(isUploading);
+    }, [isUploading, onUploadingChange]);
 
     const handleDevices = React.useCallback(
         (mediaDevices: MediaDeviceInfo[]) => {
@@ -325,7 +331,7 @@ export function ProductImageCapture({
             {isCameraActive && !capturedDataUrl && (
                 <div className="space-y-3">
                     <Label>
-                        {devices[devices.findIndex((d) => d.deviceId === selectedDeviceId)].label}
+                        {devices.find((d) => d.deviceId === selectedDeviceId)?.label || 'Camera'}
                     </Label>
                     <div
                         className="relative overflow-hidden rounded-lg border border-border bg-black aspect-video flex items-center justify-center max-h-80">

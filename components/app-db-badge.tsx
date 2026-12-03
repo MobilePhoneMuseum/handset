@@ -4,13 +4,24 @@ import {AlertDiamondIcon} from "@hugeicons/core-free-icons";
 import {cn} from "@/lib/utils";
 import env from "@/lib/env";
 
+const PRODUCTION_DIRECTUS_ORIGIN = "https://cms.mobilephonemuseum.com"
+
+// Compares origins so a trailing slash, path or letter case can't hide the warning.
+export function isProductionDirectus(url: string) {
+    try {
+        return new URL(url).origin === PRODUCTION_DIRECTUS_ORIGIN
+    } catch {
+        return false
+    }
+}
+
 const sizes = {
     default: "gap-2 px-3 py-1.5 has-data-[icon=inline-start]:pl-3 text-lg",
     sm: "gap-1 px-1.5 py-0.5 has-data-[icon=inline-start]:pl-1.5 text-[10px]",
 }
 
 export function AppDbBadge({size = "default", className}: { size?: keyof typeof sizes, className?: string }) {
-    if (env.isProduction || process.env.NEXT_PUBLIC_DIRECTUS_API != "https://cms.mobilephonemuseum.com") return null;
+    if (env.isProduction || !isProductionDirectus(env.appDirectusUrl)) return null;
 
     return (
         <Badge

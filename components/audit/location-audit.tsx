@@ -164,7 +164,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
     const summary = summariseAudit(rows);
     const expectedCount = products.length;
 
-    // The input is disabled while a scan is pending, so hand focus back once it is ready for the next scan.
+    // Dialogs take focus from the scan input, so hand it back once they close and it is ready for the next scan.
     useEffect(() => {
         if (!pending && !confirmOpen && !unknownImei && !lock.leavePending) inputRef.current?.focus();
     }, [pending, confirmOpen, unknownImei, lock.leavePending, rows, printIds]);
@@ -453,6 +453,8 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 label={scannedCount > 0 ? 'Scan next' : 'Scan a product label or IMEI'}
                 actions={scanActions}
                 pending={pending}
+                // Scans queued behind one that opened a dialog wait for it to be answered.
+                paused={confirmOpen || unknownImei !== null || lock.leavePending}
                 error={error}
                 onErrorChange={setError}
                 onScan={handleScan}

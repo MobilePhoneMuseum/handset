@@ -71,10 +71,10 @@ export default function HomeHero() {
                     <SiteLogo className="size-[1em] -mr-2"/>
                     Handset
                 </h1>
-                <h1 className="mt-8 text-2xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">
+                <p className="mt-8 text-2xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">
                     A suite of tools for the <span
                     className={galanoGrotesque.className}>Mobile Phone Museum</span> librarian.
-                </h1>
+                </p>
                 <div className="mt-6 flex justify-center gap-2">
                     <AppEnvBadge/>
                     <AppDbBadge/>
@@ -89,12 +89,10 @@ export default function HomeHero() {
                 )}
                 {!session?.user && (
                     <div className="mt-10 flex items-center justify-center gap-x-6">
-                        <Link href="/login">
-                            <Button size="lg" className="gap-2">
-                                <HugeiconsIcon icon={UserIcon} className="size-4"/>
-                                Librarian Log In
-                            </Button>
-                        </Link>
+                        <Button render={<Link href="/login"/>} nativeButton={false} size="lg" className="gap-2">
+                            <HugeiconsIcon icon={UserIcon} className="size-4"/>
+                            Librarian Log In
+                        </Button>
                     </div>
                 )}
             </div>

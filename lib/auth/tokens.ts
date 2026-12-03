@@ -78,3 +78,21 @@ export async function refreshDirectusTokens(tokens: DirectusTokens): Promise<Dir
         return null;
     }
 }
+
+/** Don't hold up sign-out waiting on a slow Directus. */
+const REVOKE_TIMEOUT_MS = 5000;
+
+/** Invalidate a refresh token in Directus on sign-out. Best effort: never throws. */
+export async function revokeDirectusRefreshToken(tokens: DirectusTokens): Promise<void> {
+    try {
+        await fetch(getDirectusApiUrl("/auth/logout"), {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({refresh_token: tokens.refreshToken, mode: "json"}),
+            cache: "no-store",
+            signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
+        });
+    } catch {
+        // Directus unreachable: the local cookie is cleared regardless and the token expires on its own.
+    }
+}
