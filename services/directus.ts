@@ -1,4 +1,5 @@
 import {authentication, createDirectus, graphql, rest, staticToken, uploadFiles,} from "@directus/sdk"
+import {getDirectusApiUrl} from "@/lib/directus-url";
 
 export interface DirectusUploadedFile {
     id: string;
@@ -12,12 +13,12 @@ export interface DirectusUploadedFile {
 
 export const directus = (token: string = "") => {
     if (token) {
-        return createDirectus(process.env.NEXT_PUBLIC_DIRECTUS_API ?? "")
+        return createDirectus(getDirectusApiUrl())
             .with(staticToken(token))
             .with(rest())
             .with(graphql())
     }
-    return createDirectus(process.env.NEXT_PUBLIC_DIRECTUS_API ?? "")
+    return createDirectus(getDirectusApiUrl())
         .with(
             authentication("cookie", {credentials: "include", autoRefresh: true})
         )
@@ -35,7 +36,7 @@ export const login = async ({
     otp?: string
 }) => {
     const res = await fetch(
-        `${process.env.NEXT_PUBLIC_DIRECTUS_API}/auth/login`,
+        getDirectusApiUrl("/auth/login"),
         {
             method: "POST",
             // Directus rejects an empty "otp", so only send it when one was entered.

@@ -1,10 +1,8 @@
 import type {LabelPrinterUsb} from 'webzlp';
-import {Product} from "@/types/gql/schema";
 
-// Right now we only support printing the small phone labels - this will expand in future for things like container labels
-export type LabelSize = 'small_47x20'
+export const LABEL_SIZES = ['small_50x20', 'small_45x20', 'medium_70x30'] as const
 
-// export type LabelSize = 'small_47x20' | 'small_50x25' | 'medium_57x32' | 'large_100x150';
+export type LabelSize = (typeof LABEL_SIZES)[number]
 
 export interface LabelDimensions {
     widthDots: number;
@@ -12,10 +10,31 @@ export interface LabelDimensions {
     dotsPerMm: number; // 8 dpmm = ~203 dpi
 }
 
+// The canvas a label is drawn on; label sizes using a layout are scaled to fit it
+export type LabelLayout = LabelDimensions;
+
+export interface LabelSizeDefinition extends LabelDimensions {
+    layout: LabelLayout;
+}
+
 export interface PrintOptions {
     copies?: number;
     labelSize?: LabelSize;
     darkness?: number; // 0 to 30
+}
+
+export interface LabelRenderContext {
+    labelSize: LabelSize;
+    layout: LabelLayout;
+    renderDataMatrix: (message: string, x: number, y: number, size: number) => string;
+    renderMuseumLogo: (x: number, y: number, height: number, width?: number) => string;
+}
+
+export interface LabelTemplate<T, Content> {
+    supportedSizes: readonly LabelSize[];
+    displayName: (item: T) => string;
+    getContent: (item: T) => Content;
+    render: (content: Content, context: LabelRenderContext) => string;
 }
 
 export interface PrinterState {
@@ -31,10 +50,15 @@ export interface PrinterState {
 export interface PrinterContextValue extends PrinterState {
     connect: () => Promise<boolean>;
     disconnect: () => Promise<void>;
-    printProductLabel: (product: Product, options?: PrintOptions) => Promise<boolean>;
-    printBatchLabels: (
-        products: Product[],
+    printLabel: <T, Content>(
+        item: T,
+        template: LabelTemplate<T, Content>,
         options?: PrintOptions
+    ) => Promise<boolean>;
+    printBatchLabels: <T, Content>(
+        items: readonly T[],
+        template: LabelTemplate<T, Content>,
+        options?: PrintOptions,
     ) => Promise<{ success: number; failed: number }>;
     feedLabel: () => Promise<boolean>;
 }

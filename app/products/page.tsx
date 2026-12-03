@@ -5,28 +5,31 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {PaginationState, SortingState} from '@tanstack/react-table';
+import type {PaginationState, ReactTable, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {BoxIcon, Loading03Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
+import {FlipPhoneIcon, Loading03Icon, Location08Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
 import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {columns, type Product} from '@/app/products/columns';
+import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
+import {buildProductFilter} from '@/app/products/product-filter';
+import {shortUrlHost} from '@/lib/location-slug';
+import type {DataTableFeatures} from '@/components/data-table-features';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
         $limit: Int
         $page: Int
-        $search: String
         $filter: product_filter
         $sort: [String]
     ) {
         product(
             limit: $limit
             page: $page
-            search: $search
             filter: $filter
             sort: $sort
         ) {
@@ -34,6 +37,12 @@ const GET_PRODUCTS = gql(`
             status
             imei
             description
+            location {
+                id
+                slug
+                name
+                type
+            }
             model_id {
                 id
                 name
@@ -45,13 +54,30 @@ const GET_PRODUCTS = gql(`
                 slug
             }
         }
-        product_aggregated(search: $search, filter: $filter) {
+        product_aggregated(filter: $filter) {
             count {
                 id
             }
         }
     }
 `);
+
+function SelectionReset({table, resetKey}: {
+    table: ReactTable<DataTableFeatures, Product>;
+    resetKey: string;
+}) {
+    // The table instance changes identity every render, so only the key should trigger a reset.
+    const resetSelection = React.useEffectEvent(() => {
+        table.resetRowSelection();
+    });
+
+    React.useEffect(() => {
+        resetSelection();
+    }, [resetKey]);
+    return null;
+}
+
+const getProductRowId = (product: Product) => product.id;
 
 export default function Page() {
     const [pagination, setPagination] = React.useState<PaginationState>({
@@ -62,6 +88,10 @@ export default function Page() {
     const [searchInput, setSearchInput] = React.useState<string>('');
     const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
     const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const [locationBatch, setLocationBatch] = React.useState<{
+        productIds: string[];
+        clearSelection: () => void;
+    } | null>(null);
 
     const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
@@ -94,25 +124,29 @@ export default function Page() {
         return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
     }, [sorting]);
 
-    const filterVariables = React.useMemo(() => {
-        if (!statusFilter || statusFilter === 'all') return undefined;
-        return {
-            status: {
-                _eq: statusFilter,
-            },
-        };
-    }, [statusFilter]);
+    const filterVariables = React.useMemo(
+        () => buildProductFilter(debouncedSearch, statusFilter, shortUrlHost),
+        [debouncedSearch, statusFilter]
+    );
 
     const {data, loading} = useQuery(GET_PRODUCTS, {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
-            search: debouncedSearch.trim() || undefined,
             filter: filterVariables,
             sort: sortVariables,
         },
         notifyOnNetworkStatusChange: true,
     });
+
+    // Batch actions only see rows on the current page, so any change to the visible set clears the selection.
+    const selectionResetKey = JSON.stringify([
+        pagination.pageIndex,
+        pagination.pageSize,
+        debouncedSearch,
+        statusFilter,
+        sortVariables,
+    ]);
 
     const totalCount = data?.product_aggregated?.[0]?.count?.id ?? 0;
     const products = (data?.product ?? []) as Product[];
@@ -130,7 +164,7 @@ export default function Page() {
         }
 
         try {
-            const res = await printBatchLabels(selectedProducts);
+            const res = await printBatchLabels(selectedProducts, productLabelTemplate);
             if (res.success > 0) {
                 toast.add({
                     type: 'success', description: `Printed ${res.success} label${res.success > 1 ? 's' : ''}${
@@ -148,7 +182,7 @@ export default function Page() {
 
     return (
         <>
-            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={BoxIcon}/>}>
+            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={FlipPhoneIcon}/>}>
                 <span className="ml-3">
                   <Link href="/products/new">
                     <Button>
@@ -163,6 +197,7 @@ export default function Page() {
                 <DataTable
                     columns={columns}
                     data={products}
+                    getRowId={getProductRowId}
                     isLoading={loading}
                     pagination={pagination}
                     onPaginationChange={setPagination}
@@ -172,17 +207,31 @@ export default function Page() {
                     onSortingChange={setSorting}
                     manualSorting
                     toolbar={(table) => (
-                        <DataTableToolbar
-                            table={table}
-                            searchValue={searchInput}
-                            onSearchChange={handleSearchChange}
-                            statusValue={statusFilter}
-                            onStatusChange={handleStatusChange}
-                            onReset={handleReset}
-                        />
+                        <>
+                            <SelectionReset table={table} resetKey={selectionResetKey}/>
+                            <DataTableToolbar
+                                table={table}
+                                searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
+                                searchValue={searchInput}
+                                onSearchChange={handleSearchChange}
+                                statusValue={statusFilter}
+                                onStatusChange={handleStatusChange}
+                                onReset={handleReset}
+                            />
+                        </>
                     )}
                     renderBatchActions={(selectedProducts, clearSelection) => (
                         <>
+                            <Button
+                                size="sm"
+                                onClick={() => setLocationBatch({
+                                    productIds: selectedProducts.map((product) => product.id),
+                                    clearSelection,
+                                })}
+                            >
+                                <HugeiconsIcon icon={Location08Icon}/>
+                                Set Location
+                            </Button>
                             <Button
                                 size="sm"
                                 onClick={() => handleBatchPrint(selectedProducts, clearSelection)}
@@ -212,6 +261,16 @@ export default function Page() {
                     )}
                 />
             </div>
+            {locationBatch && (
+                <ChangeProductLocationDialog
+                    productIds={locationBatch.productIds}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setLocationBatch(null);
+                    }}
+                    onLocationChanged={() => locationBatch.clearSelection()}
+                />
+            )}
         </>
     );
 }

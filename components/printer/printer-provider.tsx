@@ -1,16 +1,37 @@
 'use client';
 
-import React, {createContext, useCallback, useEffect, useState} from 'react';
+import React, {createContext, useCallback, useEffect, useState, useSyncExternalStore} from 'react';
 import {PrinterService, printerService} from '@/lib/printer/printer-service';
-import {buildFeedDocument, buildProductLabelDocument} from '@/lib/printer/label-templates';
-import type {PrinterContextValue, PrinterState, PrintOptions,} from '@/lib/printer/types';
-import {Product} from "@/types/gql/schema";
+import {processBatchPrint} from '@/lib/printer/batch-print';
+import {buildFeedDocument, buildLabelDocument, selectSupportedLabelSize} from '@/lib/printer/label-templates';
+import {getLabelSize} from '@/hooks/use-local-configuration';
+import type {LabelTemplate, PrinterContextValue, PrinterState, PrintOptions} from '@/lib/printer/types';
+
+// Jobs that don't choose a size print on the label size configured for this browser
+function withConfiguredLabelSize<T, Content>(
+    template: LabelTemplate<T, Content>,
+    options?: PrintOptions,
+): PrintOptions {
+    return {...options, labelSize: options?.labelSize ?? selectSupportedLabelSize(template, getLabelSize())};
+}
 
 export const PrinterContext = createContext<PrinterContextValue | null>(null);
 
+// WebUSB support never changes after load, so there is nothing to subscribe to
+const subscribeToWebUsbSupport = () => () => {
+}
+const getWebUsbSupportedSnapshot = () => PrinterService.isWebUsbSupported()
+
+// The server cannot see navigator.usb, so hydration renders as unsupported before switching to the browser's value
+const getServerWebUsbSupportedSnapshot = () => false
+
 export function PrinterProvider({children}: { children: React.ReactNode }) {
-    const [state, setState] = useState<PrinterState>(() => ({
-        isSupported: PrinterService.isWebUsbSupported(),
+    const isSupported = useSyncExternalStore(
+        subscribeToWebUsbSupport,
+        getWebUsbSupportedSnapshot,
+        getServerWebUsbSupportedSnapshot,
+    );
+    const [state, setState] = useState<Omit<PrinterState, 'isSupported'>>(() => ({
         isConnected: false,
         isConnecting: false,
         isPrinting: false,
@@ -112,8 +133,12 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
         }));
     }, []);
 
-    const printProductLabel = useCallback(
-        async (product: Product, options?: PrintOptions): Promise<boolean> => {
+    const printLabel = useCallback(
+        async <T, Content>(
+            item: T,
+            template: LabelTemplate<T, Content>,
+            options?: PrintOptions,
+        ): Promise<boolean> => {
             const activePrinter = printerService.getActivePrinter() || state.printer;
             if (!activePrinter) {
                 setState((prev) => ({...prev, error: 'No printer connected.'}));
@@ -121,7 +146,7 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
             }
             setState((prev) => ({...prev, isPrinting: true, error: null}));
             try {
-                const document = await buildProductLabelDocument(product, options);
+                const document = await buildLabelDocument(item, template, withConfiguredLabelSize(template, options));
                 await activePrinter.sendDocument(document);
                 return true;
             } catch (err) {
@@ -136,32 +161,32 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
     );
 
     const printBatchLabels = useCallback(
-        async (
-            products: Product[],
-            options?: PrintOptions
+        async <T, Content>(
+            items: readonly T[],
+            template: LabelTemplate<T, Content>,
+            options?: PrintOptions,
         ): Promise<{ success: number; failed: number }> => {
             const activePrinter = printerService.getActivePrinter() || state.printer;
             if (!activePrinter) {
                 setState((prev) => ({...prev, error: 'No printer connected.'}));
-                return {success: 0, failed: products.length};
+                return {success: 0, failed: items.length};
             }
 
             setState((prev) => ({...prev, isPrinting: true, error: null}));
-            let success = 0;
-            let failed = 0;
-
-            for (const product of products) {
-                try {
-                    const document = await buildProductLabelDocument(product, options);
-                    await activePrinter.sendDocument(document);
-                    success++;
-                } catch {
-                    failed++;
-                }
+            const batchOptions = withConfiguredLabelSize(template, options);
+            try {
+                return await processBatchPrint(
+                    items,
+                    (item) => buildLabelDocument(item, template, batchOptions),
+                    (document) => activePrinter.sendDocument(document),
+                    (err) => {
+                        const errorMessage = err instanceof Error ? err.message : 'Print job failed.';
+                        setState((prev) => ({...prev, error: errorMessage}));
+                    },
+                );
+            } finally {
+                setState((prev) => ({...prev, isPrinting: false}));
             }
-
-            setState((prev) => ({...prev, isPrinting: false}));
-            return {success, failed};
         },
         [state.printer]
     );
@@ -179,9 +204,10 @@ export function PrinterProvider({children}: { children: React.ReactNode }) {
 
     const value: PrinterContextValue = {
         ...state,
+        isSupported,
         connect,
         disconnect,
-        printProductLabel,
+        printLabel,
         printBatchLabels,
         feedLabel,
     };

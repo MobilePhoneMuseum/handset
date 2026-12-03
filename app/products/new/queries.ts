@@ -71,9 +71,7 @@ export const CREATE_PRODUCT = gql`
             description
             note
             status
-            image_front {
-                id
-            }
+            image_front
             model_id {
                 id
                 name

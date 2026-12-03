@@ -4,7 +4,7 @@ const config: CodegenConfig = {
     overwrite: true,
     schema: [
         {
-            'https://cms.mobilephonemuseum.com/graphql': {
+            'http://localhost:8055/graphql': {
                 headers: {
                     Authorization: `Bearer ${process.env.DEV_MPM_DIRECTUS_TOKEN}`,
                 },

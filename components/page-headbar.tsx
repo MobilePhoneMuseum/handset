@@ -18,14 +18,14 @@ export default function pageHeadbar({
     return (
         <div className="lg:flex lg:items-center lg:justify-between mb-2">
             <div className="min-w-0 flex-1">
-                <h1 className="text-4xl text-primary font-bold py-2 pl-2 sm:truncate flex items-center">
+                <h1 className="text-4xl text-primary capitalize font-bold py-2 pl-2 sm:truncate flex items-center">
                     {React.cloneElement(icon, {
                         className: cn('w-10 h-10 mr-2', iconClassName),
                     })}
                     {title}
                 </h1>
             </div>
-            <div className="mt-2 flex lg:mt-0 lg:ml-4">{children}</div>
+            {children && <div className="mt-2 flex lg:mt-0 lg:ml-4">{children}</div>}
         </div>
     )
 }

@@ -1,0 +1,107 @@
+import {useCallback, useSyncExternalStore} from "react"
+import {useLocalStorage} from "react-use"
+import {LABEL_SIZES, type LabelSize} from "@/lib/printer/types"
+
+interface LocalConfigurationOption<T> {
+    get: () => T
+    useValue: () => T
+    useSetting: () => [T, (value: T) => void]
+}
+
+function createLocalConfigurationOption<T>(
+    storageKey: string,
+    defaultValue: T,
+    isValid: (value: unknown) => value is T,
+    invalidMessage: string,
+): LocalConfigurationOption<T> {
+    const subscribers = new Set<() => void>()
+
+    const get = (): T => {
+        try {
+            const storedValue = window.localStorage.getItem(storageKey)
+            if (storedValue === null) return defaultValue
+
+            const parsed: unknown = JSON.parse(storedValue)
+            return isValid(parsed) ? parsed : defaultValue
+        } catch {
+            return defaultValue
+        }
+    }
+
+    const subscribe = (subscriber: () => void): () => void => {
+        subscribers.add(subscriber)
+        const handleStorage = (event: StorageEvent) => {
+            if (event.key === storageKey || event.key === null) subscriber()
+        }
+        if (typeof window !== "undefined") window.addEventListener("storage", handleStorage)
+
+        return () => {
+            subscribers.delete(subscriber)
+            if (typeof window !== "undefined") window.removeEventListener("storage", handleStorage)
+        }
+    }
+
+    const notifySubscribers = (): void => {
+        subscribers.forEach((subscriber) => subscriber())
+    }
+
+    const useValue = (): T => useSyncExternalStore(subscribe, get, () => defaultValue)
+
+    const useSetting = (): [T, (value: T) => void] => {
+        const [storedValue, setStoredValue] = useLocalStorage<T>(storageKey, defaultValue, {
+            raw: false,
+            serializer: (value) => JSON.stringify(value),
+            deserializer: (value) => {
+                const parsed: unknown = JSON.parse(value)
+                if (!isValid(parsed)) {
+                    throw new TypeError(invalidMessage)
+                }
+                return parsed
+            },
+        })
+        const setValue = useCallback((value: T) => {
+            setStoredValue(value)
+            notifySubscribers()
+        }, [setStoredValue])
+
+        return [isValid(storedValue) ? storedValue : defaultValue, setValue]
+    }
+
+    return {get, useValue, useSetting}
+}
+
+const labelAutoprint = createLocalConfigurationOption<boolean>(
+    "LABEL_AUTOPRINT",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    "LABEL_AUTOPRINT must be a boolean",
+)
+
+export const getLabelAutoprint = labelAutoprint.get
+export const useLabelAutoprintEnabled = labelAutoprint.useValue
+export const useLabelAutoprint = labelAutoprint.useSetting
+
+const auditMarkImeiScans = createLocalConfigurationOption<boolean>(
+    "AUDIT_MARK_IMEI_SCANS",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    "AUDIT_MARK_IMEI_SCANS must be a boolean",
+)
+
+/** In Audit Mode, IMEI/Serial scans also switch on that product's label printing toggle. */
+export const useAuditMarkImeiScansEnabled = auditMarkImeiScans.useValue
+export const useAuditMarkImeiScans = auditMarkImeiScans.useSetting
+
+export const LABEL_SIZE_DEFAULT: LabelSize = "small_50x20"
+
+const labelSize = createLocalConfigurationOption<LabelSize>(
+    "LABEL_SIZE",
+    LABEL_SIZE_DEFAULT,
+    (value): value is LabelSize => (LABEL_SIZES as readonly unknown[]).includes(value),
+    `LABEL_SIZE must be one of ${LABEL_SIZES.join(", ")}`,
+)
+
+/** The label size loaded in the printer, used by every print job that doesn't choose its own size. */
+export const getLabelSize = labelSize.get
+export const useCurrentLabelSize = labelSize.useValue
+export const useLabelSize = labelSize.useSetting

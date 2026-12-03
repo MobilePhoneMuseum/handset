@@ -6,9 +6,12 @@ import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import {Alert, AlertTitle} from "./ui/alert";
-import {UserWarning01Icon} from "@hugeicons/core-free-icons";
+import {Login01Icon, UserWarning01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {InputOTP, InputOTPGroup, InputOTPSlot} from "./ui/input-otp";
+import {AppDbBadge} from "@/components/app-db-badge";
+import {Separator} from "./ui/separator";
+import type {SsoProvider} from "@/lib/auth/sso";
 
 interface Data {
     email: string;
@@ -23,6 +26,9 @@ interface AuthFormProps {
     onSubmit: (data: Data) => void;
     className?: string;
     showOtp?: boolean;
+    providers?: SsoProvider[];
+    /** Directus has disabled email and password login. */
+    disableDefault?: boolean;
 }
 
 export default function AuthForm({
@@ -32,6 +38,8 @@ export default function AuthForm({
                                      onSubmit,
                                      className,
                                      showOtp,
+                                     providers = [],
+                                     disableDefault,
                                      ...props
                                  }: AuthFormProps) {
     const [formData, setFormData] = useState({
@@ -58,9 +66,10 @@ export default function AuthForm({
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>
                 <CardHeader>
-                    <CardTitle>{title || "Login to MPM Directus"}</CardTitle>
+                    <CardTitle><h1>{title || "Login to MPM Directus"}</h1></CardTitle>
                     <CardDescription>
                         Use <b>Directus</b> credentials, please.
+                        <AppDbBadge size="sm"/>
                     </CardDescription>
                 </CardHeader>
                 {error ?
@@ -71,7 +80,35 @@ export default function AuthForm({
                         </Alert>
                     </CardContent> : null
                 }
-                <CardContent>
+                {providers.length > 0 ?
+                    <CardContent>
+                        <FieldGroup>
+                            {providers.map((provider) => (
+                                <Field key={provider.name}>
+                                    <Button
+                                        variant="outline"
+                                        nativeButton={false}
+                                        render={<a
+                                            href={`/api/auth/sign-in/sso?provider=${encodeURIComponent(provider.name)}`}/>}
+                                    >
+                                        <HugeiconsIcon icon={Login01Icon} strokeWidth={2}/>
+                                        Log in with {provider.label}
+                                    </Button>
+                                </Field>
+                            ))}
+                        </FieldGroup>
+                    </CardContent> : null
+                }
+                {providers.length > 0 && !disableDefault ?
+                    <CardContent>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
+                            <Separator className="flex-1"/>
+                            or
+                            <Separator className="flex-1"/>
+                        </div>
+                    </CardContent> : null
+                }
+                {disableDefault ? null : <CardContent>
                     <form onSubmit={handleFormSubmit}>
                         <FieldGroup>
                             <Field>
@@ -120,7 +157,7 @@ export default function AuthForm({
                             </Field>
                         </FieldGroup>
                     </form>
-                </CardContent>
+                </CardContent>}
             </Card>
         </div>
     )

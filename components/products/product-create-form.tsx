@@ -9,11 +9,15 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {
     Add01Icon,
-    BoxIcon,
+    BadgeInfoIcon,
+    BookSearchIcon,
     Camera01Icon,
     CheckmarkCircle02Icon,
     FlipPhoneIcon,
+    HoldPhoneIcon,
+    InformationCircleIcon,
     Loading03Icon,
+    Location08Icon,
     PrinterIcon,
     PrinterXIcon,
     UserIcon,
@@ -35,15 +39,18 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/
 import {Field, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {toast} from '@/components/ui/toast';
 import {usePrinter} from '@/hooks/use-printer';
-import {type Product} from '@/types/gql/schema';
+import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
 import {CREATE_PRODUCT, LOOKUP_PRODUCT_BY_IMEI} from '@/app/products/new/queries';
 import {productFormSchema, type ProductFormValues, productImeiSchema,} from '@/lib/validations/product';
 import {type ModelItem, ModelSelectOrCreate,} from '@/components/products/model-select-or-create';
 import {type DonorItem, DonorSelectOrCreate,} from '@/components/products/donor-select-or-create';
 import {ProductImageCapture} from '@/components/products/product-image-capture';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {ButtonGroup, ButtonGroupText} from "../ui/button-group";
 import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
+import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 export interface CreatedProductItem {
@@ -90,8 +97,9 @@ interface ExistingProductLookup {
 
 export function ProductCreateForm() {
     const router = useRouter();
+    const {isConnected, isPrinting, printLabel} = usePrinter();
+    const isLabelAutoprintEnabled = useLabelAutoprintEnabled();
     const apolloClient = useApolloClient();
-    const {isConnected, isPrinting, printProductLabel} = usePrinter();
 
     const [scanImei, setScanImei] = React.useState('');
     const [checkedImei, setCheckedImei] = React.useState<string | null>(null);
@@ -104,7 +112,13 @@ export function ProductCreateForm() {
     const shouldFocusImeiAfterSuccessCloseRef = React.useRef(false);
 
     const [createdProduct, setCreatedProduct] = React.useState<CreatedProductItem | null>(null);
+    const [createdProductLocation, setCreatedProductLocation] = React.useState<{
+        id: string;
+        name: string | null
+    } | null>(null);
+    const [isLocationDialogOpen, setIsLocationDialogOpen] = React.useState(false);
     const [isSuccessDialogOpen, setIsSuccessDialogOpen] = React.useState(false);
+    const [isImageUploading, setIsImageUploading] = React.useState(false);
 
     const [createProduct, {loading: isSubmitting}] = useMutation<{
         create_product_item: CreatedProductItem;
@@ -196,6 +210,7 @@ export function ProductCreateForm() {
 
     const onSubmit = async (values: ProductFormValues) => {
         if (!values.model || checkedImei === null || values.imei !== checkedImei) return;
+        if (createdProduct || isImageUploading) return;
         try {
             const res = await createProduct({
                 variables: {
@@ -221,12 +236,18 @@ export function ProductCreateForm() {
 
             const created = res?.data?.create_product_item;
             if (created) {
+                void invalidateProductCache(apolloClient);
                 toast.add({
                     type: 'success',
                     description: `Product #${created.id} registered successfully`,
                 });
                 setCreatedProduct(created);
+                setCreatedProductLocation(null);
+                setIsLocationDialogOpen(false);
                 setIsSuccessDialogOpen(true);
+                if (getLabelAutoprint()) {
+                    void handlePrintCreatedLabel(2, created);
+                }
             }
         } catch (err: unknown) {
             const errorMessage = err instanceof Error ? err.message : 'Failed to create product';
@@ -245,8 +266,8 @@ export function ProductCreateForm() {
         void form.handleSubmit(onSubmit)(event);
     };
 
-    const handlePrintCreatedLabel = async (copies: number) => {
-        if (!createdProduct) return;
+    const handlePrintCreatedLabel = async (copies: number, productToPrint = createdProduct) => {
+        if (!productToPrint) return;
         if (!isConnected) {
             toast.add({
                 type: 'error',
@@ -254,12 +275,16 @@ export function ProductCreateForm() {
             });
             return;
         }
+        if (isPrinting) {
+            toast.add({
+                type: 'error',
+                description: 'Printer is busy. Please wait for the current print job to finish.'
+            });
+            return;
+        }
 
         try {
-            const ok = await printProductLabel(createdProduct as unknown as Product, {
-                labelSize: 'small_47x20',
-                copies: copies,
-            });
+            const ok = await printLabel(productToPrint, productLabelTemplate, {copies});
             if (ok) {
                 toast.add({
                     type: 'success',
@@ -283,6 +308,8 @@ export function ProductCreateForm() {
         shouldFocusImeiAfterSuccessCloseRef.current = true;
         setIsSuccessDialogOpen(false);
         setCreatedProduct(null);
+        setCreatedProductLocation(null);
+        setIsLocationDialogOpen(false);
         setScanImei('');
         setCheckedImei(null);
         setImeiLookupError(null);
@@ -316,7 +343,7 @@ export function ProductCreateForm() {
                     <Card className="min-w-0 rounded-none border-border shadow-xs xl:flex-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                <HugeiconsIcon icon={BoxIcon} className="size-4 text-primary"/>
+                                <HugeiconsIcon icon={BookSearchIcon} className="size-4 text-primary"/>
                                 Scan IMEI / Serial Number
                             </CardTitle>
                             <CardDescription>
@@ -460,7 +487,7 @@ export function ProductCreateForm() {
                     <Card className="rounded-none border-border shadow-xs overflow-visible relative z-10">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                <HugeiconsIcon icon={BoxIcon} className="size-4 text-primary"/>
+                                <HugeiconsIcon icon={BadgeInfoIcon} className="size-4 text-primary"/>
                                 Physical Inventory Details
                             </CardTitle>
                             <CardDescription>
@@ -471,7 +498,7 @@ export function ProductCreateForm() {
                             <FieldGroup className="gap-4">
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Field>
-                                        <FieldLabel>Publication Status</FieldLabel>
+                                        <FieldLabel htmlFor="product-status">Publication Status</FieldLabel>
                                         <Select
                                             items={statusItems}
                                             value={form.watch('status')}
@@ -480,7 +507,7 @@ export function ProductCreateForm() {
                                             }}
                                             disabled={checkedImei === null || isSubmitting}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger id="product-status">
                                                 <SelectValue placeholder="Select Status"/>
                                             </SelectTrigger>
                                             <SelectContent>
@@ -493,8 +520,10 @@ export function ProductCreateForm() {
                                 </div>
 
                                 <Field>
-                                    <FieldLabel>Physical Condition & Distinctive Traits</FieldLabel>
+                                    <FieldLabel htmlFor="product-description">Physical Condition & Distinctive
+                                        Traits</FieldLabel>
                                     <Textarea
+                                        id="product-description"
                                         placeholder="e.g. Black housing, minor scuff on top bezel, includes original lithium battery and antenna..."
                                         rows={3}
                                         {...form.register('description')}
@@ -507,8 +536,9 @@ export function ProductCreateForm() {
                                 </Field>
 
                                 <Field>
-                                    <FieldLabel>Internal Notes</FieldLabel>
+                                    <FieldLabel htmlFor="product-note">Internal Notes</FieldLabel>
                                     <Textarea
+                                        id="product-note"
                                         placeholder="Internal notes, acquisition history, etc (e.g. Bin B4, donated during 2026 campaign)..."
                                         rows={3}
                                         {...form.register('note')}
@@ -539,30 +569,45 @@ export function ProductCreateForm() {
                                 getAccessToken={getAccessToken}
                                 value={form.watch('image_reference')}
                                 onChange={(file) => form.setValue('image_reference', file || null, {shouldValidate: true})}
+                                onUploadingChange={setIsImageUploading}
                                 disabled={checkedImei === null || isSubmitting}
                             />
                         </CardContent>
                     </Card>
 
                     {/* Submit Actions */}
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-end pt-2">
-                        <Button
-                            type="submit"
-                            disabled={checkedImei === null || isSubmitting}
-                            className="gap-2 sm:min-w-40"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                                    Registering...
-                                </>
-                            ) : (
-                                <>
-                                    <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
-                                    Register Product
-                                </>
+                    <div className="flex flex-col gap-3 pt-2">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-end">
+                            {isLabelAutoprintEnabled && (
+                                <Alert className="flex-1 sm:max-w-64 py-2">
+                                    <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
+                                    <AlertTitle>Label Autoprint is on</AlertTitle>
+                                </Alert>
                             )}
-                        </Button>
+                            <Button
+                                type="submit"
+                                disabled={checkedImei === null || isSubmitting || isImageUploading}
+                                className="gap-2 sm:min-w-40"
+                            >
+                                {isSubmitting ? (
+                                    <>
+                                        <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                        Registering...
+                                    </>
+                                ) : isImageUploading ? (
+                                    <>
+                                        <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                        Uploading Photo...
+                                    </>
+                                ) : (
+                                    <>
+                                        <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
+                                        Register Product
+                                    </>
+                                )}
+                            </Button>
+                        </div>
+
                     </div>
                 </fieldset>
             </form>
@@ -616,7 +661,16 @@ export function ProductCreateForm() {
             </Dialog>
 
             {/* Post-Creation Success Dialog */}
-            <Dialog open={isSuccessDialogOpen} onOpenChange={setIsSuccessDialogOpen}>
+            <Dialog
+                open={isSuccessDialogOpen}
+                onOpenChange={(open) => {
+                    if (open) {
+                        setIsSuccessDialogOpen(true);
+                    } else {
+                        handleCreateAnother();
+                    }
+                }}
+            >
                 <DialogContent
                     className="sm:max-w-xl"
                     finalFocus={() => {
@@ -672,37 +726,50 @@ export function ProductCreateForm() {
                     {/*        )}*/}
                     {/*    </div>*/}
                     {/*)}*/}
+                    <div className="flex flex-col flex-wrap sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <ButtonGroup>
+                                <ButtonGroupText render={<Label/>}
+                                                 className="border-input">{isPrinting ? (
+                                    <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                ) : (
+                                    <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
+                                )}
+                                    Print Labels:
+                                </ButtonGroupText>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handlePrintCreatedLabel(1)}
+                                    disabled={isPrinting || !isConnected}
+                                    className="px-3 bg-primary-foreground"
+                                >
+
+                                    1x
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handlePrintCreatedLabel(2)}
+                                    disabled={isPrinting || !isConnected}
+                                    className="px-3 bg-primary-foreground"
+                                >
+                                    2x
+                                </Button>
+                            </ButtonGroup>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="bg-primary-foreground"
+                                onClick={() => setIsLocationDialogOpen(true)}
+                                disabled={!createdProduct}
+                            >
+                                <HugeiconsIcon icon={Location08Icon}/>
+                                Set Location
+                            </Button>
+                        </div>
+                    </div>
                     <DialogFooter className="flex flex-col flex-wrap sm:justify-between gap-2">
-                        <ButtonGroup>
-                            <ButtonGroupText render={<Label/>}
-                                             className="border-input">{isPrinting ? (
-                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                            ) : (
-                                <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
-                            )}
-                                Print Labels:
-                            </ButtonGroupText>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => handlePrintCreatedLabel(1)}
-                                disabled={isPrinting || !isConnected}
-                                className="px-3 bg-secondary"
-                            >
-
-                                1x
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => handlePrintCreatedLabel(2)}
-                                disabled={isPrinting || !isConnected}
-                                className="px-3 bg-secondary"
-                            >
-                                2x
-                            </Button>
-                        </ButtonGroup>
-
                         <div className="flex items-center gap-2">
                             <Button
                                 type="button"
@@ -717,11 +784,18 @@ export function ProductCreateForm() {
                                 variant="secondary"
                                 onClick={() => router.push('/products')}
                             >
-                                <HugeiconsIcon icon={BoxIcon} className="size-3.5"/>
+                                <HugeiconsIcon icon={HoldPhoneIcon} className="size-3.5"/>
                                 Products List
                             </Button>
                         </div>
                     </DialogFooter>
+                    {createdProduct && <ChangeProductLocationDialog
+                        productId={createdProduct.id}
+                        currentLocation={createdProductLocation}
+                        open={isLocationDialogOpen}
+                        onOpenChange={setIsLocationDialogOpen}
+                        onLocationChanged={setCreatedProductLocation}
+                    />}
                 </DialogContent>
             </Dialog>
         </div>

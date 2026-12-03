@@ -8,6 +8,8 @@ import {toast} from '@/components/ui/toast';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Alert02Icon, CheckmarkCircle02Icon, Loading03Icon, PrinterIcon, UsbIcon,} from '@hugeicons/core-free-icons';
 import {Alert, AlertTitle} from "@/components/ui/alert";
+import {FieldSeparator} from "@/components/ui/field";
+import {LabelSizeField} from "@/components/printer/label-size-field";
 
 interface PrinterSettingsDialogProps {
     open: boolean;
@@ -79,11 +81,11 @@ export function PrinterSettingsDialog({
                     {/* Capability & Connection Status */}
                     <Alert>
                         {!isSupported ? (
-                            <HugeiconsIcon icon={Alert02Icon} className="size-3"/>
+                            <HugeiconsIcon icon={Alert02Icon} className="size-4"/>
                         ) : isConnected ? (
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3"/>
+                            <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4"/>
                         ) : (
-                            <HugeiconsIcon icon={UsbIcon} className="size-3"/>
+                            <HugeiconsIcon icon={UsbIcon} className="size-4"/>
                         )}
                         <AlertTitle>{!isSupported
                             ? 'WebUSB is not supported in this browser'
@@ -123,6 +125,13 @@ export function PrinterSettingsDialog({
                             Label printing requires a browser with WebUSB support (Google Chrome, Microsoft Edge,
                             Opera) and a secure context (HTTPS/localhost).
                         </div>
+                    )}
+
+                    {isConnected && (
+                        <>
+                            <FieldSeparator/>
+                            <LabelSizeField/>
+                        </>
                     )}
                 </div>
 

@@ -12,6 +12,7 @@ export type Scalars = {
     Float: { input: number; output: number; }
     Date: { input: unknown; output: unknown; }
     GraphQLBigInt: { input: unknown; output: unknown; }
+    GraphQLGeoJSON: { input: unknown; output: unknown; }
     GraphQLStringOrFloat: { input: unknown; output: unknown; }
     Hash: { input: unknown; output: unknown; }
     JSON: { input: unknown; output: unknown; }
@@ -25,6 +26,10 @@ export enum EventEnum {
 
 export type Mutation = {
     __typename?: 'Mutation';
+    create_archive_location_item?: Maybe<Archive_Location>;
+    create_archive_location_items: Array<Archive_Location>;
+    create_asset_item?: Maybe<Asset>;
+    create_asset_items: Array<Asset>;
     create_blog_item?: Maybe<Blog>;
     create_blog_items: Array<Blog>;
     create_blog_like_item?: Maybe<Blog_Like>;
@@ -53,6 +58,8 @@ export type Mutation = {
     create_list_items: Array<List>;
     create_model_directus_files_item?: Maybe<Model_Directus_Files>;
     create_model_directus_files_items: Array<Model_Directus_Files>;
+    create_model_files_1_item?: Maybe<Model_Files_1>;
+    create_model_files_1_items: Array<Model_Files_1>;
     create_model_files_item?: Maybe<Model_Files>;
     create_model_files_items: Array<Model_Files>;
     create_model_item?: Maybe<Model>;
@@ -71,6 +78,8 @@ export type Mutation = {
     create_product_items: Array<Product>;
     create_related_model_item?: Maybe<Related_Model>;
     create_related_model_items: Array<Related_Model>;
+    create_related_product_item?: Maybe<Related_Product>;
+    create_related_product_items: Array<Related_Product>;
     create_release_item?: Maybe<Release>;
     create_release_items: Array<Release>;
     create_reset_build_process_item?: Maybe<Reset_Build_Process>;
@@ -81,6 +90,10 @@ export type Mutation = {
     create_sponsors_items: Array<Sponsors>;
     create_team_item?: Maybe<Team>;
     create_team_items: Array<Team>;
+    delete_archive_location_item?: Maybe<Delete_One>;
+    delete_archive_location_items?: Maybe<Delete_Many>;
+    delete_asset_item?: Maybe<Delete_One>;
+    delete_asset_items?: Maybe<Delete_Many>;
     delete_blog_item?: Maybe<Delete_One>;
     delete_blog_items?: Maybe<Delete_Many>;
     delete_blog_like_item?: Maybe<Delete_One>;
@@ -109,6 +122,8 @@ export type Mutation = {
     delete_list_items?: Maybe<Delete_Many>;
     delete_model_directus_files_item?: Maybe<Delete_One>;
     delete_model_directus_files_items?: Maybe<Delete_Many>;
+    delete_model_files_1_item?: Maybe<Delete_One>;
+    delete_model_files_1_items?: Maybe<Delete_Many>;
     delete_model_files_item?: Maybe<Delete_One>;
     delete_model_files_items?: Maybe<Delete_Many>;
     delete_model_item?: Maybe<Delete_One>;
@@ -127,6 +142,8 @@ export type Mutation = {
     delete_product_items?: Maybe<Delete_Many>;
     delete_related_model_item?: Maybe<Delete_One>;
     delete_related_model_items?: Maybe<Delete_Many>;
+    delete_related_product_item?: Maybe<Delete_One>;
+    delete_related_product_items?: Maybe<Delete_Many>;
     delete_release_item?: Maybe<Delete_One>;
     delete_release_items?: Maybe<Delete_Many>;
     delete_reset_build_process_item?: Maybe<Delete_One>;
@@ -137,6 +154,12 @@ export type Mutation = {
     delete_sponsors_items?: Maybe<Delete_Many>;
     delete_team_item?: Maybe<Delete_One>;
     delete_team_items?: Maybe<Delete_Many>;
+    update_archive_location_batch: Array<Archive_Location>;
+    update_archive_location_item?: Maybe<Archive_Location>;
+    update_archive_location_items: Array<Archive_Location>;
+    update_asset_batch: Array<Asset>;
+    update_asset_item?: Maybe<Asset>;
+    update_asset_items: Array<Asset>;
     update_blog_batch: Array<Blog>;
     update_blog_item?: Maybe<Blog>;
     update_blog_items: Array<Blog>;
@@ -180,6 +203,9 @@ export type Mutation = {
     update_model_directus_files_batch: Array<Model_Directus_Files>;
     update_model_directus_files_item?: Maybe<Model_Directus_Files>;
     update_model_directus_files_items: Array<Model_Directus_Files>;
+    update_model_files_1_batch: Array<Model_Files_1>;
+    update_model_files_1_item?: Maybe<Model_Files_1>;
+    update_model_files_1_items: Array<Model_Files_1>;
     update_model_files_batch: Array<Model_Files>;
     update_model_files_item?: Maybe<Model_Files>;
     update_model_files_items: Array<Model_Files>;
@@ -206,6 +232,9 @@ export type Mutation = {
     update_related_model_batch: Array<Related_Model>;
     update_related_model_item?: Maybe<Related_Model>;
     update_related_model_items: Array<Related_Model>;
+    update_related_product_batch: Array<Related_Product>;
+    update_related_product_item?: Maybe<Related_Product>;
+    update_related_product_items: Array<Related_Product>;
     update_release_batch: Array<Release>;
     update_release_item?: Maybe<Release>;
     update_release_items: Array<Release>;
@@ -221,6 +250,38 @@ export type Mutation = {
     update_team_batch: Array<Team>;
     update_team_item?: Maybe<Team>;
     update_team_items: Array<Team>;
+};
+
+
+export type MutationCreate_Archive_Location_ItemArgs = {
+    data: Create_Archive_Location_Input;
+};
+
+
+export type MutationCreate_Archive_Location_ItemsArgs = {
+    data?: InputMaybe<Array<Create_Archive_Location_Input>>;
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationCreate_Asset_ItemArgs = {
+    data: Create_Asset_Input;
+};
+
+
+export type MutationCreate_Asset_ItemsArgs = {
+    data?: InputMaybe<Array<Create_Asset_Input>>;
+    filter?: InputMaybe<Asset_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
@@ -448,6 +509,22 @@ export type MutationCreate_Model_Directus_Files_ItemsArgs = {
 };
 
 
+export type MutationCreate_Model_Files_1_ItemArgs = {
+    data: Create_Model_Files_1_Input;
+};
+
+
+export type MutationCreate_Model_Files_1_ItemsArgs = {
+    data?: InputMaybe<Array<Create_Model_Files_1_Input>>;
+    filter?: InputMaybe<Model_Files_1_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
 export type MutationCreate_Model_Files_ItemArgs = {
     data: Create_Model_Files_Input;
 };
@@ -592,6 +669,22 @@ export type MutationCreate_Related_Model_ItemsArgs = {
 };
 
 
+export type MutationCreate_Related_Product_ItemArgs = {
+    data: Create_Related_Product_Input;
+};
+
+
+export type MutationCreate_Related_Product_ItemsArgs = {
+    data?: InputMaybe<Array<Create_Related_Product_Input>>;
+    filter?: InputMaybe<Related_Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
 export type MutationCreate_Release_ItemArgs = {
     data: Create_Release_Input;
 };
@@ -669,6 +762,26 @@ export type MutationCreate_Team_ItemsArgs = {
     page?: InputMaybe<Scalars['Int']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationDelete_Archive_Location_ItemArgs = {
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationDelete_Archive_Location_ItemsArgs = {
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+};
+
+
+export type MutationDelete_Asset_ItemArgs = {
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationDelete_Asset_ItemsArgs = {
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
 };
 
 
@@ -812,6 +925,16 @@ export type MutationDelete_Model_Directus_Files_ItemsArgs = {
 };
 
 
+export type MutationDelete_Model_Files_1_ItemArgs = {
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationDelete_Model_Files_1_ItemsArgs = {
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+};
+
+
 export type MutationDelete_Model_Files_ItemArgs = {
     id: Scalars['ID']['input'];
 };
@@ -902,6 +1025,16 @@ export type MutationDelete_Related_Model_ItemsArgs = {
 };
 
 
+export type MutationDelete_Related_Product_ItemArgs = {
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationDelete_Related_Product_ItemsArgs = {
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+};
+
+
 export type MutationDelete_Release_ItemArgs = {
     id: Scalars['ID']['input'];
 };
@@ -949,6 +1082,64 @@ export type MutationDelete_Team_ItemArgs = {
 
 export type MutationDelete_Team_ItemsArgs = {
     ids: Array<InputMaybe<Scalars['ID']['input']>>;
+};
+
+
+export type MutationUpdate_Archive_Location_BatchArgs = {
+    data?: InputMaybe<Array<Update_Archive_Location_Input>>;
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationUpdate_Archive_Location_ItemArgs = {
+    data: Update_Archive_Location_Input;
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdate_Archive_Location_ItemsArgs = {
+    data: Update_Archive_Location_Input;
+    filter?: InputMaybe<Archive_Location_Filter>;
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationUpdate_Asset_BatchArgs = {
+    data?: InputMaybe<Array<Update_Asset_Input>>;
+    filter?: InputMaybe<Asset_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationUpdate_Asset_ItemArgs = {
+    data: Update_Asset_Input;
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdate_Asset_ItemsArgs = {
+    data: Update_Asset_Input;
+    filter?: InputMaybe<Asset_Filter>;
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 
@@ -1369,6 +1560,35 @@ export type MutationUpdate_Model_Directus_Files_ItemsArgs = {
 };
 
 
+export type MutationUpdate_Model_Files_1_BatchArgs = {
+    data?: InputMaybe<Array<Update_Model_Files_1_Input>>;
+    filter?: InputMaybe<Model_Files_1_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationUpdate_Model_Files_1_ItemArgs = {
+    data: Update_Model_Files_1_Input;
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdate_Model_Files_1_ItemsArgs = {
+    data: Update_Model_Files_1_Input;
+    filter?: InputMaybe<Model_Files_1_Filter>;
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
 export type MutationUpdate_Model_Files_BatchArgs = {
     data?: InputMaybe<Array<Update_Model_Files_Input>>;
     filter?: InputMaybe<Model_Files_Filter>;
@@ -1619,6 +1839,35 @@ export type MutationUpdate_Related_Model_ItemsArgs = {
 };
 
 
+export type MutationUpdate_Related_Product_BatchArgs = {
+    data?: InputMaybe<Array<Update_Related_Product_Input>>;
+    filter?: InputMaybe<Related_Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type MutationUpdate_Related_Product_ItemArgs = {
+    data: Update_Related_Product_Input;
+    id: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdate_Related_Product_ItemsArgs = {
+    data: Update_Related_Product_Input;
+    filter?: InputMaybe<Related_Product_Filter>;
+    ids: Array<InputMaybe<Scalars['ID']['input']>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
 export type MutationUpdate_Release_BatchArgs = {
     data?: InputMaybe<Array<Update_Release_Input>>;
     filter?: InputMaybe<Release_Filter>;
@@ -1765,90 +2014,200 @@ export type MutationUpdate_Team_ItemsArgs = {
 
 export type Query = {
     __typename?: 'Query';
+    archive_location: Array<Archive_Location>;
+    archive_location_aggregated: Array<Archive_Location_Aggregated>;
+    archive_location_by_id?: Maybe<Archive_Location>;
+    archive_location_by_version?: Maybe<Version_Archive_Location>;
+    asset: Array<Asset>;
+    asset_aggregated: Array<Asset_Aggregated>;
+    asset_by_id?: Maybe<Asset>;
+    asset_by_version?: Maybe<Version_Asset>;
     blog: Array<Blog>;
     blog_aggregated: Array<Blog_Aggregated>;
     blog_by_id?: Maybe<Blog>;
+    blog_by_version?: Maybe<Version_Blog>;
     blog_like: Array<Blog_Like>;
     blog_like_aggregated: Array<Blog_Like_Aggregated>;
     blog_like_by_id?: Maybe<Blog_Like>;
+    blog_like_by_version?: Maybe<Version_Blog_Like>;
     brand: Array<Brand>;
     brand_aggregated: Array<Brand_Aggregated>;
     brand_by_id?: Maybe<Brand>;
+    brand_by_version?: Maybe<Version_Brand>;
     build_log: Array<Build_Log>;
     build_log_aggregated: Array<Build_Log_Aggregated>;
     build_log_by_id?: Maybe<Build_Log>;
+    build_log_by_version?: Maybe<Version_Build_Log>;
     contact_form: Array<Contact_Form>;
     contact_form_aggregated: Array<Contact_Form_Aggregated>;
     contact_form_by_id?: Maybe<Contact_Form>;
+    contact_form_by_version?: Maybe<Version_Contact_Form>;
     donor: Array<Donor>;
     donor_aggregated: Array<Donor_Aggregated>;
     donor_by_id?: Maybe<Donor>;
+    donor_by_version?: Maybe<Version_Donor>;
     educational_docs: Array<Educational_Docs>;
     educational_docs_aggregated: Array<Educational_Docs_Aggregated>;
     educational_docs_by_id?: Maybe<Educational_Docs>;
+    educational_docs_by_version?: Maybe<Version_Educational_Docs>;
     form_factor: Array<Form_Factor>;
     form_factor_aggregated: Array<Form_Factor_Aggregated>;
     form_factor_by_id?: Maybe<Form_Factor>;
+    form_factor_by_version?: Maybe<Version_Form_Factor>;
     git_pull: Array<Git_Pull>;
     git_pull_aggregated: Array<Git_Pull_Aggregated>;
     git_pull_by_id?: Maybe<Git_Pull>;
+    git_pull_by_version?: Maybe<Version_Git_Pull>;
     homepage_slides: Array<Homepage_Slides>;
     homepage_slides_aggregated: Array<Homepage_Slides_Aggregated>;
     homepage_slides_by_id?: Maybe<Homepage_Slides>;
+    homepage_slides_by_version?: Maybe<Version_Homepage_Slides>;
     import_raw: Array<Import_Raw>;
     import_raw_aggregated: Array<Import_Raw_Aggregated>;
     import_raw_by_id?: Maybe<Import_Raw>;
+    import_raw_by_version?: Maybe<Version_Import_Raw>;
     import_update: Array<Import_Update>;
     import_update_aggregated: Array<Import_Update_Aggregated>;
     import_update_by_id?: Maybe<Import_Update>;
+    import_update_by_version?: Maybe<Version_Import_Update>;
     list: Array<List>;
     list_aggregated: Array<List_Aggregated>;
     list_by_id?: Maybe<List>;
+    list_by_version?: Maybe<Version_List>;
     model: Array<Model>;
     model_aggregated: Array<Model_Aggregated>;
     model_by_id?: Maybe<Model>;
+    model_by_version?: Maybe<Version_Model>;
     model_directus_files: Array<Model_Directus_Files>;
     model_directus_files_aggregated: Array<Model_Directus_Files_Aggregated>;
     model_directus_files_by_id?: Maybe<Model_Directus_Files>;
+    model_directus_files_by_version?: Maybe<Version_Model_Directus_Files>;
     model_files: Array<Model_Files>;
+    model_files_1: Array<Model_Files_1>;
+    model_files_1_aggregated: Array<Model_Files_1_Aggregated>;
+    model_files_1_by_id?: Maybe<Model_Files_1>;
+    model_files_1_by_version?: Maybe<Version_Model_Files_1>;
     model_files_aggregated: Array<Model_Files_Aggregated>;
     model_files_by_id?: Maybe<Model_Files>;
+    model_files_by_version?: Maybe<Version_Model_Files>;
     model_like: Array<Model_Like>;
     model_like_aggregated: Array<Model_Like_Aggregated>;
     model_like_by_id?: Maybe<Model_Like>;
+    model_like_by_version?: Maybe<Version_Model_Like>;
     model_list: Array<Model_List>;
     model_list_aggregated: Array<Model_List_Aggregated>;
     model_list_by_id?: Maybe<Model_List>;
+    model_list_by_version?: Maybe<Version_Model_List>;
     model_tag: Array<Model_Tag>;
     model_tag_aggregated: Array<Model_Tag_Aggregated>;
     model_tag_by_id?: Maybe<Model_Tag>;
+    model_tag_by_version?: Maybe<Version_Model_Tag>;
     most_wanted: Array<Most_Wanted>;
     most_wanted_aggregated: Array<Most_Wanted_Aggregated>;
     most_wanted_by_id?: Maybe<Most_Wanted>;
+    most_wanted_by_version?: Maybe<Version_Most_Wanted>;
     page: Array<Page>;
     page_aggregated: Array<Page_Aggregated>;
     page_by_id?: Maybe<Page>;
+    page_by_version?: Maybe<Version_Page>;
     product: Array<Product>;
     product_aggregated: Array<Product_Aggregated>;
     product_by_id?: Maybe<Product>;
+    product_by_version?: Maybe<Version_Product>;
     related_model: Array<Related_Model>;
     related_model_aggregated: Array<Related_Model_Aggregated>;
     related_model_by_id?: Maybe<Related_Model>;
+    related_model_by_version?: Maybe<Version_Related_Model>;
+    related_product: Array<Related_Product>;
+    related_product_aggregated: Array<Related_Product_Aggregated>;
+    related_product_by_id?: Maybe<Related_Product>;
+    related_product_by_version?: Maybe<Version_Related_Product>;
     release: Array<Release>;
     release_aggregated: Array<Release_Aggregated>;
     release_by_id?: Maybe<Release>;
+    release_by_version?: Maybe<Version_Release>;
     reset_build_process: Array<Reset_Build_Process>;
     reset_build_process_aggregated: Array<Reset_Build_Process_Aggregated>;
     reset_build_process_by_id?: Maybe<Reset_Build_Process>;
+    reset_build_process_by_version?: Maybe<Version_Reset_Build_Process>;
     resources: Array<Resources>;
     resources_aggregated: Array<Resources_Aggregated>;
     resources_by_id?: Maybe<Resources>;
+    resources_by_version?: Maybe<Version_Resources>;
     sponsors: Array<Sponsors>;
     sponsors_aggregated: Array<Sponsors_Aggregated>;
     sponsors_by_id?: Maybe<Sponsors>;
+    sponsors_by_version?: Maybe<Version_Sponsors>;
     team: Array<Team>;
     team_aggregated: Array<Team_Aggregated>;
     team_by_id?: Maybe<Team>;
+    team_by_version?: Maybe<Version_Team>;
+};
+
+
+export type QueryArchive_LocationArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryArchive_Location_AggregatedArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
+    groupBy?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryArchive_Location_By_IdArgs = {
+    id: Scalars['ID']['input'];
+    version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryArchive_Location_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
+export type QueryAssetArgs = {
+    filter?: InputMaybe<Asset_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryAsset_AggregatedArgs = {
+    filter?: InputMaybe<Asset_Filter>;
+    groupBy?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryAsset_By_IdArgs = {
+    id: Scalars['ID']['input'];
+    version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryAsset_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -1879,6 +2238,12 @@ export type QueryBlog_By_IdArgs = {
 };
 
 
+export type QueryBlog_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryBlog_LikeArgs = {
     filter?: InputMaybe<Blog_Like_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -1903,6 +2268,12 @@ export type QueryBlog_Like_AggregatedArgs = {
 export type QueryBlog_Like_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryBlog_Like_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -1933,6 +2304,12 @@ export type QueryBrand_By_IdArgs = {
 };
 
 
+export type QueryBrand_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryBuild_LogArgs = {
     filter?: InputMaybe<Build_Log_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -1957,6 +2334,12 @@ export type QueryBuild_Log_AggregatedArgs = {
 export type QueryBuild_Log_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryBuild_Log_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -1987,6 +2370,12 @@ export type QueryContact_Form_By_IdArgs = {
 };
 
 
+export type QueryContact_Form_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryDonorArgs = {
     filter?: InputMaybe<Donor_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2011,6 +2400,12 @@ export type QueryDonor_AggregatedArgs = {
 export type QueryDonor_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryDonor_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2041,6 +2436,12 @@ export type QueryEducational_Docs_By_IdArgs = {
 };
 
 
+export type QueryEducational_Docs_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryForm_FactorArgs = {
     filter?: InputMaybe<Form_Factor_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2065,6 +2466,12 @@ export type QueryForm_Factor_AggregatedArgs = {
 export type QueryForm_Factor_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryForm_Factor_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2095,6 +2502,12 @@ export type QueryGit_Pull_By_IdArgs = {
 };
 
 
+export type QueryGit_Pull_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryHomepage_SlidesArgs = {
     filter?: InputMaybe<Homepage_Slides_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2119,6 +2532,12 @@ export type QueryHomepage_Slides_AggregatedArgs = {
 export type QueryHomepage_Slides_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryHomepage_Slides_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2149,6 +2568,12 @@ export type QueryImport_Raw_By_IdArgs = {
 };
 
 
+export type QueryImport_Raw_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryImport_UpdateArgs = {
     filter?: InputMaybe<Import_Update_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2173,6 +2598,12 @@ export type QueryImport_Update_AggregatedArgs = {
 export type QueryImport_Update_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryImport_Update_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2203,6 +2634,12 @@ export type QueryList_By_IdArgs = {
 };
 
 
+export type QueryList_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryModelArgs = {
     filter?: InputMaybe<Model_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2227,6 +2664,12 @@ export type QueryModel_AggregatedArgs = {
 export type QueryModel_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryModel_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2257,6 +2700,12 @@ export type QueryModel_Directus_Files_By_IdArgs = {
 };
 
 
+export type QueryModel_Directus_Files_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryModel_FilesArgs = {
     filter?: InputMaybe<Model_Files_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2264,6 +2713,39 @@ export type QueryModel_FilesArgs = {
     page?: InputMaybe<Scalars['Int']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryModel_Files_1Args = {
+    filter?: InputMaybe<Model_Files_1_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryModel_Files_1_AggregatedArgs = {
+    filter?: InputMaybe<Model_Files_1_Filter>;
+    groupBy?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryModel_Files_1_By_IdArgs = {
+    id: Scalars['ID']['input'];
+    version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryModel_Files_1_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2281,6 +2763,12 @@ export type QueryModel_Files_AggregatedArgs = {
 export type QueryModel_Files_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryModel_Files_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2311,6 +2799,12 @@ export type QueryModel_Like_By_IdArgs = {
 };
 
 
+export type QueryModel_Like_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryModel_ListArgs = {
     filter?: InputMaybe<Model_List_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2335,6 +2829,12 @@ export type QueryModel_List_AggregatedArgs = {
 export type QueryModel_List_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryModel_List_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2365,6 +2865,12 @@ export type QueryModel_Tag_By_IdArgs = {
 };
 
 
+export type QueryModel_Tag_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryMost_WantedArgs = {
     filter?: InputMaybe<Most_Wanted_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2389,6 +2895,12 @@ export type QueryMost_Wanted_AggregatedArgs = {
 export type QueryMost_Wanted_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryMost_Wanted_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2419,6 +2931,12 @@ export type QueryPage_By_IdArgs = {
 };
 
 
+export type QueryPage_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryProductArgs = {
     filter?: InputMaybe<Product_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2443,6 +2961,12 @@ export type QueryProduct_AggregatedArgs = {
 export type QueryProduct_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryProduct_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2473,6 +2997,45 @@ export type QueryRelated_Model_By_IdArgs = {
 };
 
 
+export type QueryRelated_Model_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
+export type QueryRelated_ProductArgs = {
+    filter?: InputMaybe<Related_Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryRelated_Product_AggregatedArgs = {
+    filter?: InputMaybe<Related_Product_Filter>;
+    groupBy?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type QueryRelated_Product_By_IdArgs = {
+    id: Scalars['ID']['input'];
+    version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryRelated_Product_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryReleaseArgs = {
     filter?: InputMaybe<Release_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2497,6 +3060,12 @@ export type QueryRelease_AggregatedArgs = {
 export type QueryRelease_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryRelease_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2527,6 +3096,12 @@ export type QueryReset_Build_Process_By_IdArgs = {
 };
 
 
+export type QueryReset_Build_Process_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryResourcesArgs = {
     filter?: InputMaybe<Resources_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2551,6 +3126,12 @@ export type QueryResources_AggregatedArgs = {
 export type QueryResources_By_IdArgs = {
     id: Scalars['ID']['input'];
     version?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryResources_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
 };
 
 
@@ -2581,6 +3162,12 @@ export type QuerySponsors_By_IdArgs = {
 };
 
 
+export type QuerySponsors_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
+
 export type QueryTeamArgs = {
     filter?: InputMaybe<Team_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
@@ -2607,8 +3194,16 @@ export type QueryTeam_By_IdArgs = {
     version?: InputMaybe<Scalars['String']['input']>;
 };
 
+
+export type QueryTeam_By_VersionArgs = {
+    id: Scalars['ID']['input'];
+    version: Scalars['String']['input'];
+};
+
 export type Subscription = {
     __typename?: 'Subscription';
+    archive_location_mutated?: Maybe<Archive_Location_Mutated>;
+    asset_mutated?: Maybe<Asset_Mutated>;
     blog_like_mutated?: Maybe<Blog_Like_Mutated>;
     blog_mutated?: Maybe<Blog_Mutated>;
     brand_mutated?: Maybe<Brand_Mutated>;
@@ -2641,6 +3236,7 @@ export type Subscription = {
     import_update_mutated?: Maybe<Import_Update_Mutated>;
     list_mutated?: Maybe<List_Mutated>;
     model_directus_files_mutated?: Maybe<Model_Directus_Files_Mutated>;
+    model_files_1_mutated?: Maybe<Model_Files_1_Mutated>;
     model_files_mutated?: Maybe<Model_Files_Mutated>;
     model_like_mutated?: Maybe<Model_Like_Mutated>;
     model_list_mutated?: Maybe<Model_List_Mutated>;
@@ -2650,11 +3246,22 @@ export type Subscription = {
     page_mutated?: Maybe<Page_Mutated>;
     product_mutated?: Maybe<Product_Mutated>;
     related_model_mutated?: Maybe<Related_Model_Mutated>;
+    related_product_mutated?: Maybe<Related_Product_Mutated>;
     release_mutated?: Maybe<Release_Mutated>;
     reset_build_process_mutated?: Maybe<Reset_Build_Process_Mutated>;
     resources_mutated?: Maybe<Resources_Mutated>;
     sponsors_mutated?: Maybe<Sponsors_Mutated>;
     team_mutated?: Maybe<Team_Mutated>;
+};
+
+
+export type SubscriptionArchive_Location_MutatedArgs = {
+    event?: InputMaybe<EventEnum>;
+};
+
+
+export type SubscriptionAsset_MutatedArgs = {
+    event?: InputMaybe<EventEnum>;
 };
 
 
@@ -2818,6 +3425,11 @@ export type SubscriptionModel_Directus_Files_MutatedArgs = {
 };
 
 
+export type SubscriptionModel_Files_1_MutatedArgs = {
+    event?: InputMaybe<EventEnum>;
+};
+
+
 export type SubscriptionModel_Files_MutatedArgs = {
     event?: InputMaybe<EventEnum>;
 };
@@ -2863,6 +3475,11 @@ export type SubscriptionRelated_Model_MutatedArgs = {
 };
 
 
+export type SubscriptionRelated_Product_MutatedArgs = {
+    event?: InputMaybe<EventEnum>;
+};
+
+
 export type SubscriptionRelease_MutatedArgs = {
     event?: InputMaybe<EventEnum>;
 };
@@ -2885,6 +3502,325 @@ export type SubscriptionSponsors_MutatedArgs = {
 
 export type SubscriptionTeam_MutatedArgs = {
     event?: InputMaybe<EventEnum>;
+};
+
+export type Archive_Location = {
+    __typename?: 'archive_location';
+    assets?: Maybe<Array<Maybe<Asset>>>;
+    assets_func?: Maybe<Count_Functions>;
+    contains?: Maybe<Array<Maybe<Archive_Location>>>;
+    contains_func?: Maybe<Count_Functions>;
+    contains_products?: Maybe<Array<Maybe<Product>>>;
+    contains_products_func?: Maybe<Count_Functions>;
+    date_created?: Maybe<Scalars['Date']['output']>;
+    date_created_func?: Maybe<Datetime_Functions>;
+    date_updated?: Maybe<Scalars['Date']['output']>;
+    date_updated_func?: Maybe<Datetime_Functions>;
+    description?: Maybe<Scalars['String']['output']>;
+    geo?: Maybe<Scalars['GraphQLGeoJSON']['output']>;
+    id: Scalars['ID']['output'];
+    location?: Maybe<Archive_Location>;
+    name?: Maybe<Scalars['String']['output']>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    scanned_on_func?: Maybe<Datetime_Functions>;
+    slug?: Maybe<Scalars['String']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    type?: Maybe<Scalars['String']['output']>;
+    user_created?: Maybe<Directus_Users>;
+    user_updated?: Maybe<Directus_Users>;
+};
+
+
+export type Archive_LocationAssetsArgs = {
+    filter?: InputMaybe<Asset_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Archive_LocationContainsArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Archive_LocationContains_ProductsArgs = {
+    filter?: InputMaybe<Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Archive_LocationLocationArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Archive_LocationUser_CreatedArgs = {
+    filter?: InputMaybe<Directus_Users_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Archive_LocationUser_UpdatedArgs = {
+    filter?: InputMaybe<Directus_Users_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+export type Archive_Location_Aggregated = {
+    __typename?: 'archive_location_aggregated';
+    avg?: Maybe<Archive_Location_Aggregated_Fields>;
+    avgDistinct?: Maybe<Archive_Location_Aggregated_Fields>;
+    count?: Maybe<Archive_Location_Aggregated_Count>;
+    countAll?: Maybe<Scalars['Int']['output']>;
+    countDistinct?: Maybe<Archive_Location_Aggregated_Count>;
+    group?: Maybe<Scalars['JSON']['output']>;
+    max?: Maybe<Archive_Location_Aggregated_Fields>;
+    min?: Maybe<Archive_Location_Aggregated_Fields>;
+    sum?: Maybe<Archive_Location_Aggregated_Fields>;
+    sumDistinct?: Maybe<Archive_Location_Aggregated_Fields>;
+};
+
+export type Archive_Location_Aggregated_Count = {
+    __typename?: 'archive_location_aggregated_count';
+    assets?: Maybe<Scalars['Int']['output']>;
+    contains?: Maybe<Scalars['Int']['output']>;
+    contains_products?: Maybe<Scalars['Int']['output']>;
+    date_created?: Maybe<Scalars['Int']['output']>;
+    date_updated?: Maybe<Scalars['Int']['output']>;
+    description?: Maybe<Scalars['Int']['output']>;
+    geo?: Maybe<Scalars['Int']['output']>;
+    id?: Maybe<Scalars['Int']['output']>;
+    location?: Maybe<Scalars['Int']['output']>;
+    name?: Maybe<Scalars['Int']['output']>;
+    scanned_on?: Maybe<Scalars['Int']['output']>;
+    slug?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['Int']['output']>;
+    type?: Maybe<Scalars['Int']['output']>;
+    user_created?: Maybe<Scalars['Int']['output']>;
+    user_updated?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Archive_Location_Aggregated_Fields = {
+    __typename?: 'archive_location_aggregated_fields';
+    id?: Maybe<Scalars['Float']['output']>;
+    location?: Maybe<Scalars['Float']['output']>;
+};
+
+export type Archive_Location_Filter = {
+    _and?: InputMaybe<Array<InputMaybe<Archive_Location_Filter>>>;
+    _or?: InputMaybe<Array<InputMaybe<Archive_Location_Filter>>>;
+    assets?: InputMaybe<Asset_Filter>;
+    assets_func?: InputMaybe<Count_Function_Filter_Operators>;
+    contains?: InputMaybe<Archive_Location_Filter>;
+    contains_func?: InputMaybe<Count_Function_Filter_Operators>;
+    contains_products?: InputMaybe<Product_Filter>;
+    contains_products_func?: InputMaybe<Count_Function_Filter_Operators>;
+    date_created?: InputMaybe<Date_Filter_Operators>;
+    date_created_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    date_updated?: InputMaybe<Date_Filter_Operators>;
+    date_updated_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    description?: InputMaybe<String_Filter_Operators>;
+    geo?: InputMaybe<Geometry_Filter_Operators>;
+    id?: InputMaybe<Number_Filter_Operators>;
+    location?: InputMaybe<Archive_Location_Filter>;
+    name?: InputMaybe<String_Filter_Operators>;
+    scanned_on?: InputMaybe<Date_Filter_Operators>;
+    scanned_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    slug?: InputMaybe<String_Filter_Operators>;
+    status?: InputMaybe<String_Filter_Operators>;
+    type?: InputMaybe<String_Filter_Operators>;
+    user_created?: InputMaybe<Directus_Users_Filter>;
+    user_updated?: InputMaybe<Directus_Users_Filter>;
+};
+
+export type Archive_Location_Mutated = {
+    __typename?: 'archive_location_mutated';
+    data?: Maybe<Archive_Location>;
+    event?: Maybe<EventEnum>;
+    key: Scalars['ID']['output'];
+};
+
+export type Asset = {
+    __typename?: 'asset';
+    date_created?: Maybe<Scalars['Date']['output']>;
+    date_created_func?: Maybe<Datetime_Functions>;
+    date_updated?: Maybe<Scalars['Date']['output']>;
+    date_updated_func?: Maybe<Datetime_Functions>;
+    description?: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    /** Whether the article is to be treated as a museum piece. */
+    is_museum_article?: Maybe<Scalars['Boolean']['output']>;
+    lifecycle?: Maybe<Scalars['String']['output']>;
+    location?: Maybe<Archive_Location>;
+    name?: Maybe<Scalars['String']['output']>;
+    product?: Maybe<Product>;
+    reference_photo?: Maybe<Directus_Files>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    scanned_on_func?: Maybe<Datetime_Functions>;
+    serial?: Maybe<Scalars['String']['output']>;
+    type?: Maybe<Scalars['String']['output']>;
+    user_created?: Maybe<Directus_Users>;
+    user_updated?: Maybe<Directus_Users>;
+};
+
+
+export type AssetLocationArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type AssetProductArgs = {
+    filter?: InputMaybe<Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type AssetReference_PhotoArgs = {
+    filter?: InputMaybe<Directus_Files_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type AssetUser_CreatedArgs = {
+    filter?: InputMaybe<Directus_Users_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type AssetUser_UpdatedArgs = {
+    filter?: InputMaybe<Directus_Users_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+export type Asset_Aggregated = {
+    __typename?: 'asset_aggregated';
+    avg?: Maybe<Asset_Aggregated_Fields>;
+    avgDistinct?: Maybe<Asset_Aggregated_Fields>;
+    count?: Maybe<Asset_Aggregated_Count>;
+    countAll?: Maybe<Scalars['Int']['output']>;
+    countDistinct?: Maybe<Asset_Aggregated_Count>;
+    group?: Maybe<Scalars['JSON']['output']>;
+    max?: Maybe<Asset_Aggregated_Fields>;
+    min?: Maybe<Asset_Aggregated_Fields>;
+    sum?: Maybe<Asset_Aggregated_Fields>;
+    sumDistinct?: Maybe<Asset_Aggregated_Fields>;
+};
+
+export type Asset_Aggregated_Count = {
+    __typename?: 'asset_aggregated_count';
+    date_created?: Maybe<Scalars['Int']['output']>;
+    date_updated?: Maybe<Scalars['Int']['output']>;
+    description?: Maybe<Scalars['Int']['output']>;
+    id?: Maybe<Scalars['Int']['output']>;
+    /** Whether the article is to be treated as a museum piece. */
+    is_museum_article?: Maybe<Scalars['Int']['output']>;
+    lifecycle?: Maybe<Scalars['Int']['output']>;
+    location?: Maybe<Scalars['Int']['output']>;
+    name?: Maybe<Scalars['Int']['output']>;
+    product?: Maybe<Scalars['Int']['output']>;
+    reference_photo?: Maybe<Scalars['Int']['output']>;
+    scanned_on?: Maybe<Scalars['Int']['output']>;
+    serial?: Maybe<Scalars['Int']['output']>;
+    type?: Maybe<Scalars['Int']['output']>;
+    user_created?: Maybe<Scalars['Int']['output']>;
+    user_updated?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Asset_Aggregated_Fields = {
+    __typename?: 'asset_aggregated_fields';
+    id?: Maybe<Scalars['Float']['output']>;
+    location?: Maybe<Scalars['Float']['output']>;
+    product?: Maybe<Scalars['Float']['output']>;
+};
+
+export type Asset_Filter = {
+    _and?: InputMaybe<Array<InputMaybe<Asset_Filter>>>;
+    _or?: InputMaybe<Array<InputMaybe<Asset_Filter>>>;
+    date_created?: InputMaybe<Date_Filter_Operators>;
+    date_created_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    date_updated?: InputMaybe<Date_Filter_Operators>;
+    date_updated_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    description?: InputMaybe<String_Filter_Operators>;
+    id?: InputMaybe<Number_Filter_Operators>;
+    is_museum_article?: InputMaybe<Boolean_Filter_Operators>;
+    lifecycle?: InputMaybe<String_Filter_Operators>;
+    location?: InputMaybe<Archive_Location_Filter>;
+    name?: InputMaybe<String_Filter_Operators>;
+    product?: InputMaybe<Product_Filter>;
+    reference_photo?: InputMaybe<Directus_Files_Filter>;
+    scanned_on?: InputMaybe<Date_Filter_Operators>;
+    scanned_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
+    serial?: InputMaybe<String_Filter_Operators>;
+    type?: InputMaybe<String_Filter_Operators>;
+    user_created?: InputMaybe<Directus_Users_Filter>;
+    user_updated?: InputMaybe<Directus_Users_Filter>;
+};
+
+export type Asset_Mutated = {
+    __typename?: 'asset_mutated';
+    data?: Maybe<Asset>;
+    event?: Maybe<EventEnum>;
+    key: Scalars['ID']['output'];
+};
+
+export type Big_Int_Filter_Operators = {
+    _between?: InputMaybe<Array<InputMaybe<Scalars['GraphQLBigInt']['input']>>>;
+    _eq?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _gt?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _gte?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _in?: InputMaybe<Array<InputMaybe<Scalars['GraphQLBigInt']['input']>>>;
+    _lt?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _lte?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _nbetween?: InputMaybe<Array<InputMaybe<Scalars['GraphQLBigInt']['input']>>>;
+    _neq?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    _nin?: InputMaybe<Array<InputMaybe<Scalars['GraphQLBigInt']['input']>>>;
+    _nnull?: InputMaybe<Scalars['Boolean']['input']>;
+    _null?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type Blog = {
@@ -3277,6 +4213,44 @@ export type Count_Functions = {
     count?: Maybe<Scalars['Int']['output']>;
 };
 
+export type Create_Archive_Location_Input = {
+    assets?: InputMaybe<Array<InputMaybe<Create_Asset_Input>>>;
+    contains?: InputMaybe<Array<InputMaybe<Create_Archive_Location_Input>>>;
+    contains_products?: InputMaybe<Array<InputMaybe<Create_Product_Input>>>;
+    date_created?: InputMaybe<Scalars['Date']['input']>;
+    date_updated?: InputMaybe<Scalars['Date']['input']>;
+    description?: InputMaybe<Scalars['String']['input']>;
+    geo?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
+    location?: InputMaybe<Create_Archive_Location_Input>;
+    name?: InputMaybe<Scalars['String']['input']>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
+    slug?: InputMaybe<Scalars['String']['input']>;
+    status?: InputMaybe<Scalars['String']['input']>;
+    type?: InputMaybe<Scalars['String']['input']>;
+    user_created?: InputMaybe<Create_Directus_Users_Input>;
+    user_updated?: InputMaybe<Create_Directus_Users_Input>;
+};
+
+export type Create_Asset_Input = {
+    date_created?: InputMaybe<Scalars['Date']['input']>;
+    date_updated?: InputMaybe<Scalars['Date']['input']>;
+    description?: InputMaybe<Scalars['String']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
+    /** Whether the article is to be treated as a museum piece. */
+    is_museum_article?: InputMaybe<Scalars['Boolean']['input']>;
+    lifecycle?: InputMaybe<Scalars['String']['input']>;
+    location?: InputMaybe<Create_Archive_Location_Input>;
+    name?: InputMaybe<Scalars['String']['input']>;
+    product?: InputMaybe<Create_Product_Input>;
+    reference_photo?: InputMaybe<Create_Directus_Files_Input>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
+    serial?: InputMaybe<Scalars['String']['input']>;
+    type?: InputMaybe<Scalars['String']['input']>;
+    user_created?: InputMaybe<Create_Directus_Users_Input>;
+    user_updated?: InputMaybe<Create_Directus_Users_Input>;
+};
+
 export type Create_Blog_Input = {
     content?: InputMaybe<Scalars['String']['input']>;
     created_by?: InputMaybe<Create_Directus_Users_Input>;
@@ -3330,23 +4304,27 @@ export type Create_Contact_Form_Input = {
 
 export type Create_Directus_Files_Input = {
     charset?: InputMaybe<Scalars['String']['input']>;
+    created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     duration?: InputMaybe<Scalars['Int']['input']>;
     embed?: InputMaybe<Scalars['String']['input']>;
     filename_disk?: InputMaybe<Scalars['String']['input']>;
     filename_download: Scalars['String']['input'];
     filesize?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    focal_point_x?: InputMaybe<Scalars['Int']['input']>;
+    focal_point_y?: InputMaybe<Scalars['Int']['input']>;
     folder?: InputMaybe<Create_Directus_Folders_Input>;
     height?: InputMaybe<Scalars['Int']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     location?: InputMaybe<Scalars['String']['input']>;
     metadata?: InputMaybe<Scalars['JSON']['input']>;
-    model?: InputMaybe<Array<InputMaybe<Create_Model_Directus_Files_Input>>>;
     modified_by?: InputMaybe<Create_Directus_Users_Input>;
     modified_on?: InputMaybe<Scalars['Date']['input']>;
     storage: Scalars['String']['input'];
     tags?: InputMaybe<Scalars['JSON']['input']>;
     title?: InputMaybe<Scalars['String']['input']>;
+    tus_data?: InputMaybe<Scalars['JSON']['input']>;
+    tus_id?: InputMaybe<Scalars['String']['input']>;
     type?: InputMaybe<Scalars['String']['input']>;
     uploaded_by?: InputMaybe<Create_Directus_Users_Input>;
     uploaded_on?: InputMaybe<Scalars['Date']['input']>;
@@ -3373,7 +4351,7 @@ export type Create_Directus_Roles_Input = {
 
 export type Create_Directus_Users_Input = {
     appearance?: InputMaybe<Scalars['String']['input']>;
-    auth_data?: InputMaybe<Scalars['JSON']['input']>;
+    auth_data?: InputMaybe<Scalars['String']['input']>;
     avatar?: InputMaybe<Create_Directus_Files_Input>;
     description?: InputMaybe<Scalars['String']['input']>;
     email?: InputMaybe<Scalars['String']['input']>;
@@ -3413,9 +4391,9 @@ export type Create_Donor_Input = {
 export type Create_Educational_Docs_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
-    file?: InputMaybe<Create_Directus_Files_Input>;
+    file: Scalars['String']['input'];
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     title: Scalars['String']['input'];
@@ -3434,15 +4412,15 @@ export type Create_Git_Pull_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     note?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Homepage_Slides_Input = {
-    background_image?: InputMaybe<Create_Directus_Files_Input>;
+    background_image?: InputMaybe<Scalars['String']['input']>;
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     read_more_label?: InputMaybe<Scalars['String']['input']>;
     read_more_link?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
@@ -3498,23 +4476,28 @@ export type Create_Import_Update_Input = {
 export type Create_List_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
-    model?: InputMaybe<Array<InputMaybe<Create_Model_List_Input>>>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name: Scalars['String']['input'];
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Model_Directus_Files_Input = {
+    directus_files_id: Scalars['String']['input'];
+    id?: InputMaybe<Scalars['ID']['input']>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type Create_Model_Files_1_Input = {
     directus_files_id?: InputMaybe<Create_Directus_Files_Input>;
     id?: InputMaybe<Scalars['ID']['input']>;
     model_id?: InputMaybe<Create_Model_Input>;
 };
 
 export type Create_Model_Files_Input = {
-    directus_files_id?: InputMaybe<Create_Directus_Files_Input>;
+    directus_files_id?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    model_id?: InputMaybe<Create_Model_Input>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Create_Model_Input = {
@@ -3526,17 +4509,16 @@ export type Create_Model_Input = {
     description?: InputMaybe<Scalars['String']['input']>;
     /** Generated from Brand and Model name */
     display_name?: InputMaybe<Scalars['String']['input']>;
-    docs?: InputMaybe<Array<InputMaybe<Create_Model_Directus_Files_Input>>>;
+    docs?: InputMaybe<Array<InputMaybe<Create_Model_Files_1_Input>>>;
     form_factor_id?: InputMaybe<Create_Form_Factor_Input>;
     /** Hide on Homepage */
     hideonhp?: InputMaybe<Scalars['Boolean']['input']>;
     /** The Unique ID of this Model. (This is not unique across categories!) */
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
-    model?: InputMaybe<Array<InputMaybe<Create_Related_Model_Input>>>;
+    image?: InputMaybe<Scalars['String']['input']>;
     /** The Model Name. For example, "Fairphone 4" */
     name?: InputMaybe<Scalars['String']['input']>;
-    related_phones?: InputMaybe<Array<InputMaybe<Create_Related_Model_Input>>>;
+    related_phones?: InputMaybe<Array<InputMaybe<Create_Related_Product_Input>>>;
     /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
     release_day?: InputMaybe<Scalars['String']['input']>;
     /** The month this model was released. */
@@ -3557,13 +4539,14 @@ export type Create_Model_Input = {
 export type Create_Model_Like_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    model_id?: InputMaybe<Create_Model_Input>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Create_Model_List_Input = {
     id?: InputMaybe<Scalars['ID']['input']>;
-    list_id?: InputMaybe<Create_List_Input>;
+    list_id?: InputMaybe<Scalars['Int']['input']>;
     model_id?: InputMaybe<Create_Model_Input>;
+    related_model_id?: InputMaybe<Create_Model_Input>;
 };
 
 export type Create_Model_Tag_Input = {
@@ -3575,9 +4558,9 @@ export type Create_Model_Tag_Input = {
 export type Create_Most_Wanted_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
@@ -3586,64 +4569,75 @@ export type Create_Page_Input = {
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
-    modified_by?: InputMaybe<Create_Directus_Users_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
+    modified_by?: InputMaybe<Scalars['String']['input']>;
     modified_on?: InputMaybe<Scalars['Date']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     title?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Product_Input = {
-    created_by?: InputMaybe<Create_Directus_Users_Input>;
+    assets?: InputMaybe<Array<InputMaybe<Create_Asset_Input>>>;
+    created_by?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
     description?: InputMaybe<Scalars['String']['input']>;
     donor_id?: InputMaybe<Create_Donor_Input>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image_back?: InputMaybe<Create_Directus_Files_Input>;
-    image_camera?: InputMaybe<Create_Directus_Files_Input>;
-    image_detail?: InputMaybe<Create_Directus_Files_Input>;
-    image_detail_2?: InputMaybe<Create_Directus_Files_Input>;
-    image_front?: InputMaybe<Create_Directus_Files_Input>;
-    image_open?: InputMaybe<Create_Directus_Files_Input>;
-    image_reference?: InputMaybe<Create_Directus_Files_Input>;
-    image_side?: InputMaybe<Create_Directus_Files_Input>;
+    image_back?: InputMaybe<Scalars['String']['input']>;
+    image_camera?: InputMaybe<Scalars['String']['input']>;
+    image_detail?: InputMaybe<Scalars['String']['input']>;
+    image_detail_2?: InputMaybe<Scalars['String']['input']>;
+    image_front?: InputMaybe<Scalars['String']['input']>;
+    image_open?: InputMaybe<Scalars['String']['input']>;
+    /** A reference image, purely for our own internal use. This is not published. */
+    image_reference?: InputMaybe<Scalars['String']['input']>;
+    image_side?: InputMaybe<Scalars['String']['input']>;
     /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
     imei?: InputMaybe<Scalars['String']['input']>;
+    lifecycle?: InputMaybe<Scalars['String']['input']>;
+    location?: InputMaybe<Create_Archive_Location_Input>;
     model_id?: InputMaybe<Create_Model_Input>;
     /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
     note?: InputMaybe<Scalars['String']['input']>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Related_Model_Input = {
     id?: InputMaybe<Scalars['ID']['input']>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
+    related_id?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type Create_Related_Product_Input = {
+    id?: InputMaybe<Scalars['ID']['input']>;
     model_id?: InputMaybe<Create_Model_Input>;
-    related_id?: InputMaybe<Create_Model_Input>;
+    product_id?: InputMaybe<Create_Product_Input>;
 };
 
 export type Create_Release_Input = {
     date_created?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     note?: InputMaybe<Scalars['String']['input']>;
-    user_created?: InputMaybe<Create_Directus_Users_Input>;
+    user_created?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Reset_Build_Process_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Create_Resources_Input = {
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     slug?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
@@ -3654,9 +4648,9 @@ export type Create_Sponsors_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     supersponsor?: InputMaybe<Scalars['Boolean']['input']>;
@@ -3666,9 +4660,9 @@ export type Create_Team_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Create_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Create_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
@@ -3859,19 +4853,22 @@ export type Directus_Dashboards_Mutated = {
 export type Directus_Files = {
     __typename?: 'directus_files';
     charset?: Maybe<Scalars['String']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    created_on_func?: Maybe<Datetime_Functions>;
     description?: Maybe<Scalars['String']['output']>;
     duration?: Maybe<Scalars['Int']['output']>;
     embed?: Maybe<Scalars['String']['output']>;
     filename_disk?: Maybe<Scalars['String']['output']>;
     filename_download: Scalars['String']['output'];
     filesize?: Maybe<Scalars['GraphQLBigInt']['output']>;
+    focal_point_x?: Maybe<Scalars['Int']['output']>;
+    focal_point_y?: Maybe<Scalars['Int']['output']>;
     folder?: Maybe<Directus_Folders>;
     height?: Maybe<Scalars['Int']['output']>;
     id: Scalars['ID']['output'];
     location?: Maybe<Scalars['String']['output']>;
     metadata?: Maybe<Scalars['JSON']['output']>;
     metadata_func?: Maybe<Count_Functions>;
-    model?: Maybe<Array<Maybe<Model_Directus_Files>>>;
     modified_by?: Maybe<Directus_Users>;
     modified_on?: Maybe<Scalars['Date']['output']>;
     modified_on_func?: Maybe<Datetime_Functions>;
@@ -3879,6 +4876,9 @@ export type Directus_Files = {
     tags?: Maybe<Scalars['JSON']['output']>;
     tags_func?: Maybe<Count_Functions>;
     title?: Maybe<Scalars['String']['output']>;
+    tus_data?: Maybe<Scalars['JSON']['output']>;
+    tus_data_func?: Maybe<Count_Functions>;
+    tus_id?: Maybe<Scalars['String']['output']>;
     type?: Maybe<Scalars['String']['output']>;
     uploaded_by?: Maybe<Directus_Users>;
     uploaded_on?: Maybe<Scalars['Date']['output']>;
@@ -3889,16 +4889,6 @@ export type Directus_Files = {
 
 export type Directus_FilesFolderArgs = {
     filter?: InputMaybe<Directus_Folders_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Directus_FilesModelArgs = {
-    filter?: InputMaybe<Model_Directus_Files_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -3930,19 +4920,22 @@ export type Directus_Files_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Directus_Files_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Directus_Files_Filter>>>;
     charset?: InputMaybe<String_Filter_Operators>;
+    created_on?: InputMaybe<Date_Filter_Operators>;
+    created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     duration?: InputMaybe<Number_Filter_Operators>;
     embed?: InputMaybe<String_Filter_Operators>;
     filename_disk?: InputMaybe<String_Filter_Operators>;
     filename_download?: InputMaybe<String_Filter_Operators>;
-    filesize?: InputMaybe<Number_Filter_Operators>;
+    filesize?: InputMaybe<Big_Int_Filter_Operators>;
+    focal_point_x?: InputMaybe<Number_Filter_Operators>;
+    focal_point_y?: InputMaybe<Number_Filter_Operators>;
     folder?: InputMaybe<Directus_Folders_Filter>;
     height?: InputMaybe<Number_Filter_Operators>;
     id?: InputMaybe<String_Filter_Operators>;
     location?: InputMaybe<String_Filter_Operators>;
     metadata?: InputMaybe<String_Filter_Operators>;
     metadata_func?: InputMaybe<Count_Function_Filter_Operators>;
-    model?: InputMaybe<Model_Directus_Files_Filter>;
     modified_by?: InputMaybe<Directus_Users_Filter>;
     modified_on?: InputMaybe<Date_Filter_Operators>;
     modified_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
@@ -3950,6 +4943,9 @@ export type Directus_Files_Filter = {
     tags?: InputMaybe<String_Filter_Operators>;
     tags_func?: InputMaybe<Count_Function_Filter_Operators>;
     title?: InputMaybe<String_Filter_Operators>;
+    tus_data?: InputMaybe<String_Filter_Operators>;
+    tus_data_func?: InputMaybe<Count_Function_Filter_Operators>;
+    tus_id?: InputMaybe<String_Filter_Operators>;
     type?: InputMaybe<String_Filter_Operators>;
     uploaded_by?: InputMaybe<Directus_Users_Filter>;
     uploaded_on?: InputMaybe<Date_Filter_Operators>;
@@ -4274,7 +5270,7 @@ export type Directus_Permissions = {
     action: Scalars['String']['output'];
     collection: Scalars['String']['output'];
     fields?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-    id: Scalars['ID']['output'];
+    id?: Maybe<Scalars['ID']['output']>;
     permissions?: Maybe<Scalars['JSON']['output']>;
     permissions_func?: Maybe<Count_Functions>;
     presets?: Maybe<Scalars['JSON']['output']>;
@@ -4487,6 +5483,17 @@ export type Directus_Settings = {
     public_favicon?: Maybe<Directus_Files>;
     public_foreground?: Maybe<Directus_Files>;
     public_note?: Maybe<Scalars['String']['output']>;
+    /** $t:fields.directus_settings.public_registration_note */
+    public_registration: Scalars['Boolean']['output'];
+    /** $t:fields.directus_settings.public_registration_email_filter_note */
+    public_registration_email_filter?: Maybe<Scalars['JSON']['output']>;
+    public_registration_email_filter_func?: Maybe<Count_Functions>;
+    public_registration_role?: Maybe<Directus_Roles>;
+    /** $t:fields.directus_settings.public_registration_verify_email_note */
+    public_registration_verify_email?: Maybe<Scalars['Boolean']['output']>;
+    report_bug_url?: Maybe<Scalars['String']['output']>;
+    report_error_url?: Maybe<Scalars['String']['output']>;
+    report_feature_url?: Maybe<Scalars['String']['output']>;
     storage_asset_presets?: Maybe<Scalars['JSON']['output']>;
     storage_asset_presets_func?: Maybe<Count_Functions>;
     storage_asset_transform?: Maybe<Scalars['String']['output']>;
@@ -4530,6 +5537,16 @@ export type Directus_SettingsPublic_FaviconArgs = {
 
 export type Directus_SettingsPublic_ForegroundArgs = {
     filter?: InputMaybe<Directus_Files_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Directus_SettingsPublic_Registration_RoleArgs = {
+    filter?: InputMaybe<Directus_Roles_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -4622,8 +5639,7 @@ export type Directus_Translations_Mutated = {
 export type Directus_Users = {
     __typename?: 'directus_users';
     appearance?: Maybe<Scalars['String']['output']>;
-    auth_data?: Maybe<Scalars['JSON']['output']>;
-    auth_data_func?: Maybe<Count_Functions>;
+    auth_data?: Maybe<Scalars['String']['output']>;
     avatar?: Maybe<Directus_Files>;
     description?: Maybe<Scalars['String']['output']>;
     email?: Maybe<Scalars['String']['output']>;
@@ -4679,7 +5695,6 @@ export type Directus_Users_Filter = {
     _or?: InputMaybe<Array<InputMaybe<Directus_Users_Filter>>>;
     appearance?: InputMaybe<String_Filter_Operators>;
     auth_data?: InputMaybe<String_Filter_Operators>;
-    auth_data_func?: InputMaybe<Count_Function_Filter_Operators>;
     avatar?: InputMaybe<Directus_Files_Filter>;
     description?: InputMaybe<String_Filter_Operators>;
     email?: InputMaybe<String_Filter_Operators>;
@@ -4786,9 +5801,21 @@ export type Directus_Webhooks = {
     headers_func?: Maybe<Count_Functions>;
     id: Scalars['ID']['output'];
     method?: Maybe<Scalars['String']['output']>;
+    migrated_flow?: Maybe<Directus_Flows>;
     name: Scalars['String']['output'];
     status?: Maybe<Scalars['String']['output']>;
     url: Scalars['String']['output'];
+    was_active_before_deprecation: Scalars['Boolean']['output'];
+};
+
+
+export type Directus_WebhooksMigrated_FlowArgs = {
+    filter?: InputMaybe<Directus_Flows_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Directus_Webhooks_Mutated = {
@@ -4864,32 +5891,12 @@ export type Educational_Docs = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     description?: Maybe<Scalars['String']['output']>;
-    file?: Maybe<Directus_Files>;
+    file: Scalars['String']['output'];
     id: Scalars['ID']['output'];
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
     title: Scalars['String']['output'];
-};
-
-
-export type Educational_DocsFileArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Educational_DocsOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Educational_Docs_Aggregated = {
@@ -4930,9 +5937,9 @@ export type Educational_Docs_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
-    file?: InputMaybe<Directus_Files_Filter>;
+    file?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
     title?: InputMaybe<String_Filter_Operators>;
@@ -5003,23 +6010,24 @@ export type Form_Factor_Mutated = {
     key: Scalars['ID']['output'];
 };
 
+export type Geometry_Filter_Operators = {
+    _eq?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _intersects?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _intersects_bbox?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _neq?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _nintersects?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _nintersects_bbox?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    _nnull?: InputMaybe<Scalars['Boolean']['input']>;
+    _null?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type Git_Pull = {
     __typename?: 'git_pull';
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
     note?: Maybe<Scalars['String']['output']>;
-    owner?: Maybe<Directus_Users>;
-};
-
-
-export type Git_PullOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    owner?: Maybe<Scalars['String']['output']>;
 };
 
 export type Git_Pull_Aggregated = {
@@ -5056,7 +6064,7 @@ export type Git_Pull_Filter = {
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
     note?: InputMaybe<String_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
 };
 
 export type Git_Pull_Mutated = {
@@ -5075,12 +6083,12 @@ export type Hash_Filter_Operators = {
 
 export type Homepage_Slides = {
     __typename?: 'homepage_slides';
-    background_image?: Maybe<Directus_Files>;
+    background_image?: Maybe<Scalars['String']['output']>;
     content?: Maybe<Scalars['String']['output']>;
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     read_more_label?: Maybe<Scalars['String']['output']>;
     read_more_link?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
@@ -5088,26 +6096,6 @@ export type Homepage_Slides = {
     /** (CSS class name) */
     style?: Maybe<Scalars['String']['output']>;
     title: Scalars['String']['output'];
-};
-
-
-export type Homepage_SlidesBackground_ImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Homepage_SlidesOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Homepage_Slides_Aggregated = {
@@ -5149,12 +6137,12 @@ export type Homepage_Slides_Aggregated_Fields = {
 export type Homepage_Slides_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Homepage_Slides_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Homepage_Slides_Filter>>>;
-    background_image?: InputMaybe<Directus_Files_Filter>;
+    background_image?: InputMaybe<String_Filter_Operators>;
     content?: InputMaybe<String_Filter_Operators>;
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     read_more_label?: InputMaybe<String_Filter_Operators>;
     read_more_link?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
@@ -5370,31 +6358,10 @@ export type List = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
-    model?: Maybe<Array<Maybe<Model_List>>>;
+    image?: Maybe<Scalars['String']['output']>;
     name: Scalars['String']['output'];
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
-};
-
-
-export type ListImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ListModelArgs = {
-    filter?: InputMaybe<Model_List_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type List_Aggregated = {
@@ -5433,8 +6400,7 @@ export type List_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
-    model?: InputMaybe<Model_List_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
     name?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
@@ -5458,18 +6424,17 @@ export type Model = {
     description?: Maybe<Scalars['String']['output']>;
     /** Generated from Brand and Model name */
     display_name?: Maybe<Scalars['String']['output']>;
-    docs?: Maybe<Array<Maybe<Model_Directus_Files>>>;
+    docs?: Maybe<Array<Maybe<Model_Files_1>>>;
     docs_func?: Maybe<Count_Functions>;
     form_factor_id?: Maybe<Form_Factor>;
     /** Hide on Homepage */
     hideonhp?: Maybe<Scalars['Boolean']['output']>;
     /** The Unique ID of this Model. (This is not unique across categories!) */
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
-    model?: Maybe<Array<Maybe<Related_Model>>>;
+    image?: Maybe<Scalars['String']['output']>;
     /** The Model Name. For example, "Fairphone 4" */
     name?: Maybe<Scalars['String']['output']>;
-    related_phones?: Maybe<Array<Maybe<Related_Model>>>;
+    related_phones?: Maybe<Array<Maybe<Related_Product>>>;
     related_phones_func?: Maybe<Count_Functions>;
     /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
     release_day?: Maybe<Scalars['String']['output']>;
@@ -5510,7 +6475,7 @@ export type ModelCollectionArgs = {
 
 
 export type ModelDocsArgs = {
-    filter?: InputMaybe<Model_Directus_Files_Filter>;
+    filter?: InputMaybe<Model_Files_1_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -5529,28 +6494,8 @@ export type ModelForm_Factor_IdArgs = {
 };
 
 
-export type ModelImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ModelModelArgs = {
-    filter?: InputMaybe<Related_Model_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
 export type ModelRelated_PhonesArgs = {
-    filter?: InputMaybe<Related_Model_Filter>;
+    filter?: InputMaybe<Related_Product_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -5582,7 +6527,6 @@ export type Model_Aggregated_Count = {
     description?: Maybe<Scalars['Int']['output']>;
     /** Generated from Brand and Model name */
     display_name?: Maybe<Scalars['Int']['output']>;
-    /** PDF manual, leaflets, etc */
     docs?: Maybe<Scalars['Int']['output']>;
     form_factor_id?: Maybe<Scalars['Int']['output']>;
     /** Hide on Homepage */
@@ -5592,7 +6536,6 @@ export type Model_Aggregated_Count = {
     image?: Maybe<Scalars['Int']['output']>;
     /** The Model Name. For example, "Fairphone 4" */
     name?: Maybe<Scalars['Int']['output']>;
-    /** The other models that this model is related to (for example, an iPhone 16 would be related to the other iPhones) */
     related_phones?: Maybe<Scalars['Int']['output']>;
     /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
     release_day?: Maybe<Scalars['Int']['output']>;
@@ -5623,29 +6566,9 @@ export type Model_Aggregated_Fields = {
 
 export type Model_Directus_Files = {
     __typename?: 'model_directus_files';
-    directus_files_id?: Maybe<Directus_Files>;
+    directus_files_id: Scalars['String']['output'];
     id: Scalars['ID']['output'];
-    model_id?: Maybe<Model>;
-};
-
-
-export type Model_Directus_FilesDirectus_Files_IdArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Model_Directus_FilesModel_IdArgs = {
-    filter?: InputMaybe<Model_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    model_id?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Model_Directus_Files_Aggregated = {
@@ -5678,9 +6601,9 @@ export type Model_Directus_Files_Aggregated_Fields = {
 export type Model_Directus_Files_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Model_Directus_Files_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Model_Directus_Files_Filter>>>;
-    directus_files_id?: InputMaybe<Directus_Files_Filter>;
+    directus_files_id?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    model_id?: InputMaybe<Model_Filter>;
+    model_id?: InputMaybe<Number_Filter_Operators>;
 };
 
 export type Model_Directus_Files_Mutated = {
@@ -5692,13 +6615,20 @@ export type Model_Directus_Files_Mutated = {
 
 export type Model_Files = {
     __typename?: 'model_files';
+    directus_files_id?: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Model_Files_1 = {
+    __typename?: 'model_files_1';
     directus_files_id?: Maybe<Directus_Files>;
     id: Scalars['ID']['output'];
     model_id?: Maybe<Model>;
 };
 
 
-export type Model_FilesDirectus_Files_IdArgs = {
+export type Model_Files_1Directus_Files_IdArgs = {
     filter?: InputMaybe<Directus_Files_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
@@ -5708,13 +6638,55 @@ export type Model_FilesDirectus_Files_IdArgs = {
 };
 
 
-export type Model_FilesModel_IdArgs = {
+export type Model_Files_1Model_IdArgs = {
     filter?: InputMaybe<Model_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+export type Model_Files_1_Aggregated = {
+    __typename?: 'model_files_1_aggregated';
+    avg?: Maybe<Model_Files_1_Aggregated_Fields>;
+    avgDistinct?: Maybe<Model_Files_1_Aggregated_Fields>;
+    count?: Maybe<Model_Files_1_Aggregated_Count>;
+    countAll?: Maybe<Scalars['Int']['output']>;
+    countDistinct?: Maybe<Model_Files_1_Aggregated_Count>;
+    group?: Maybe<Scalars['JSON']['output']>;
+    max?: Maybe<Model_Files_1_Aggregated_Fields>;
+    min?: Maybe<Model_Files_1_Aggregated_Fields>;
+    sum?: Maybe<Model_Files_1_Aggregated_Fields>;
+    sumDistinct?: Maybe<Model_Files_1_Aggregated_Fields>;
+};
+
+export type Model_Files_1_Aggregated_Count = {
+    __typename?: 'model_files_1_aggregated_count';
+    directus_files_id?: Maybe<Scalars['Int']['output']>;
+    id?: Maybe<Scalars['Int']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Model_Files_1_Aggregated_Fields = {
+    __typename?: 'model_files_1_aggregated_fields';
+    id?: Maybe<Scalars['Float']['output']>;
+    model_id?: Maybe<Scalars['Float']['output']>;
+};
+
+export type Model_Files_1_Filter = {
+    _and?: InputMaybe<Array<InputMaybe<Model_Files_1_Filter>>>;
+    _or?: InputMaybe<Array<InputMaybe<Model_Files_1_Filter>>>;
+    directus_files_id?: InputMaybe<Directus_Files_Filter>;
+    id?: InputMaybe<Number_Filter_Operators>;
+    model_id?: InputMaybe<Model_Filter>;
+};
+
+export type Model_Files_1_Mutated = {
+    __typename?: 'model_files_1_mutated';
+    data?: Maybe<Model_Files_1>;
+    event?: Maybe<EventEnum>;
+    key: Scalars['ID']['output'];
 };
 
 export type Model_Files_Aggregated = {
@@ -5747,9 +6719,9 @@ export type Model_Files_Aggregated_Fields = {
 export type Model_Files_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Model_Files_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Model_Files_Filter>>>;
-    directus_files_id?: InputMaybe<Directus_Files_Filter>;
+    directus_files_id?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    model_id?: InputMaybe<Model_Filter>;
+    model_id?: InputMaybe<Number_Filter_Operators>;
 };
 
 export type Model_Files_Mutated = {
@@ -5768,15 +6740,14 @@ export type Model_Filter = {
     collection_func?: InputMaybe<Count_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     display_name?: InputMaybe<String_Filter_Operators>;
-    docs?: InputMaybe<Model_Directus_Files_Filter>;
+    docs?: InputMaybe<Model_Files_1_Filter>;
     docs_func?: InputMaybe<Count_Function_Filter_Operators>;
     form_factor_id?: InputMaybe<Form_Factor_Filter>;
     hideonhp?: InputMaybe<Boolean_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
-    model?: InputMaybe<Related_Model_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
     name?: InputMaybe<String_Filter_Operators>;
-    related_phones?: InputMaybe<Related_Model_Filter>;
+    related_phones?: InputMaybe<Related_Product_Filter>;
     related_phones_func?: InputMaybe<Count_Function_Filter_Operators>;
     release_day?: InputMaybe<String_Filter_Operators>;
     release_month?: InputMaybe<String_Filter_Operators>;
@@ -5794,17 +6765,7 @@ export type Model_Like = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    model_id?: Maybe<Model>;
-};
-
-
-export type Model_LikeModel_IdArgs = {
-    filter?: InputMaybe<Model_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    model_id?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Model_Like_Aggregated = {
@@ -5840,7 +6801,7 @@ export type Model_Like_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    model_id?: InputMaybe<Model_Filter>;
+    model_id?: InputMaybe<Number_Filter_Operators>;
 };
 
 export type Model_Like_Mutated = {
@@ -5853,13 +6814,14 @@ export type Model_Like_Mutated = {
 export type Model_List = {
     __typename?: 'model_list';
     id: Scalars['ID']['output'];
-    list_id?: Maybe<List>;
+    list_id?: Maybe<Scalars['Int']['output']>;
     model_id?: Maybe<Model>;
+    related_model_id?: Maybe<Model>;
 };
 
 
-export type Model_ListList_IdArgs = {
-    filter?: InputMaybe<List_Filter>;
+export type Model_ListModel_IdArgs = {
+    filter?: InputMaybe<Model_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -5868,7 +6830,7 @@ export type Model_ListList_IdArgs = {
 };
 
 
-export type Model_ListModel_IdArgs = {
+export type Model_ListRelated_Model_IdArgs = {
     filter?: InputMaybe<Model_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
@@ -5896,6 +6858,7 @@ export type Model_List_Aggregated_Count = {
     id?: Maybe<Scalars['Int']['output']>;
     list_id?: Maybe<Scalars['Int']['output']>;
     model_id?: Maybe<Scalars['Int']['output']>;
+    related_model_id?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Model_List_Aggregated_Fields = {
@@ -5903,14 +6866,16 @@ export type Model_List_Aggregated_Fields = {
     id?: Maybe<Scalars['Float']['output']>;
     list_id?: Maybe<Scalars['Float']['output']>;
     model_id?: Maybe<Scalars['Float']['output']>;
+    related_model_id?: Maybe<Scalars['Float']['output']>;
 };
 
 export type Model_List_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Model_List_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Model_List_Filter>>>;
     id?: InputMaybe<Number_Filter_Operators>;
-    list_id?: InputMaybe<List_Filter>;
+    list_id?: InputMaybe<Number_Filter_Operators>;
     model_id?: InputMaybe<Model_Filter>;
+    related_model_id?: InputMaybe<Model_Filter>;
 };
 
 export type Model_List_Mutated = {
@@ -5982,31 +6947,11 @@ export type Most_Wanted = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
+    image?: Maybe<Scalars['String']['output']>;
     name?: Maybe<Scalars['String']['output']>;
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
-};
-
-
-export type Most_WantedImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Most_WantedOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Most_Wanted_Aggregated = {
@@ -6046,9 +6991,9 @@ export type Most_Wanted_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
     name?: InputMaybe<String_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
 };
@@ -6081,43 +7026,13 @@ export type Page = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
-    modified_by?: Maybe<Directus_Users>;
+    image?: Maybe<Scalars['String']['output']>;
+    modified_by?: Maybe<Scalars['String']['output']>;
     modified_on?: Maybe<Scalars['Date']['output']>;
     modified_on_func?: Maybe<Datetime_Functions>;
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     status?: Maybe<Scalars['String']['output']>;
     title?: Maybe<Scalars['String']['output']>;
-};
-
-
-export type PageImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type PageModified_ByArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type PageOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Page_Aggregated = {
@@ -6159,11 +7074,11 @@ export type Page_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
-    modified_by?: InputMaybe<Directus_Users_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
+    modified_by?: InputMaybe<String_Filter_Operators>;
     modified_on?: InputMaybe<Date_Filter_Operators>;
     modified_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
     title?: InputMaybe<String_Filter_Operators>;
 };
@@ -6177,33 +7092,40 @@ export type Page_Mutated = {
 
 export type Product = {
     __typename?: 'product';
-    created_by?: Maybe<Directus_Users>;
+    assets?: Maybe<Array<Maybe<Asset>>>;
+    assets_func?: Maybe<Count_Functions>;
+    created_by?: Maybe<Scalars['String']['output']>;
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
     description?: Maybe<Scalars['String']['output']>;
     donor_id?: Maybe<Donor>;
     id: Scalars['ID']['output'];
-    image_back?: Maybe<Directus_Files>;
-    image_camera?: Maybe<Directus_Files>;
-    image_detail?: Maybe<Directus_Files>;
-    image_detail_2?: Maybe<Directus_Files>;
-    image_front?: Maybe<Directus_Files>;
-    image_open?: Maybe<Directus_Files>;
-    image_reference?: Maybe<Directus_Files>;
-    image_side?: Maybe<Directus_Files>;
+    image_back?: Maybe<Scalars['String']['output']>;
+    image_camera?: Maybe<Scalars['String']['output']>;
+    image_detail?: Maybe<Scalars['String']['output']>;
+    image_detail_2?: Maybe<Scalars['String']['output']>;
+    image_front?: Maybe<Scalars['String']['output']>;
+    image_open?: Maybe<Scalars['String']['output']>;
+    /** A reference image, purely for our own internal use. This is not published. */
+    image_reference?: Maybe<Scalars['String']['output']>;
+    image_side?: Maybe<Scalars['String']['output']>;
     /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
     imei?: Maybe<Scalars['String']['output']>;
+    lifecycle?: Maybe<Scalars['String']['output']>;
+    location?: Maybe<Archive_Location>;
     model_id?: Maybe<Model>;
     /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
     note?: Maybe<Scalars['String']['output']>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    scanned_on_func?: Maybe<Datetime_Functions>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
 };
 
 
-export type ProductCreated_ByArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
+export type ProductAssetsArgs = {
+    filter?: InputMaybe<Asset_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -6222,78 +7144,8 @@ export type ProductDonor_IdArgs = {
 };
 
 
-export type ProductImage_BackArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_CameraArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_DetailArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_Detail_2Args = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_FrontArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_OpenArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_ReferenceArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ProductImage_SideArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
+export type ProductLocationArgs = {
+    filter?: InputMaybe<Archive_Location_Filter>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     offset?: InputMaybe<Scalars['Int']['input']>;
     page?: InputMaybe<Scalars['Int']['input']>;
@@ -6327,6 +7179,7 @@ export type Product_Aggregated = {
 
 export type Product_Aggregated_Count = {
     __typename?: 'product_aggregated_count';
+    assets?: Maybe<Scalars['Int']['output']>;
     created_by?: Maybe<Scalars['Int']['output']>;
     created_on?: Maybe<Scalars['Int']['output']>;
     /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
@@ -6344,9 +7197,12 @@ export type Product_Aggregated_Count = {
     image_side?: Maybe<Scalars['Int']['output']>;
     /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
     imei?: Maybe<Scalars['Int']['output']>;
+    lifecycle?: Maybe<Scalars['Int']['output']>;
+    location?: Maybe<Scalars['Int']['output']>;
     model_id?: Maybe<Scalars['Int']['output']>;
     /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
     note?: Maybe<Scalars['Int']['output']>;
+    scanned_on?: Maybe<Scalars['Int']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['Int']['output']>;
 };
@@ -6355,6 +7211,7 @@ export type Product_Aggregated_Fields = {
     __typename?: 'product_aggregated_fields';
     donor_id?: Maybe<Scalars['Float']['output']>;
     id?: Maybe<Scalars['Float']['output']>;
+    location?: Maybe<Scalars['Float']['output']>;
     model_id?: Maybe<Scalars['Float']['output']>;
     sort?: Maybe<Scalars['Float']['output']>;
 };
@@ -6362,23 +7219,29 @@ export type Product_Aggregated_Fields = {
 export type Product_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Product_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Product_Filter>>>;
-    created_by?: InputMaybe<Directus_Users_Filter>;
+    assets?: InputMaybe<Asset_Filter>;
+    assets_func?: InputMaybe<Count_Function_Filter_Operators>;
+    created_by?: InputMaybe<String_Filter_Operators>;
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     donor_id?: InputMaybe<Donor_Filter>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image_back?: InputMaybe<Directus_Files_Filter>;
-    image_camera?: InputMaybe<Directus_Files_Filter>;
-    image_detail?: InputMaybe<Directus_Files_Filter>;
-    image_detail_2?: InputMaybe<Directus_Files_Filter>;
-    image_front?: InputMaybe<Directus_Files_Filter>;
-    image_open?: InputMaybe<Directus_Files_Filter>;
-    image_reference?: InputMaybe<Directus_Files_Filter>;
-    image_side?: InputMaybe<Directus_Files_Filter>;
+    image_back?: InputMaybe<String_Filter_Operators>;
+    image_camera?: InputMaybe<String_Filter_Operators>;
+    image_detail?: InputMaybe<String_Filter_Operators>;
+    image_detail_2?: InputMaybe<String_Filter_Operators>;
+    image_front?: InputMaybe<String_Filter_Operators>;
+    image_open?: InputMaybe<String_Filter_Operators>;
+    image_reference?: InputMaybe<String_Filter_Operators>;
+    image_side?: InputMaybe<String_Filter_Operators>;
     imei?: InputMaybe<String_Filter_Operators>;
+    lifecycle?: InputMaybe<String_Filter_Operators>;
+    location?: InputMaybe<Archive_Location_Filter>;
     model_id?: InputMaybe<Model_Filter>;
     note?: InputMaybe<String_Filter_Operators>;
+    scanned_on?: InputMaybe<Date_Filter_Operators>;
+    scanned_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
 };
@@ -6393,28 +7256,8 @@ export type Product_Mutated = {
 export type Related_Model = {
     __typename?: 'related_model';
     id: Scalars['ID']['output'];
-    model_id?: Maybe<Model>;
-    related_id?: Maybe<Model>;
-};
-
-
-export type Related_ModelModel_IdArgs = {
-    filter?: InputMaybe<Model_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type Related_ModelRelated_IdArgs = {
-    filter?: InputMaybe<Model_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+    related_id?: Maybe<Scalars['Int']['output']>;
 };
 
 export type Related_Model_Aggregated = {
@@ -6449,13 +7292,83 @@ export type Related_Model_Filter = {
     _and?: InputMaybe<Array<InputMaybe<Related_Model_Filter>>>;
     _or?: InputMaybe<Array<InputMaybe<Related_Model_Filter>>>;
     id?: InputMaybe<Number_Filter_Operators>;
-    model_id?: InputMaybe<Model_Filter>;
-    related_id?: InputMaybe<Model_Filter>;
+    model_id?: InputMaybe<Number_Filter_Operators>;
+    related_id?: InputMaybe<Number_Filter_Operators>;
 };
 
 export type Related_Model_Mutated = {
     __typename?: 'related_model_mutated';
     data?: Maybe<Related_Model>;
+    event?: Maybe<EventEnum>;
+    key: Scalars['ID']['output'];
+};
+
+export type Related_Product = {
+    __typename?: 'related_product';
+    id: Scalars['ID']['output'];
+    model_id?: Maybe<Model>;
+    product_id?: Maybe<Product>;
+};
+
+
+export type Related_ProductModel_IdArgs = {
+    filter?: InputMaybe<Model_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+export type Related_ProductProduct_IdArgs = {
+    filter?: InputMaybe<Product_Filter>;
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    offset?: InputMaybe<Scalars['Int']['input']>;
+    page?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+export type Related_Product_Aggregated = {
+    __typename?: 'related_product_aggregated';
+    avg?: Maybe<Related_Product_Aggregated_Fields>;
+    avgDistinct?: Maybe<Related_Product_Aggregated_Fields>;
+    count?: Maybe<Related_Product_Aggregated_Count>;
+    countAll?: Maybe<Scalars['Int']['output']>;
+    countDistinct?: Maybe<Related_Product_Aggregated_Count>;
+    group?: Maybe<Scalars['JSON']['output']>;
+    max?: Maybe<Related_Product_Aggregated_Fields>;
+    min?: Maybe<Related_Product_Aggregated_Fields>;
+    sum?: Maybe<Related_Product_Aggregated_Fields>;
+    sumDistinct?: Maybe<Related_Product_Aggregated_Fields>;
+};
+
+export type Related_Product_Aggregated_Count = {
+    __typename?: 'related_product_aggregated_count';
+    id?: Maybe<Scalars['Int']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+    product_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Related_Product_Aggregated_Fields = {
+    __typename?: 'related_product_aggregated_fields';
+    id?: Maybe<Scalars['Float']['output']>;
+    model_id?: Maybe<Scalars['Float']['output']>;
+    product_id?: Maybe<Scalars['Float']['output']>;
+};
+
+export type Related_Product_Filter = {
+    _and?: InputMaybe<Array<InputMaybe<Related_Product_Filter>>>;
+    _or?: InputMaybe<Array<InputMaybe<Related_Product_Filter>>>;
+    id?: InputMaybe<Number_Filter_Operators>;
+    model_id?: InputMaybe<Model_Filter>;
+    product_id?: InputMaybe<Product_Filter>;
+};
+
+export type Related_Product_Mutated = {
+    __typename?: 'related_product_mutated';
+    data?: Maybe<Related_Product>;
     event?: Maybe<EventEnum>;
     key: Scalars['ID']['output'];
 };
@@ -6466,17 +7379,7 @@ export type Release = {
     date_created_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
     note?: Maybe<Scalars['String']['output']>;
-    user_created?: Maybe<Directus_Users>;
-};
-
-
-export type ReleaseUser_CreatedArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    user_created?: Maybe<Scalars['String']['output']>;
 };
 
 export type Release_Aggregated = {
@@ -6502,7 +7405,7 @@ export type Release_Filter = {
     date_created_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<String_Filter_Operators>;
     note?: InputMaybe<String_Filter_Operators>;
-    user_created?: InputMaybe<Directus_Users_Filter>;
+    user_created?: InputMaybe<String_Filter_Operators>;
 };
 
 export type Release_Mutated = {
@@ -6518,17 +7421,7 @@ export type Reset_Build_Process = {
     created_on_func?: Maybe<Datetime_Functions>;
     description?: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
-    owner?: Maybe<Directus_Users>;
-};
-
-
-export type Reset_Build_ProcessOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+    owner?: Maybe<Scalars['String']['output']>;
 };
 
 export type Reset_Build_Process_Aggregated = {
@@ -6565,7 +7458,7 @@ export type Reset_Build_Process_Filter = {
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
 };
 
 export type Reset_Build_Process_Mutated = {
@@ -6581,32 +7474,12 @@ export type Resources = {
     created_on?: Maybe<Scalars['Date']['output']>;
     created_on_func?: Maybe<Datetime_Functions>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
-    owner?: Maybe<Directus_Users>;
+    image?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
     slug?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
     title?: Maybe<Scalars['String']['output']>;
-};
-
-
-export type ResourcesImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type ResourcesOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Resources_Aggregated = {
@@ -6649,8 +7522,8 @@ export type Resources_Filter = {
     created_on?: InputMaybe<Date_Filter_Operators>;
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
+    owner?: InputMaybe<String_Filter_Operators>;
     slug?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
@@ -6670,32 +7543,12 @@ export type Sponsors = {
     created_on_func?: Maybe<Datetime_Functions>;
     description?: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
+    image?: Maybe<Scalars['String']['output']>;
     name?: Maybe<Scalars['String']['output']>;
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
     supersponsor?: Maybe<Scalars['Boolean']['output']>;
-};
-
-
-export type SponsorsImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type SponsorsOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Sponsors_Aggregated = {
@@ -6738,9 +7591,9 @@ export type Sponsors_Filter = {
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
     name?: InputMaybe<String_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
     supersponsor?: InputMaybe<Boolean_Filter_Operators>;
@@ -6781,31 +7634,11 @@ export type Team = {
     created_on_func?: Maybe<Datetime_Functions>;
     description?: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
-    image?: Maybe<Directus_Files>;
+    image?: Maybe<Scalars['String']['output']>;
     name?: Maybe<Scalars['String']['output']>;
-    owner?: Maybe<Directus_Users>;
+    owner?: Maybe<Scalars['String']['output']>;
     sort?: Maybe<Scalars['Int']['output']>;
     status?: Maybe<Scalars['String']['output']>;
-};
-
-
-export type TeamImageArgs = {
-    filter?: InputMaybe<Directus_Files_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
-};
-
-
-export type TeamOwnerArgs = {
-    filter?: InputMaybe<Directus_Users_Filter>;
-    limit?: InputMaybe<Scalars['Int']['input']>;
-    offset?: InputMaybe<Scalars['Int']['input']>;
-    page?: InputMaybe<Scalars['Int']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    sort?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
 };
 
 export type Team_Aggregated = {
@@ -6847,9 +7680,9 @@ export type Team_Filter = {
     created_on_func?: InputMaybe<Datetime_Function_Filter_Operators>;
     description?: InputMaybe<String_Filter_Operators>;
     id?: InputMaybe<Number_Filter_Operators>;
-    image?: InputMaybe<Directus_Files_Filter>;
+    image?: InputMaybe<String_Filter_Operators>;
     name?: InputMaybe<String_Filter_Operators>;
-    owner?: InputMaybe<Directus_Users_Filter>;
+    owner?: InputMaybe<String_Filter_Operators>;
     sort?: InputMaybe<Number_Filter_Operators>;
     status?: InputMaybe<String_Filter_Operators>;
 };
@@ -6859,6 +7692,44 @@ export type Team_Mutated = {
     data?: Maybe<Team>;
     event?: Maybe<EventEnum>;
     key: Scalars['ID']['output'];
+};
+
+export type Update_Archive_Location_Input = {
+    assets?: InputMaybe<Array<InputMaybe<Update_Asset_Input>>>;
+    contains?: InputMaybe<Array<InputMaybe<Update_Archive_Location_Input>>>;
+    contains_products?: InputMaybe<Array<InputMaybe<Update_Product_Input>>>;
+    date_created?: InputMaybe<Scalars['Date']['input']>;
+    date_updated?: InputMaybe<Scalars['Date']['input']>;
+    description?: InputMaybe<Scalars['String']['input']>;
+    geo?: InputMaybe<Scalars['GraphQLGeoJSON']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
+    location?: InputMaybe<Update_Archive_Location_Input>;
+    name?: InputMaybe<Scalars['String']['input']>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
+    slug?: InputMaybe<Scalars['String']['input']>;
+    status?: InputMaybe<Scalars['String']['input']>;
+    type?: InputMaybe<Scalars['String']['input']>;
+    user_created?: InputMaybe<Update_Directus_Users_Input>;
+    user_updated?: InputMaybe<Update_Directus_Users_Input>;
+};
+
+export type Update_Asset_Input = {
+    date_created?: InputMaybe<Scalars['Date']['input']>;
+    date_updated?: InputMaybe<Scalars['Date']['input']>;
+    description?: InputMaybe<Scalars['String']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
+    /** Whether the article is to be treated as a museum piece. */
+    is_museum_article?: InputMaybe<Scalars['Boolean']['input']>;
+    lifecycle?: InputMaybe<Scalars['String']['input']>;
+    location?: InputMaybe<Update_Archive_Location_Input>;
+    name?: InputMaybe<Scalars['String']['input']>;
+    product?: InputMaybe<Update_Product_Input>;
+    reference_photo?: InputMaybe<Update_Directus_Files_Input>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
+    serial?: InputMaybe<Scalars['String']['input']>;
+    type?: InputMaybe<Scalars['String']['input']>;
+    user_created?: InputMaybe<Update_Directus_Users_Input>;
+    user_updated?: InputMaybe<Update_Directus_Users_Input>;
 };
 
 export type Update_Blog_Input = {
@@ -6914,23 +7785,27 @@ export type Update_Contact_Form_Input = {
 
 export type Update_Directus_Files_Input = {
     charset?: InputMaybe<Scalars['String']['input']>;
+    created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     duration?: InputMaybe<Scalars['Int']['input']>;
     embed?: InputMaybe<Scalars['String']['input']>;
     filename_disk?: InputMaybe<Scalars['String']['input']>;
     filename_download?: InputMaybe<Scalars['String']['input']>;
     filesize?: InputMaybe<Scalars['GraphQLBigInt']['input']>;
+    focal_point_x?: InputMaybe<Scalars['Int']['input']>;
+    focal_point_y?: InputMaybe<Scalars['Int']['input']>;
     folder?: InputMaybe<Update_Directus_Folders_Input>;
     height?: InputMaybe<Scalars['Int']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     location?: InputMaybe<Scalars['String']['input']>;
     metadata?: InputMaybe<Scalars['JSON']['input']>;
-    model?: InputMaybe<Array<InputMaybe<Update_Model_Directus_Files_Input>>>;
     modified_by?: InputMaybe<Update_Directus_Users_Input>;
     modified_on?: InputMaybe<Scalars['Date']['input']>;
     storage?: InputMaybe<Scalars['String']['input']>;
     tags?: InputMaybe<Scalars['JSON']['input']>;
     title?: InputMaybe<Scalars['String']['input']>;
+    tus_data?: InputMaybe<Scalars['JSON']['input']>;
+    tus_id?: InputMaybe<Scalars['String']['input']>;
     type?: InputMaybe<Scalars['String']['input']>;
     uploaded_by?: InputMaybe<Update_Directus_Users_Input>;
     uploaded_on?: InputMaybe<Scalars['Date']['input']>;
@@ -6957,7 +7832,7 @@ export type Update_Directus_Roles_Input = {
 
 export type Update_Directus_Users_Input = {
     appearance?: InputMaybe<Scalars['String']['input']>;
-    auth_data?: InputMaybe<Scalars['JSON']['input']>;
+    auth_data?: InputMaybe<Scalars['String']['input']>;
     avatar?: InputMaybe<Update_Directus_Files_Input>;
     description?: InputMaybe<Scalars['String']['input']>;
     email?: InputMaybe<Scalars['String']['input']>;
@@ -6997,9 +7872,9 @@ export type Update_Donor_Input = {
 export type Update_Educational_Docs_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
-    file?: InputMaybe<Update_Directus_Files_Input>;
+    file?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     title?: InputMaybe<Scalars['String']['input']>;
@@ -7018,15 +7893,15 @@ export type Update_Git_Pull_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     note?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Homepage_Slides_Input = {
-    background_image?: InputMaybe<Update_Directus_Files_Input>;
+    background_image?: InputMaybe<Scalars['String']['input']>;
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     read_more_label?: InputMaybe<Scalars['String']['input']>;
     read_more_link?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
@@ -7082,23 +7957,28 @@ export type Update_Import_Update_Input = {
 export type Update_List_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
-    model?: InputMaybe<Array<InputMaybe<Update_Model_List_Input>>>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Model_Directus_Files_Input = {
+    directus_files_id?: InputMaybe<Scalars['String']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type Update_Model_Files_1_Input = {
     directus_files_id?: InputMaybe<Update_Directus_Files_Input>;
     id?: InputMaybe<Scalars['ID']['input']>;
     model_id?: InputMaybe<Update_Model_Input>;
 };
 
 export type Update_Model_Files_Input = {
-    directus_files_id?: InputMaybe<Update_Directus_Files_Input>;
+    directus_files_id?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    model_id?: InputMaybe<Update_Model_Input>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Update_Model_Input = {
@@ -7110,17 +7990,16 @@ export type Update_Model_Input = {
     description?: InputMaybe<Scalars['String']['input']>;
     /** Generated from Brand and Model name */
     display_name?: InputMaybe<Scalars['String']['input']>;
-    docs?: InputMaybe<Array<InputMaybe<Update_Model_Directus_Files_Input>>>;
+    docs?: InputMaybe<Array<InputMaybe<Update_Model_Files_1_Input>>>;
     form_factor_id?: InputMaybe<Update_Form_Factor_Input>;
     /** Hide on Homepage */
     hideonhp?: InputMaybe<Scalars['Boolean']['input']>;
     /** The Unique ID of this Model. (This is not unique across categories!) */
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
-    model?: InputMaybe<Array<InputMaybe<Update_Related_Model_Input>>>;
+    image?: InputMaybe<Scalars['String']['input']>;
     /** The Model Name. For example, "Fairphone 4" */
     name?: InputMaybe<Scalars['String']['input']>;
-    related_phones?: InputMaybe<Array<InputMaybe<Update_Related_Model_Input>>>;
+    related_phones?: InputMaybe<Array<InputMaybe<Update_Related_Product_Input>>>;
     /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
     release_day?: InputMaybe<Scalars['String']['input']>;
     /** The month this model was released. */
@@ -7141,13 +8020,14 @@ export type Update_Model_Input = {
 export type Update_Model_Like_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    model_id?: InputMaybe<Update_Model_Input>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Update_Model_List_Input = {
     id?: InputMaybe<Scalars['ID']['input']>;
-    list_id?: InputMaybe<Update_List_Input>;
+    list_id?: InputMaybe<Scalars['Int']['input']>;
     model_id?: InputMaybe<Update_Model_Input>;
+    related_model_id?: InputMaybe<Update_Model_Input>;
 };
 
 export type Update_Model_Tag_Input = {
@@ -7159,9 +8039,9 @@ export type Update_Model_Tag_Input = {
 export type Update_Most_Wanted_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
@@ -7170,64 +8050,75 @@ export type Update_Page_Input = {
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
-    modified_by?: InputMaybe<Update_Directus_Users_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
+    modified_by?: InputMaybe<Scalars['String']['input']>;
     modified_on?: InputMaybe<Scalars['Date']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     title?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Product_Input = {
-    created_by?: InputMaybe<Update_Directus_Users_Input>;
+    assets?: InputMaybe<Array<InputMaybe<Update_Asset_Input>>>;
+    created_by?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
     description?: InputMaybe<Scalars['String']['input']>;
     donor_id?: InputMaybe<Update_Donor_Input>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image_back?: InputMaybe<Update_Directus_Files_Input>;
-    image_camera?: InputMaybe<Update_Directus_Files_Input>;
-    image_detail?: InputMaybe<Update_Directus_Files_Input>;
-    image_detail_2?: InputMaybe<Update_Directus_Files_Input>;
-    image_front?: InputMaybe<Update_Directus_Files_Input>;
-    image_open?: InputMaybe<Update_Directus_Files_Input>;
-    image_reference?: InputMaybe<Update_Directus_Files_Input>;
-    image_side?: InputMaybe<Update_Directus_Files_Input>;
+    image_back?: InputMaybe<Scalars['String']['input']>;
+    image_camera?: InputMaybe<Scalars['String']['input']>;
+    image_detail?: InputMaybe<Scalars['String']['input']>;
+    image_detail_2?: InputMaybe<Scalars['String']['input']>;
+    image_front?: InputMaybe<Scalars['String']['input']>;
+    image_open?: InputMaybe<Scalars['String']['input']>;
+    /** A reference image, purely for our own internal use. This is not published. */
+    image_reference?: InputMaybe<Scalars['String']['input']>;
+    image_side?: InputMaybe<Scalars['String']['input']>;
     /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
     imei?: InputMaybe<Scalars['String']['input']>;
+    lifecycle?: InputMaybe<Scalars['String']['input']>;
+    location?: InputMaybe<Update_Archive_Location_Input>;
     model_id?: InputMaybe<Update_Model_Input>;
     /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
     note?: InputMaybe<Scalars['String']['input']>;
+    scanned_on?: InputMaybe<Scalars['Date']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Related_Model_Input = {
     id?: InputMaybe<Scalars['ID']['input']>;
+    model_id?: InputMaybe<Scalars['Int']['input']>;
+    related_id?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type Update_Related_Product_Input = {
+    id?: InputMaybe<Scalars['ID']['input']>;
     model_id?: InputMaybe<Update_Model_Input>;
-    related_id?: InputMaybe<Update_Model_Input>;
+    product_id?: InputMaybe<Update_Product_Input>;
 };
 
 export type Update_Release_Input = {
     date_created?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
     note?: InputMaybe<Scalars['String']['input']>;
-    user_created?: InputMaybe<Update_Directus_Users_Input>;
+    user_created?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Reset_Build_Process_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Update_Resources_Input = {
     content?: InputMaybe<Scalars['String']['input']>;
     created_on?: InputMaybe<Scalars['Date']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     slug?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
@@ -7238,9 +8129,9 @@ export type Update_Sponsors_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
     supersponsor?: InputMaybe<Scalars['Boolean']['input']>;
@@ -7250,11 +8141,421 @@ export type Update_Team_Input = {
     created_on?: InputMaybe<Scalars['Date']['input']>;
     description?: InputMaybe<Scalars['String']['input']>;
     id?: InputMaybe<Scalars['ID']['input']>;
-    image?: InputMaybe<Update_Directus_Files_Input>;
+    image?: InputMaybe<Scalars['String']['input']>;
     name?: InputMaybe<Scalars['String']['input']>;
-    owner?: InputMaybe<Update_Directus_Users_Input>;
+    owner?: InputMaybe<Scalars['String']['input']>;
     sort?: InputMaybe<Scalars['Int']['input']>;
     status?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type Version_Archive_Location = {
+    __typename?: 'version_archive_location';
+    assets?: Maybe<Scalars['JSON']['output']>;
+    contains?: Maybe<Scalars['JSON']['output']>;
+    contains_products?: Maybe<Scalars['JSON']['output']>;
+    date_created?: Maybe<Scalars['Date']['output']>;
+    date_updated?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    geo?: Maybe<Scalars['GraphQLGeoJSON']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    location?: Maybe<Scalars['JSON']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    type?: Maybe<Scalars['String']['output']>;
+    user_created?: Maybe<Scalars['JSON']['output']>;
+    user_updated?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type Version_Asset = {
+    __typename?: 'version_asset';
+    date_created?: Maybe<Scalars['Date']['output']>;
+    date_updated?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    /** Whether the article is to be treated as a museum piece. */
+    is_museum_article?: Maybe<Scalars['Boolean']['output']>;
+    lifecycle?: Maybe<Scalars['String']['output']>;
+    location?: Maybe<Scalars['JSON']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    product?: Maybe<Scalars['JSON']['output']>;
+    reference_photo?: Maybe<Scalars['JSON']['output']>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    serial?: Maybe<Scalars['String']['output']>;
+    type?: Maybe<Scalars['String']['output']>;
+    user_created?: Maybe<Scalars['JSON']['output']>;
+    user_updated?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type Version_Blog = {
+    __typename?: 'version_blog';
+    content?: Maybe<Scalars['String']['output']>;
+    created_by?: Maybe<Scalars['JSON']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    date?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['JSON']['output']>;
+    modified_by?: Maybe<Scalars['JSON']['output']>;
+    modified_on?: Maybe<Scalars['Date']['output']>;
+    owner?: Maybe<Scalars['JSON']['output']>;
+    show_featured_image_in_blog_post_body?: Maybe<Scalars['Boolean']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    title?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Blog_Like = {
+    __typename?: 'version_blog_like';
+    blog_id?: Maybe<Scalars['JSON']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+};
+
+export type Version_Brand = {
+    __typename?: 'version_brand';
+    id?: Maybe<Scalars['ID']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Build_Log = {
+    __typename?: 'version_build_log';
+    date_canceled?: Maybe<Scalars['Date']['output']>;
+    date_created?: Maybe<Scalars['Date']['output']>;
+    date_finished?: Maybe<Scalars['Date']['output']>;
+    date_running?: Maybe<Scalars['Date']['output']>;
+    date_started?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    release_id?: Maybe<Scalars['JSON']['output']>;
+    type?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Contact_Form = {
+    __typename?: 'version_contact_form';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    email?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    message?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    subject?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Donor = {
+    __typename?: 'version_donor';
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    linkedin_url?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Educational_Docs = {
+    __typename?: 'version_educational_docs';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    file?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    title?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Form_Factor = {
+    __typename?: 'version_form_factor';
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Git_Pull = {
+    __typename?: 'version_git_pull';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    note?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Homepage_Slides = {
+    __typename?: 'version_homepage_slides';
+    background_image?: Maybe<Scalars['String']['output']>;
+    content?: Maybe<Scalars['String']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    read_more_label?: Maybe<Scalars['String']['output']>;
+    read_more_link?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    /** (CSS class name) */
+    style?: Maybe<Scalars['String']['output']>;
+    title?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Import_Raw = {
+    __typename?: 'version_import_raw';
+    Brand?: Maybe<Scalars['String']['output']>;
+    Codename?: Maybe<Scalars['String']['output']>;
+    Day?: Maybe<Scalars['String']['output']>;
+    Description?: Maybe<Scalars['String']['output']>;
+    DonatedBy?: Maybe<Scalars['String']['output']>;
+    FormFactor?: Maybe<Scalars['String']['output']>;
+    IMEI?: Maybe<Scalars['String']['output']>;
+    Model?: Maybe<Scalars['String']['output']>;
+    Month?: Maybe<Scalars['String']['output']>;
+    Notes?: Maybe<Scalars['String']['output']>;
+    Publish?: Maybe<Scalars['String']['output']>;
+    Video?: Maybe<Scalars['String']['output']>;
+    Weight?: Maybe<Scalars['String']['output']>;
+    Year?: Maybe<Scalars['String']['output']>;
+    brand_id?: Maybe<Scalars['Int']['output']>;
+    donor_id?: Maybe<Scalars['Int']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Import_Update = {
+    __typename?: 'version_import_update';
+    Brand?: Maybe<Scalars['String']['output']>;
+    Codename?: Maybe<Scalars['String']['output']>;
+    Day?: Maybe<Scalars['String']['output']>;
+    Description?: Maybe<Scalars['String']['output']>;
+    DonatedBy?: Maybe<Scalars['String']['output']>;
+    FormFactor?: Maybe<Scalars['String']['output']>;
+    ID?: Maybe<Scalars['ID']['output']>;
+    IMEI?: Maybe<Scalars['String']['output']>;
+    Model?: Maybe<Scalars['String']['output']>;
+    Month?: Maybe<Scalars['String']['output']>;
+    Notes?: Maybe<Scalars['String']['output']>;
+    Publish?: Maybe<Scalars['String']['output']>;
+    Video?: Maybe<Scalars['String']['output']>;
+    Weight?: Maybe<Scalars['String']['output']>;
+    Year?: Maybe<Scalars['String']['output']>;
+    bla?: Maybe<Scalars['String']['output']>;
+    brand_id?: Maybe<Scalars['Int']['output']>;
+    donor_id?: Maybe<Scalars['Int']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_List = {
+    __typename?: 'version_list';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Model = {
+    __typename?: 'version_model';
+    brand_id?: Maybe<Scalars['JSON']['output']>;
+    /** The Codename of the Model. This is NOT necessarily the same as the model name / number - for example, a Nexus 5 is "grouper". */
+    codename?: Maybe<Scalars['String']['output']>;
+    collection?: Maybe<Scalars['JSON']['output']>;
+    /** A reasonably-lengthed writeup that goes on the website, with a brief history of the device and its quirks / features. */
+    description?: Maybe<Scalars['String']['output']>;
+    /** Generated from Brand and Model name */
+    display_name?: Maybe<Scalars['String']['output']>;
+    docs?: Maybe<Scalars['JSON']['output']>;
+    form_factor_id?: Maybe<Scalars['JSON']['output']>;
+    /** Hide on Homepage */
+    hideonhp?: Maybe<Scalars['Boolean']['output']>;
+    /** The Unique ID of this Model. (This is not unique across categories!) */
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    /** The Model Name. For example, "Fairphone 4" */
+    name?: Maybe<Scalars['String']['output']>;
+    related_phones?: Maybe<Scalars['JSON']['output']>;
+    /** The day this model was announced. Note: Where possible, use the date of announcement, not the day of first order / release. */
+    release_day?: Maybe<Scalars['String']['output']>;
+    /** The month this model was released. */
+    release_month?: Maybe<Scalars['String']['output']>;
+    /** The year this product was announced. */
+    release_year?: Maybe<Scalars['String']['output']>;
+    /** The short-form name used in URLs. */
+    slug?: Maybe<Scalars['String']['output']>;
+    /** The visibility of this model. */
+    status?: Maybe<Scalars['String']['output']>;
+    video?: Maybe<Scalars['String']['output']>;
+    video2?: Maybe<Scalars['String']['output']>;
+    video3?: Maybe<Scalars['String']['output']>;
+    /** The weight of the model in grams, including battery and default accessories. */
+    weight?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Model_Directus_Files = {
+    __typename?: 'version_model_directus_files';
+    directus_files_id?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Model_Files = {
+    __typename?: 'version_model_files';
+    directus_files_id?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Model_Files_1 = {
+    __typename?: 'version_model_files_1';
+    directus_files_id?: Maybe<Scalars['JSON']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type Version_Model_Like = {
+    __typename?: 'version_model_like';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Model_List = {
+    __typename?: 'version_model_list';
+    id?: Maybe<Scalars['ID']['output']>;
+    list_id?: Maybe<Scalars['Int']['output']>;
+    model_id?: Maybe<Scalars['JSON']['output']>;
+    related_model_id?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type Version_Model_Tag = {
+    __typename?: 'version_model_tag';
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+    tag_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Most_Wanted = {
+    __typename?: 'version_most_wanted';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Page = {
+    __typename?: 'version_page';
+    content?: Maybe<Scalars['String']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    modified_by?: Maybe<Scalars['String']['output']>;
+    modified_on?: Maybe<Scalars['Date']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    title?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Product = {
+    __typename?: 'version_product';
+    assets?: Maybe<Scalars['JSON']['output']>;
+    created_by?: Maybe<Scalars['String']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    /** Describe what makes this Product unique, for example if we've got two of them, you might say something like "black, good condition, scuff on corner" or "prototype unit, has KVM1 embossed on face" */
+    description?: Maybe<Scalars['String']['output']>;
+    donor_id?: Maybe<Scalars['JSON']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image_back?: Maybe<Scalars['String']['output']>;
+    image_camera?: Maybe<Scalars['String']['output']>;
+    image_detail?: Maybe<Scalars['String']['output']>;
+    image_detail_2?: Maybe<Scalars['String']['output']>;
+    image_front?: Maybe<Scalars['String']['output']>;
+    image_open?: Maybe<Scalars['String']['output']>;
+    /** A reference image, purely for our own internal use. This is not published. */
+    image_reference?: Maybe<Scalars['String']['output']>;
+    image_side?: Maybe<Scalars['String']['output']>;
+    /** The IMEI of this Product. If the Product does not have an IMEI (for example, because it's not GSM), use the serial number. If multiple IMEIs are present, prefer IMEI1. */
+    imei?: Maybe<Scalars['String']['output']>;
+    lifecycle?: Maybe<Scalars['String']['output']>;
+    location?: Maybe<Scalars['JSON']['output']>;
+    model_id?: Maybe<Scalars['JSON']['output']>;
+    /** Notes for internal use. For example, you might want to mention when this specific Product was donated to the Museum. */
+    note?: Maybe<Scalars['String']['output']>;
+    scanned_on?: Maybe<Scalars['Date']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Related_Model = {
+    __typename?: 'version_related_model';
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['Int']['output']>;
+    related_id?: Maybe<Scalars['Int']['output']>;
+};
+
+export type Version_Related_Product = {
+    __typename?: 'version_related_product';
+    id?: Maybe<Scalars['ID']['output']>;
+    model_id?: Maybe<Scalars['JSON']['output']>;
+    product_id?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type Version_Release = {
+    __typename?: 'version_release';
+    date_created?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    note?: Maybe<Scalars['String']['output']>;
+    user_created?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Reset_Build_Process = {
+    __typename?: 'version_reset_build_process';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Resources = {
+    __typename?: 'version_resources';
+    content?: Maybe<Scalars['String']['output']>;
+    created_on?: Maybe<Scalars['Date']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    slug?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    title?: Maybe<Scalars['String']['output']>;
+};
+
+export type Version_Sponsors = {
+    __typename?: 'version_sponsors';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
+    supersponsor?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type Version_Team = {
+    __typename?: 'version_team';
+    created_on?: Maybe<Scalars['Date']['output']>;
+    description?: Maybe<Scalars['String']['output']>;
+    id?: Maybe<Scalars['ID']['output']>;
+    image?: Maybe<Scalars['String']['output']>;
+    name?: Maybe<Scalars['String']['output']>;
+    owner?: Maybe<Scalars['String']['output']>;
+    sort?: Maybe<Scalars['Int']['output']>;
+    status?: Maybe<Scalars['String']['output']>;
 };
 
 
@@ -7333,6 +8634,7 @@ export type ResolversTypes = {
     EventEnum: EventEnum;
     Float: ResolverTypeWrapper<Scalars['Float']['output']>;
     GraphQLBigInt: ResolverTypeWrapper<Scalars['GraphQLBigInt']['output']>;
+    GraphQLGeoJSON: ResolverTypeWrapper<Scalars['GraphQLGeoJSON']['output']>;
     GraphQLStringOrFloat: ResolverTypeWrapper<Scalars['GraphQLStringOrFloat']['output']>;
     Hash: ResolverTypeWrapper<Scalars['Hash']['output']>;
     ID: ResolverTypeWrapper<Scalars['ID']['output']>;
@@ -7342,6 +8644,19 @@ export type ResolversTypes = {
     Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
     String: ResolverTypeWrapper<Scalars['String']['output']>;
     Subscription: ResolverTypeWrapper<Record<PropertyKey, never>>;
+    archive_location: ResolverTypeWrapper<Archive_Location>;
+    archive_location_aggregated: ResolverTypeWrapper<Archive_Location_Aggregated>;
+    archive_location_aggregated_count: ResolverTypeWrapper<Archive_Location_Aggregated_Count>;
+    archive_location_aggregated_fields: ResolverTypeWrapper<Archive_Location_Aggregated_Fields>;
+    archive_location_filter: Archive_Location_Filter;
+    archive_location_mutated: ResolverTypeWrapper<Archive_Location_Mutated>;
+    asset: ResolverTypeWrapper<Asset>;
+    asset_aggregated: ResolverTypeWrapper<Asset_Aggregated>;
+    asset_aggregated_count: ResolverTypeWrapper<Asset_Aggregated_Count>;
+    asset_aggregated_fields: ResolverTypeWrapper<Asset_Aggregated_Fields>;
+    asset_filter: Asset_Filter;
+    asset_mutated: ResolverTypeWrapper<Asset_Mutated>;
+    big_int_filter_operators: Big_Int_Filter_Operators;
     blog: ResolverTypeWrapper<Blog>;
     blog_aggregated: ResolverTypeWrapper<Blog_Aggregated>;
     blog_aggregated_count: ResolverTypeWrapper<Blog_Aggregated_Count>;
@@ -7374,6 +8689,8 @@ export type ResolversTypes = {
     contact_form_mutated: ResolverTypeWrapper<Contact_Form_Mutated>;
     count_function_filter_operators: Count_Function_Filter_Operators;
     count_functions: ResolverTypeWrapper<Count_Functions>;
+    create_archive_location_input: Create_Archive_Location_Input;
+    create_asset_input: Create_Asset_Input;
     create_blog_input: Create_Blog_Input;
     create_blog_like_input: Create_Blog_Like_Input;
     create_brand_input: Create_Brand_Input;
@@ -7392,6 +8709,7 @@ export type ResolversTypes = {
     create_import_update_input: Create_Import_Update_Input;
     create_list_input: Create_List_Input;
     create_model_directus_files_input: Create_Model_Directus_Files_Input;
+    create_model_files_1_input: Create_Model_Files_1_Input;
     create_model_files_input: Create_Model_Files_Input;
     create_model_input: Create_Model_Input;
     create_model_like_input: Create_Model_Like_Input;
@@ -7401,6 +8719,7 @@ export type ResolversTypes = {
     create_page_input: Create_Page_Input;
     create_product_input: Create_Product_Input;
     create_related_model_input: Create_Related_Model_Input;
+    create_related_product_input: Create_Related_Product_Input;
     create_release_input: Create_Release_Input;
     create_reset_build_process_input: Create_Reset_Build_Process_Input;
     create_resources_input: Create_Resources_Input;
@@ -7478,6 +8797,7 @@ export type ResolversTypes = {
     form_factor_aggregated_fields: ResolverTypeWrapper<Form_Factor_Aggregated_Fields>;
     form_factor_filter: Form_Factor_Filter;
     form_factor_mutated: ResolverTypeWrapper<Form_Factor_Mutated>;
+    geometry_filter_operators: Geometry_Filter_Operators;
     git_pull: ResolverTypeWrapper<Git_Pull>;
     git_pull_aggregated: ResolverTypeWrapper<Git_Pull_Aggregated>;
     git_pull_aggregated_count: ResolverTypeWrapper<Git_Pull_Aggregated_Count>;
@@ -7520,6 +8840,12 @@ export type ResolversTypes = {
     model_directus_files_filter: Model_Directus_Files_Filter;
     model_directus_files_mutated: ResolverTypeWrapper<Model_Directus_Files_Mutated>;
     model_files: ResolverTypeWrapper<Model_Files>;
+    model_files_1: ResolverTypeWrapper<Model_Files_1>;
+    model_files_1_aggregated: ResolverTypeWrapper<Model_Files_1_Aggregated>;
+    model_files_1_aggregated_count: ResolverTypeWrapper<Model_Files_1_Aggregated_Count>;
+    model_files_1_aggregated_fields: ResolverTypeWrapper<Model_Files_1_Aggregated_Fields>;
+    model_files_1_filter: Model_Files_1_Filter;
+    model_files_1_mutated: ResolverTypeWrapper<Model_Files_1_Mutated>;
     model_files_aggregated: ResolverTypeWrapper<Model_Files_Aggregated>;
     model_files_aggregated_count: ResolverTypeWrapper<Model_Files_Aggregated_Count>;
     model_files_aggregated_fields: ResolverTypeWrapper<Model_Files_Aggregated_Fields>;
@@ -7570,6 +8896,12 @@ export type ResolversTypes = {
     related_model_aggregated_fields: ResolverTypeWrapper<Related_Model_Aggregated_Fields>;
     related_model_filter: Related_Model_Filter;
     related_model_mutated: ResolverTypeWrapper<Related_Model_Mutated>;
+    related_product: ResolverTypeWrapper<Related_Product>;
+    related_product_aggregated: ResolverTypeWrapper<Related_Product_Aggregated>;
+    related_product_aggregated_count: ResolverTypeWrapper<Related_Product_Aggregated_Count>;
+    related_product_aggregated_fields: ResolverTypeWrapper<Related_Product_Aggregated_Fields>;
+    related_product_filter: Related_Product_Filter;
+    related_product_mutated: ResolverTypeWrapper<Related_Product_Mutated>;
     release: ResolverTypeWrapper<Release>;
     release_aggregated: ResolverTypeWrapper<Release_Aggregated>;
     release_aggregated_count: ResolverTypeWrapper<Release_Aggregated_Count>;
@@ -7600,6 +8932,8 @@ export type ResolversTypes = {
     team_aggregated_fields: ResolverTypeWrapper<Team_Aggregated_Fields>;
     team_filter: Team_Filter;
     team_mutated: ResolverTypeWrapper<Team_Mutated>;
+    update_archive_location_input: Update_Archive_Location_Input;
+    update_asset_input: Update_Asset_Input;
     update_blog_input: Update_Blog_Input;
     update_blog_like_input: Update_Blog_Like_Input;
     update_brand_input: Update_Brand_Input;
@@ -7618,6 +8952,7 @@ export type ResolversTypes = {
     update_import_update_input: Update_Import_Update_Input;
     update_list_input: Update_List_Input;
     update_model_directus_files_input: Update_Model_Directus_Files_Input;
+    update_model_files_1_input: Update_Model_Files_1_Input;
     update_model_files_input: Update_Model_Files_Input;
     update_model_input: Update_Model_Input;
     update_model_like_input: Update_Model_Like_Input;
@@ -7627,11 +8962,44 @@ export type ResolversTypes = {
     update_page_input: Update_Page_Input;
     update_product_input: Update_Product_Input;
     update_related_model_input: Update_Related_Model_Input;
+    update_related_product_input: Update_Related_Product_Input;
     update_release_input: Update_Release_Input;
     update_reset_build_process_input: Update_Reset_Build_Process_Input;
     update_resources_input: Update_Resources_Input;
     update_sponsors_input: Update_Sponsors_Input;
     update_team_input: Update_Team_Input;
+    version_archive_location: ResolverTypeWrapper<Version_Archive_Location>;
+    version_asset: ResolverTypeWrapper<Version_Asset>;
+    version_blog: ResolverTypeWrapper<Version_Blog>;
+    version_blog_like: ResolverTypeWrapper<Version_Blog_Like>;
+    version_brand: ResolverTypeWrapper<Version_Brand>;
+    version_build_log: ResolverTypeWrapper<Version_Build_Log>;
+    version_contact_form: ResolverTypeWrapper<Version_Contact_Form>;
+    version_donor: ResolverTypeWrapper<Version_Donor>;
+    version_educational_docs: ResolverTypeWrapper<Version_Educational_Docs>;
+    version_form_factor: ResolverTypeWrapper<Version_Form_Factor>;
+    version_git_pull: ResolverTypeWrapper<Version_Git_Pull>;
+    version_homepage_slides: ResolverTypeWrapper<Version_Homepage_Slides>;
+    version_import_raw: ResolverTypeWrapper<Version_Import_Raw>;
+    version_import_update: ResolverTypeWrapper<Version_Import_Update>;
+    version_list: ResolverTypeWrapper<Version_List>;
+    version_model: ResolverTypeWrapper<Version_Model>;
+    version_model_directus_files: ResolverTypeWrapper<Version_Model_Directus_Files>;
+    version_model_files: ResolverTypeWrapper<Version_Model_Files>;
+    version_model_files_1: ResolverTypeWrapper<Version_Model_Files_1>;
+    version_model_like: ResolverTypeWrapper<Version_Model_Like>;
+    version_model_list: ResolverTypeWrapper<Version_Model_List>;
+    version_model_tag: ResolverTypeWrapper<Version_Model_Tag>;
+    version_most_wanted: ResolverTypeWrapper<Version_Most_Wanted>;
+    version_page: ResolverTypeWrapper<Version_Page>;
+    version_product: ResolverTypeWrapper<Version_Product>;
+    version_related_model: ResolverTypeWrapper<Version_Related_Model>;
+    version_related_product: ResolverTypeWrapper<Version_Related_Product>;
+    version_release: ResolverTypeWrapper<Version_Release>;
+    version_reset_build_process: ResolverTypeWrapper<Version_Reset_Build_Process>;
+    version_resources: ResolverTypeWrapper<Version_Resources>;
+    version_sponsors: ResolverTypeWrapper<Version_Sponsors>;
+    version_team: ResolverTypeWrapper<Version_Team>;
 };
 
 /** Mapping between all available schema types and the resolvers parents */
@@ -7640,6 +9008,7 @@ export type ResolversParentTypes = {
     Date: Scalars['Date']['output'];
     Float: Scalars['Float']['output'];
     GraphQLBigInt: Scalars['GraphQLBigInt']['output'];
+    GraphQLGeoJSON: Scalars['GraphQLGeoJSON']['output'];
     GraphQLStringOrFloat: Scalars['GraphQLStringOrFloat']['output'];
     Hash: Scalars['Hash']['output'];
     ID: Scalars['ID']['output'];
@@ -7649,6 +9018,19 @@ export type ResolversParentTypes = {
     Query: Record<PropertyKey, never>;
     String: Scalars['String']['output'];
     Subscription: Record<PropertyKey, never>;
+    archive_location: Archive_Location;
+    archive_location_aggregated: Archive_Location_Aggregated;
+    archive_location_aggregated_count: Archive_Location_Aggregated_Count;
+    archive_location_aggregated_fields: Archive_Location_Aggregated_Fields;
+    archive_location_filter: Archive_Location_Filter;
+    archive_location_mutated: Archive_Location_Mutated;
+    asset: Asset;
+    asset_aggregated: Asset_Aggregated;
+    asset_aggregated_count: Asset_Aggregated_Count;
+    asset_aggregated_fields: Asset_Aggregated_Fields;
+    asset_filter: Asset_Filter;
+    asset_mutated: Asset_Mutated;
+    big_int_filter_operators: Big_Int_Filter_Operators;
     blog: Blog;
     blog_aggregated: Blog_Aggregated;
     blog_aggregated_count: Blog_Aggregated_Count;
@@ -7681,6 +9063,8 @@ export type ResolversParentTypes = {
     contact_form_mutated: Contact_Form_Mutated;
     count_function_filter_operators: Count_Function_Filter_Operators;
     count_functions: Count_Functions;
+    create_archive_location_input: Create_Archive_Location_Input;
+    create_asset_input: Create_Asset_Input;
     create_blog_input: Create_Blog_Input;
     create_blog_like_input: Create_Blog_Like_Input;
     create_brand_input: Create_Brand_Input;
@@ -7699,6 +9083,7 @@ export type ResolversParentTypes = {
     create_import_update_input: Create_Import_Update_Input;
     create_list_input: Create_List_Input;
     create_model_directus_files_input: Create_Model_Directus_Files_Input;
+    create_model_files_1_input: Create_Model_Files_1_Input;
     create_model_files_input: Create_Model_Files_Input;
     create_model_input: Create_Model_Input;
     create_model_like_input: Create_Model_Like_Input;
@@ -7708,6 +9093,7 @@ export type ResolversParentTypes = {
     create_page_input: Create_Page_Input;
     create_product_input: Create_Product_Input;
     create_related_model_input: Create_Related_Model_Input;
+    create_related_product_input: Create_Related_Product_Input;
     create_release_input: Create_Release_Input;
     create_reset_build_process_input: Create_Reset_Build_Process_Input;
     create_resources_input: Create_Resources_Input;
@@ -7785,6 +9171,7 @@ export type ResolversParentTypes = {
     form_factor_aggregated_fields: Form_Factor_Aggregated_Fields;
     form_factor_filter: Form_Factor_Filter;
     form_factor_mutated: Form_Factor_Mutated;
+    geometry_filter_operators: Geometry_Filter_Operators;
     git_pull: Git_Pull;
     git_pull_aggregated: Git_Pull_Aggregated;
     git_pull_aggregated_count: Git_Pull_Aggregated_Count;
@@ -7827,6 +9214,12 @@ export type ResolversParentTypes = {
     model_directus_files_filter: Model_Directus_Files_Filter;
     model_directus_files_mutated: Model_Directus_Files_Mutated;
     model_files: Model_Files;
+    model_files_1: Model_Files_1;
+    model_files_1_aggregated: Model_Files_1_Aggregated;
+    model_files_1_aggregated_count: Model_Files_1_Aggregated_Count;
+    model_files_1_aggregated_fields: Model_Files_1_Aggregated_Fields;
+    model_files_1_filter: Model_Files_1_Filter;
+    model_files_1_mutated: Model_Files_1_Mutated;
     model_files_aggregated: Model_Files_Aggregated;
     model_files_aggregated_count: Model_Files_Aggregated_Count;
     model_files_aggregated_fields: Model_Files_Aggregated_Fields;
@@ -7877,6 +9270,12 @@ export type ResolversParentTypes = {
     related_model_aggregated_fields: Related_Model_Aggregated_Fields;
     related_model_filter: Related_Model_Filter;
     related_model_mutated: Related_Model_Mutated;
+    related_product: Related_Product;
+    related_product_aggregated: Related_Product_Aggregated;
+    related_product_aggregated_count: Related_Product_Aggregated_Count;
+    related_product_aggregated_fields: Related_Product_Aggregated_Fields;
+    related_product_filter: Related_Product_Filter;
+    related_product_mutated: Related_Product_Mutated;
     release: Release;
     release_aggregated: Release_Aggregated;
     release_aggregated_count: Release_Aggregated_Count;
@@ -7907,6 +9306,8 @@ export type ResolversParentTypes = {
     team_aggregated_fields: Team_Aggregated_Fields;
     team_filter: Team_Filter;
     team_mutated: Team_Mutated;
+    update_archive_location_input: Update_Archive_Location_Input;
+    update_asset_input: Update_Asset_Input;
     update_blog_input: Update_Blog_Input;
     update_blog_like_input: Update_Blog_Like_Input;
     update_brand_input: Update_Brand_Input;
@@ -7925,6 +9326,7 @@ export type ResolversParentTypes = {
     update_import_update_input: Update_Import_Update_Input;
     update_list_input: Update_List_Input;
     update_model_directus_files_input: Update_Model_Directus_Files_Input;
+    update_model_files_1_input: Update_Model_Files_1_Input;
     update_model_files_input: Update_Model_Files_Input;
     update_model_input: Update_Model_Input;
     update_model_like_input: Update_Model_Like_Input;
@@ -7934,11 +9336,44 @@ export type ResolversParentTypes = {
     update_page_input: Update_Page_Input;
     update_product_input: Update_Product_Input;
     update_related_model_input: Update_Related_Model_Input;
+    update_related_product_input: Update_Related_Product_Input;
     update_release_input: Update_Release_Input;
     update_reset_build_process_input: Update_Reset_Build_Process_Input;
     update_resources_input: Update_Resources_Input;
     update_sponsors_input: Update_Sponsors_Input;
     update_team_input: Update_Team_Input;
+    version_archive_location: Version_Archive_Location;
+    version_asset: Version_Asset;
+    version_blog: Version_Blog;
+    version_blog_like: Version_Blog_Like;
+    version_brand: Version_Brand;
+    version_build_log: Version_Build_Log;
+    version_contact_form: Version_Contact_Form;
+    version_donor: Version_Donor;
+    version_educational_docs: Version_Educational_Docs;
+    version_form_factor: Version_Form_Factor;
+    version_git_pull: Version_Git_Pull;
+    version_homepage_slides: Version_Homepage_Slides;
+    version_import_raw: Version_Import_Raw;
+    version_import_update: Version_Import_Update;
+    version_list: Version_List;
+    version_model: Version_Model;
+    version_model_directus_files: Version_Model_Directus_Files;
+    version_model_files: Version_Model_Files;
+    version_model_files_1: Version_Model_Files_1;
+    version_model_like: Version_Model_Like;
+    version_model_list: Version_Model_List;
+    version_model_tag: Version_Model_Tag;
+    version_most_wanted: Version_Most_Wanted;
+    version_page: Version_Page;
+    version_product: Version_Product;
+    version_related_model: Version_Related_Model;
+    version_related_product: Version_Related_Product;
+    version_release: Version_Release;
+    version_reset_build_process: Version_Reset_Build_Process;
+    version_resources: Version_Resources;
+    version_sponsors: Version_Sponsors;
+    version_team: Version_Team;
 };
 
 export interface DateScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['Date'], any> {
@@ -7947,6 +9382,10 @@ export interface DateScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 
 export interface GraphQlBigIntScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['GraphQLBigInt'], any> {
     name: 'GraphQLBigInt';
+}
+
+export interface GraphQlGeoJsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['GraphQLGeoJSON'], any> {
+    name: 'GraphQLGeoJSON';
 }
 
 export interface GraphQlStringOrFloatScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['GraphQLStringOrFloat'], any> {
@@ -7962,6 +9401,10 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 }
 
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
+    create_archive_location_item?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationCreate_Archive_Location_ItemArgs, 'data'>>;
+    create_archive_location_items?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<MutationCreate_Archive_Location_ItemsArgs>>;
+    create_asset_item?: Resolver<Maybe<ResolversTypes['asset']>, ParentType, ContextType, RequireFields<MutationCreate_Asset_ItemArgs, 'data'>>;
+    create_asset_items?: Resolver<Array<ResolversTypes['asset']>, ParentType, ContextType, Partial<MutationCreate_Asset_ItemsArgs>>;
     create_blog_item?: Resolver<Maybe<ResolversTypes['blog']>, ParentType, ContextType, RequireFields<MutationCreate_Blog_ItemArgs, 'data'>>;
     create_blog_items?: Resolver<Array<ResolversTypes['blog']>, ParentType, ContextType, Partial<MutationCreate_Blog_ItemsArgs>>;
     create_blog_like_item?: Resolver<Maybe<ResolversTypes['blog_like']>, ParentType, ContextType, RequireFields<MutationCreate_Blog_Like_ItemArgs, 'data'>>;
@@ -7990,6 +9433,8 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     create_list_items?: Resolver<Array<ResolversTypes['list']>, ParentType, ContextType, Partial<MutationCreate_List_ItemsArgs>>;
     create_model_directus_files_item?: Resolver<Maybe<ResolversTypes['model_directus_files']>, ParentType, ContextType, RequireFields<MutationCreate_Model_Directus_Files_ItemArgs, 'data'>>;
     create_model_directus_files_items?: Resolver<Array<ResolversTypes['model_directus_files']>, ParentType, ContextType, Partial<MutationCreate_Model_Directus_Files_ItemsArgs>>;
+    create_model_files_1_item?: Resolver<Maybe<ResolversTypes['model_files_1']>, ParentType, ContextType, RequireFields<MutationCreate_Model_Files_1_ItemArgs, 'data'>>;
+    create_model_files_1_items?: Resolver<Array<ResolversTypes['model_files_1']>, ParentType, ContextType, Partial<MutationCreate_Model_Files_1_ItemsArgs>>;
     create_model_files_item?: Resolver<Maybe<ResolversTypes['model_files']>, ParentType, ContextType, RequireFields<MutationCreate_Model_Files_ItemArgs, 'data'>>;
     create_model_files_items?: Resolver<Array<ResolversTypes['model_files']>, ParentType, ContextType, Partial<MutationCreate_Model_Files_ItemsArgs>>;
     create_model_item?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, RequireFields<MutationCreate_Model_ItemArgs, 'data'>>;
@@ -8008,6 +9453,8 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     create_product_items?: Resolver<Array<ResolversTypes['product']>, ParentType, ContextType, Partial<MutationCreate_Product_ItemsArgs>>;
     create_related_model_item?: Resolver<Maybe<ResolversTypes['related_model']>, ParentType, ContextType, RequireFields<MutationCreate_Related_Model_ItemArgs, 'data'>>;
     create_related_model_items?: Resolver<Array<ResolversTypes['related_model']>, ParentType, ContextType, Partial<MutationCreate_Related_Model_ItemsArgs>>;
+    create_related_product_item?: Resolver<Maybe<ResolversTypes['related_product']>, ParentType, ContextType, RequireFields<MutationCreate_Related_Product_ItemArgs, 'data'>>;
+    create_related_product_items?: Resolver<Array<ResolversTypes['related_product']>, ParentType, ContextType, Partial<MutationCreate_Related_Product_ItemsArgs>>;
     create_release_item?: Resolver<Maybe<ResolversTypes['release']>, ParentType, ContextType, RequireFields<MutationCreate_Release_ItemArgs, 'data'>>;
     create_release_items?: Resolver<Array<ResolversTypes['release']>, ParentType, ContextType, Partial<MutationCreate_Release_ItemsArgs>>;
     create_reset_build_process_item?: Resolver<Maybe<ResolversTypes['reset_build_process']>, ParentType, ContextType, RequireFields<MutationCreate_Reset_Build_Process_ItemArgs, 'data'>>;
@@ -8018,6 +9465,10 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     create_sponsors_items?: Resolver<Array<ResolversTypes['sponsors']>, ParentType, ContextType, Partial<MutationCreate_Sponsors_ItemsArgs>>;
     create_team_item?: Resolver<Maybe<ResolversTypes['team']>, ParentType, ContextType, RequireFields<MutationCreate_Team_ItemArgs, 'data'>>;
     create_team_items?: Resolver<Array<ResolversTypes['team']>, ParentType, ContextType, Partial<MutationCreate_Team_ItemsArgs>>;
+    delete_archive_location_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_ItemArgs, 'id'>>;
+    delete_archive_location_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Archive_Location_ItemsArgs, 'ids'>>;
+    delete_asset_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Asset_ItemArgs, 'id'>>;
+    delete_asset_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Asset_ItemsArgs, 'ids'>>;
     delete_blog_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Blog_ItemArgs, 'id'>>;
     delete_blog_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Blog_ItemsArgs, 'ids'>>;
     delete_blog_like_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Blog_Like_ItemArgs, 'id'>>;
@@ -8046,6 +9497,8 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     delete_list_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_List_ItemsArgs, 'ids'>>;
     delete_model_directus_files_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Directus_Files_ItemArgs, 'id'>>;
     delete_model_directus_files_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Directus_Files_ItemsArgs, 'ids'>>;
+    delete_model_files_1_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Files_1_ItemArgs, 'id'>>;
+    delete_model_files_1_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Files_1_ItemsArgs, 'ids'>>;
     delete_model_files_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Files_ItemArgs, 'id'>>;
     delete_model_files_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Model_Files_ItemsArgs, 'ids'>>;
     delete_model_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Model_ItemArgs, 'id'>>;
@@ -8064,6 +9517,8 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     delete_product_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Product_ItemsArgs, 'ids'>>;
     delete_related_model_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Related_Model_ItemArgs, 'id'>>;
     delete_related_model_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Related_Model_ItemsArgs, 'ids'>>;
+    delete_related_product_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Related_Product_ItemArgs, 'id'>>;
+    delete_related_product_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Related_Product_ItemsArgs, 'ids'>>;
     delete_release_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Release_ItemArgs, 'id'>>;
     delete_release_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Release_ItemsArgs, 'ids'>>;
     delete_reset_build_process_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Reset_Build_Process_ItemArgs, 'id'>>;
@@ -8074,6 +9529,12 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     delete_sponsors_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Sponsors_ItemsArgs, 'ids'>>;
     delete_team_item?: Resolver<Maybe<ResolversTypes['delete_one']>, ParentType, ContextType, RequireFields<MutationDelete_Team_ItemArgs, 'id'>>;
     delete_team_items?: Resolver<Maybe<ResolversTypes['delete_many']>, ParentType, ContextType, RequireFields<MutationDelete_Team_ItemsArgs, 'ids'>>;
+    update_archive_location_batch?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<MutationUpdate_Archive_Location_BatchArgs>>;
+    update_archive_location_item?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_ItemArgs, 'data' | 'id'>>;
+    update_archive_location_items?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<MutationUpdate_Archive_Location_ItemsArgs, 'data' | 'ids'>>;
+    update_asset_batch?: Resolver<Array<ResolversTypes['asset']>, ParentType, ContextType, Partial<MutationUpdate_Asset_BatchArgs>>;
+    update_asset_item?: Resolver<Maybe<ResolversTypes['asset']>, ParentType, ContextType, RequireFields<MutationUpdate_Asset_ItemArgs, 'data' | 'id'>>;
+    update_asset_items?: Resolver<Array<ResolversTypes['asset']>, ParentType, ContextType, RequireFields<MutationUpdate_Asset_ItemsArgs, 'data' | 'ids'>>;
     update_blog_batch?: Resolver<Array<ResolversTypes['blog']>, ParentType, ContextType, Partial<MutationUpdate_Blog_BatchArgs>>;
     update_blog_item?: Resolver<Maybe<ResolversTypes['blog']>, ParentType, ContextType, RequireFields<MutationUpdate_Blog_ItemArgs, 'data' | 'id'>>;
     update_blog_items?: Resolver<Array<ResolversTypes['blog']>, ParentType, ContextType, RequireFields<MutationUpdate_Blog_ItemsArgs, 'data' | 'ids'>>;
@@ -8117,6 +9578,9 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     update_model_directus_files_batch?: Resolver<Array<ResolversTypes['model_directus_files']>, ParentType, ContextType, Partial<MutationUpdate_Model_Directus_Files_BatchArgs>>;
     update_model_directus_files_item?: Resolver<Maybe<ResolversTypes['model_directus_files']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Directus_Files_ItemArgs, 'data' | 'id'>>;
     update_model_directus_files_items?: Resolver<Array<ResolversTypes['model_directus_files']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Directus_Files_ItemsArgs, 'data' | 'ids'>>;
+    update_model_files_1_batch?: Resolver<Array<ResolversTypes['model_files_1']>, ParentType, ContextType, Partial<MutationUpdate_Model_Files_1_BatchArgs>>;
+    update_model_files_1_item?: Resolver<Maybe<ResolversTypes['model_files_1']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Files_1_ItemArgs, 'data' | 'id'>>;
+    update_model_files_1_items?: Resolver<Array<ResolversTypes['model_files_1']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Files_1_ItemsArgs, 'data' | 'ids'>>;
     update_model_files_batch?: Resolver<Array<ResolversTypes['model_files']>, ParentType, ContextType, Partial<MutationUpdate_Model_Files_BatchArgs>>;
     update_model_files_item?: Resolver<Maybe<ResolversTypes['model_files']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Files_ItemArgs, 'data' | 'id'>>;
     update_model_files_items?: Resolver<Array<ResolversTypes['model_files']>, ParentType, ContextType, RequireFields<MutationUpdate_Model_Files_ItemsArgs, 'data' | 'ids'>>;
@@ -8143,6 +9607,9 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
     update_related_model_batch?: Resolver<Array<ResolversTypes['related_model']>, ParentType, ContextType, Partial<MutationUpdate_Related_Model_BatchArgs>>;
     update_related_model_item?: Resolver<Maybe<ResolversTypes['related_model']>, ParentType, ContextType, RequireFields<MutationUpdate_Related_Model_ItemArgs, 'data' | 'id'>>;
     update_related_model_items?: Resolver<Array<ResolversTypes['related_model']>, ParentType, ContextType, RequireFields<MutationUpdate_Related_Model_ItemsArgs, 'data' | 'ids'>>;
+    update_related_product_batch?: Resolver<Array<ResolversTypes['related_product']>, ParentType, ContextType, Partial<MutationUpdate_Related_Product_BatchArgs>>;
+    update_related_product_item?: Resolver<Maybe<ResolversTypes['related_product']>, ParentType, ContextType, RequireFields<MutationUpdate_Related_Product_ItemArgs, 'data' | 'id'>>;
+    update_related_product_items?: Resolver<Array<ResolversTypes['related_product']>, ParentType, ContextType, RequireFields<MutationUpdate_Related_Product_ItemsArgs, 'data' | 'ids'>>;
     update_release_batch?: Resolver<Array<ResolversTypes['release']>, ParentType, ContextType, Partial<MutationUpdate_Release_BatchArgs>>;
     update_release_item?: Resolver<Maybe<ResolversTypes['release']>, ParentType, ContextType, RequireFields<MutationUpdate_Release_ItemArgs, 'data' | 'id'>>;
     update_release_items?: Resolver<Array<ResolversTypes['release']>, ParentType, ContextType, RequireFields<MutationUpdate_Release_ItemsArgs, 'data' | 'ids'>>;
@@ -8161,93 +9628,139 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 };
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
+    archive_location?: Resolver<Array<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<QueryArchive_LocationArgs>>;
+    archive_location_aggregated?: Resolver<Array<ResolversTypes['archive_location_aggregated']>, ParentType, ContextType, Partial<QueryArchive_Location_AggregatedArgs>>;
+    archive_location_by_id?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, RequireFields<QueryArchive_Location_By_IdArgs, 'id'>>;
+    archive_location_by_version?: Resolver<Maybe<ResolversTypes['version_archive_location']>, ParentType, ContextType, RequireFields<QueryArchive_Location_By_VersionArgs, 'id' | 'version'>>;
+    asset?: Resolver<Array<ResolversTypes['asset']>, ParentType, ContextType, Partial<QueryAssetArgs>>;
+    asset_aggregated?: Resolver<Array<ResolversTypes['asset_aggregated']>, ParentType, ContextType, Partial<QueryAsset_AggregatedArgs>>;
+    asset_by_id?: Resolver<Maybe<ResolversTypes['asset']>, ParentType, ContextType, RequireFields<QueryAsset_By_IdArgs, 'id'>>;
+    asset_by_version?: Resolver<Maybe<ResolversTypes['version_asset']>, ParentType, ContextType, RequireFields<QueryAsset_By_VersionArgs, 'id' | 'version'>>;
     blog?: Resolver<Array<ResolversTypes['blog']>, ParentType, ContextType, Partial<QueryBlogArgs>>;
     blog_aggregated?: Resolver<Array<ResolversTypes['blog_aggregated']>, ParentType, ContextType, Partial<QueryBlog_AggregatedArgs>>;
     blog_by_id?: Resolver<Maybe<ResolversTypes['blog']>, ParentType, ContextType, RequireFields<QueryBlog_By_IdArgs, 'id'>>;
+    blog_by_version?: Resolver<Maybe<ResolversTypes['version_blog']>, ParentType, ContextType, RequireFields<QueryBlog_By_VersionArgs, 'id' | 'version'>>;
     blog_like?: Resolver<Array<ResolversTypes['blog_like']>, ParentType, ContextType, Partial<QueryBlog_LikeArgs>>;
     blog_like_aggregated?: Resolver<Array<ResolversTypes['blog_like_aggregated']>, ParentType, ContextType, Partial<QueryBlog_Like_AggregatedArgs>>;
     blog_like_by_id?: Resolver<Maybe<ResolversTypes['blog_like']>, ParentType, ContextType, RequireFields<QueryBlog_Like_By_IdArgs, 'id'>>;
+    blog_like_by_version?: Resolver<Maybe<ResolversTypes['version_blog_like']>, ParentType, ContextType, RequireFields<QueryBlog_Like_By_VersionArgs, 'id' | 'version'>>;
     brand?: Resolver<Array<ResolversTypes['brand']>, ParentType, ContextType, Partial<QueryBrandArgs>>;
     brand_aggregated?: Resolver<Array<ResolversTypes['brand_aggregated']>, ParentType, ContextType, Partial<QueryBrand_AggregatedArgs>>;
     brand_by_id?: Resolver<Maybe<ResolversTypes['brand']>, ParentType, ContextType, RequireFields<QueryBrand_By_IdArgs, 'id'>>;
+    brand_by_version?: Resolver<Maybe<ResolversTypes['version_brand']>, ParentType, ContextType, RequireFields<QueryBrand_By_VersionArgs, 'id' | 'version'>>;
     build_log?: Resolver<Array<ResolversTypes['build_log']>, ParentType, ContextType, Partial<QueryBuild_LogArgs>>;
     build_log_aggregated?: Resolver<Array<ResolversTypes['build_log_aggregated']>, ParentType, ContextType, Partial<QueryBuild_Log_AggregatedArgs>>;
     build_log_by_id?: Resolver<Maybe<ResolversTypes['build_log']>, ParentType, ContextType, RequireFields<QueryBuild_Log_By_IdArgs, 'id'>>;
+    build_log_by_version?: Resolver<Maybe<ResolversTypes['version_build_log']>, ParentType, ContextType, RequireFields<QueryBuild_Log_By_VersionArgs, 'id' | 'version'>>;
     contact_form?: Resolver<Array<ResolversTypes['contact_form']>, ParentType, ContextType, Partial<QueryContact_FormArgs>>;
     contact_form_aggregated?: Resolver<Array<ResolversTypes['contact_form_aggregated']>, ParentType, ContextType, Partial<QueryContact_Form_AggregatedArgs>>;
     contact_form_by_id?: Resolver<Maybe<ResolversTypes['contact_form']>, ParentType, ContextType, RequireFields<QueryContact_Form_By_IdArgs, 'id'>>;
+    contact_form_by_version?: Resolver<Maybe<ResolversTypes['version_contact_form']>, ParentType, ContextType, RequireFields<QueryContact_Form_By_VersionArgs, 'id' | 'version'>>;
     donor?: Resolver<Array<ResolversTypes['donor']>, ParentType, ContextType, Partial<QueryDonorArgs>>;
     donor_aggregated?: Resolver<Array<ResolversTypes['donor_aggregated']>, ParentType, ContextType, Partial<QueryDonor_AggregatedArgs>>;
     donor_by_id?: Resolver<Maybe<ResolversTypes['donor']>, ParentType, ContextType, RequireFields<QueryDonor_By_IdArgs, 'id'>>;
+    donor_by_version?: Resolver<Maybe<ResolversTypes['version_donor']>, ParentType, ContextType, RequireFields<QueryDonor_By_VersionArgs, 'id' | 'version'>>;
     educational_docs?: Resolver<Array<ResolversTypes['educational_docs']>, ParentType, ContextType, Partial<QueryEducational_DocsArgs>>;
     educational_docs_aggregated?: Resolver<Array<ResolversTypes['educational_docs_aggregated']>, ParentType, ContextType, Partial<QueryEducational_Docs_AggregatedArgs>>;
     educational_docs_by_id?: Resolver<Maybe<ResolversTypes['educational_docs']>, ParentType, ContextType, RequireFields<QueryEducational_Docs_By_IdArgs, 'id'>>;
+    educational_docs_by_version?: Resolver<Maybe<ResolversTypes['version_educational_docs']>, ParentType, ContextType, RequireFields<QueryEducational_Docs_By_VersionArgs, 'id' | 'version'>>;
     form_factor?: Resolver<Array<ResolversTypes['form_factor']>, ParentType, ContextType, Partial<QueryForm_FactorArgs>>;
     form_factor_aggregated?: Resolver<Array<ResolversTypes['form_factor_aggregated']>, ParentType, ContextType, Partial<QueryForm_Factor_AggregatedArgs>>;
     form_factor_by_id?: Resolver<Maybe<ResolversTypes['form_factor']>, ParentType, ContextType, RequireFields<QueryForm_Factor_By_IdArgs, 'id'>>;
+    form_factor_by_version?: Resolver<Maybe<ResolversTypes['version_form_factor']>, ParentType, ContextType, RequireFields<QueryForm_Factor_By_VersionArgs, 'id' | 'version'>>;
     git_pull?: Resolver<Array<ResolversTypes['git_pull']>, ParentType, ContextType, Partial<QueryGit_PullArgs>>;
     git_pull_aggregated?: Resolver<Array<ResolversTypes['git_pull_aggregated']>, ParentType, ContextType, Partial<QueryGit_Pull_AggregatedArgs>>;
     git_pull_by_id?: Resolver<Maybe<ResolversTypes['git_pull']>, ParentType, ContextType, RequireFields<QueryGit_Pull_By_IdArgs, 'id'>>;
+    git_pull_by_version?: Resolver<Maybe<ResolversTypes['version_git_pull']>, ParentType, ContextType, RequireFields<QueryGit_Pull_By_VersionArgs, 'id' | 'version'>>;
     homepage_slides?: Resolver<Array<ResolversTypes['homepage_slides']>, ParentType, ContextType, Partial<QueryHomepage_SlidesArgs>>;
     homepage_slides_aggregated?: Resolver<Array<ResolversTypes['homepage_slides_aggregated']>, ParentType, ContextType, Partial<QueryHomepage_Slides_AggregatedArgs>>;
     homepage_slides_by_id?: Resolver<Maybe<ResolversTypes['homepage_slides']>, ParentType, ContextType, RequireFields<QueryHomepage_Slides_By_IdArgs, 'id'>>;
+    homepage_slides_by_version?: Resolver<Maybe<ResolversTypes['version_homepage_slides']>, ParentType, ContextType, RequireFields<QueryHomepage_Slides_By_VersionArgs, 'id' | 'version'>>;
     import_raw?: Resolver<Array<ResolversTypes['import_raw']>, ParentType, ContextType, Partial<QueryImport_RawArgs>>;
     import_raw_aggregated?: Resolver<Array<ResolversTypes['import_raw_aggregated']>, ParentType, ContextType, Partial<QueryImport_Raw_AggregatedArgs>>;
     import_raw_by_id?: Resolver<Maybe<ResolversTypes['import_raw']>, ParentType, ContextType, RequireFields<QueryImport_Raw_By_IdArgs, 'id'>>;
+    import_raw_by_version?: Resolver<Maybe<ResolversTypes['version_import_raw']>, ParentType, ContextType, RequireFields<QueryImport_Raw_By_VersionArgs, 'id' | 'version'>>;
     import_update?: Resolver<Array<ResolversTypes['import_update']>, ParentType, ContextType, Partial<QueryImport_UpdateArgs>>;
     import_update_aggregated?: Resolver<Array<ResolversTypes['import_update_aggregated']>, ParentType, ContextType, Partial<QueryImport_Update_AggregatedArgs>>;
     import_update_by_id?: Resolver<Maybe<ResolversTypes['import_update']>, ParentType, ContextType, RequireFields<QueryImport_Update_By_IdArgs, 'id'>>;
+    import_update_by_version?: Resolver<Maybe<ResolversTypes['version_import_update']>, ParentType, ContextType, RequireFields<QueryImport_Update_By_VersionArgs, 'id' | 'version'>>;
     list?: Resolver<Array<ResolversTypes['list']>, ParentType, ContextType, Partial<QueryListArgs>>;
     list_aggregated?: Resolver<Array<ResolversTypes['list_aggregated']>, ParentType, ContextType, Partial<QueryList_AggregatedArgs>>;
     list_by_id?: Resolver<Maybe<ResolversTypes['list']>, ParentType, ContextType, RequireFields<QueryList_By_IdArgs, 'id'>>;
+    list_by_version?: Resolver<Maybe<ResolversTypes['version_list']>, ParentType, ContextType, RequireFields<QueryList_By_VersionArgs, 'id' | 'version'>>;
     model?: Resolver<Array<ResolversTypes['model']>, ParentType, ContextType, Partial<QueryModelArgs>>;
     model_aggregated?: Resolver<Array<ResolversTypes['model_aggregated']>, ParentType, ContextType, Partial<QueryModel_AggregatedArgs>>;
     model_by_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, RequireFields<QueryModel_By_IdArgs, 'id'>>;
+    model_by_version?: Resolver<Maybe<ResolversTypes['version_model']>, ParentType, ContextType, RequireFields<QueryModel_By_VersionArgs, 'id' | 'version'>>;
     model_directus_files?: Resolver<Array<ResolversTypes['model_directus_files']>, ParentType, ContextType, Partial<QueryModel_Directus_FilesArgs>>;
     model_directus_files_aggregated?: Resolver<Array<ResolversTypes['model_directus_files_aggregated']>, ParentType, ContextType, Partial<QueryModel_Directus_Files_AggregatedArgs>>;
     model_directus_files_by_id?: Resolver<Maybe<ResolversTypes['model_directus_files']>, ParentType, ContextType, RequireFields<QueryModel_Directus_Files_By_IdArgs, 'id'>>;
+    model_directus_files_by_version?: Resolver<Maybe<ResolversTypes['version_model_directus_files']>, ParentType, ContextType, RequireFields<QueryModel_Directus_Files_By_VersionArgs, 'id' | 'version'>>;
     model_files?: Resolver<Array<ResolversTypes['model_files']>, ParentType, ContextType, Partial<QueryModel_FilesArgs>>;
+    model_files_1?: Resolver<Array<ResolversTypes['model_files_1']>, ParentType, ContextType, Partial<QueryModel_Files_1Args>>;
+    model_files_1_aggregated?: Resolver<Array<ResolversTypes['model_files_1_aggregated']>, ParentType, ContextType, Partial<QueryModel_Files_1_AggregatedArgs>>;
+    model_files_1_by_id?: Resolver<Maybe<ResolversTypes['model_files_1']>, ParentType, ContextType, RequireFields<QueryModel_Files_1_By_IdArgs, 'id'>>;
+    model_files_1_by_version?: Resolver<Maybe<ResolversTypes['version_model_files_1']>, ParentType, ContextType, RequireFields<QueryModel_Files_1_By_VersionArgs, 'id' | 'version'>>;
     model_files_aggregated?: Resolver<Array<ResolversTypes['model_files_aggregated']>, ParentType, ContextType, Partial<QueryModel_Files_AggregatedArgs>>;
     model_files_by_id?: Resolver<Maybe<ResolversTypes['model_files']>, ParentType, ContextType, RequireFields<QueryModel_Files_By_IdArgs, 'id'>>;
+    model_files_by_version?: Resolver<Maybe<ResolversTypes['version_model_files']>, ParentType, ContextType, RequireFields<QueryModel_Files_By_VersionArgs, 'id' | 'version'>>;
     model_like?: Resolver<Array<ResolversTypes['model_like']>, ParentType, ContextType, Partial<QueryModel_LikeArgs>>;
     model_like_aggregated?: Resolver<Array<ResolversTypes['model_like_aggregated']>, ParentType, ContextType, Partial<QueryModel_Like_AggregatedArgs>>;
     model_like_by_id?: Resolver<Maybe<ResolversTypes['model_like']>, ParentType, ContextType, RequireFields<QueryModel_Like_By_IdArgs, 'id'>>;
+    model_like_by_version?: Resolver<Maybe<ResolversTypes['version_model_like']>, ParentType, ContextType, RequireFields<QueryModel_Like_By_VersionArgs, 'id' | 'version'>>;
     model_list?: Resolver<Array<ResolversTypes['model_list']>, ParentType, ContextType, Partial<QueryModel_ListArgs>>;
     model_list_aggregated?: Resolver<Array<ResolversTypes['model_list_aggregated']>, ParentType, ContextType, Partial<QueryModel_List_AggregatedArgs>>;
     model_list_by_id?: Resolver<Maybe<ResolversTypes['model_list']>, ParentType, ContextType, RequireFields<QueryModel_List_By_IdArgs, 'id'>>;
+    model_list_by_version?: Resolver<Maybe<ResolversTypes['version_model_list']>, ParentType, ContextType, RequireFields<QueryModel_List_By_VersionArgs, 'id' | 'version'>>;
     model_tag?: Resolver<Array<ResolversTypes['model_tag']>, ParentType, ContextType, Partial<QueryModel_TagArgs>>;
     model_tag_aggregated?: Resolver<Array<ResolversTypes['model_tag_aggregated']>, ParentType, ContextType, Partial<QueryModel_Tag_AggregatedArgs>>;
     model_tag_by_id?: Resolver<Maybe<ResolversTypes['model_tag']>, ParentType, ContextType, RequireFields<QueryModel_Tag_By_IdArgs, 'id'>>;
+    model_tag_by_version?: Resolver<Maybe<ResolversTypes['version_model_tag']>, ParentType, ContextType, RequireFields<QueryModel_Tag_By_VersionArgs, 'id' | 'version'>>;
     most_wanted?: Resolver<Array<ResolversTypes['most_wanted']>, ParentType, ContextType, Partial<QueryMost_WantedArgs>>;
     most_wanted_aggregated?: Resolver<Array<ResolversTypes['most_wanted_aggregated']>, ParentType, ContextType, Partial<QueryMost_Wanted_AggregatedArgs>>;
     most_wanted_by_id?: Resolver<Maybe<ResolversTypes['most_wanted']>, ParentType, ContextType, RequireFields<QueryMost_Wanted_By_IdArgs, 'id'>>;
+    most_wanted_by_version?: Resolver<Maybe<ResolversTypes['version_most_wanted']>, ParentType, ContextType, RequireFields<QueryMost_Wanted_By_VersionArgs, 'id' | 'version'>>;
     page?: Resolver<Array<ResolversTypes['page']>, ParentType, ContextType, Partial<QueryPageArgs>>;
     page_aggregated?: Resolver<Array<ResolversTypes['page_aggregated']>, ParentType, ContextType, Partial<QueryPage_AggregatedArgs>>;
     page_by_id?: Resolver<Maybe<ResolversTypes['page']>, ParentType, ContextType, RequireFields<QueryPage_By_IdArgs, 'id'>>;
+    page_by_version?: Resolver<Maybe<ResolversTypes['version_page']>, ParentType, ContextType, RequireFields<QueryPage_By_VersionArgs, 'id' | 'version'>>;
     product?: Resolver<Array<ResolversTypes['product']>, ParentType, ContextType, Partial<QueryProductArgs>>;
     product_aggregated?: Resolver<Array<ResolversTypes['product_aggregated']>, ParentType, ContextType, Partial<QueryProduct_AggregatedArgs>>;
     product_by_id?: Resolver<Maybe<ResolversTypes['product']>, ParentType, ContextType, RequireFields<QueryProduct_By_IdArgs, 'id'>>;
+    product_by_version?: Resolver<Maybe<ResolversTypes['version_product']>, ParentType, ContextType, RequireFields<QueryProduct_By_VersionArgs, 'id' | 'version'>>;
     related_model?: Resolver<Array<ResolversTypes['related_model']>, ParentType, ContextType, Partial<QueryRelated_ModelArgs>>;
     related_model_aggregated?: Resolver<Array<ResolversTypes['related_model_aggregated']>, ParentType, ContextType, Partial<QueryRelated_Model_AggregatedArgs>>;
     related_model_by_id?: Resolver<Maybe<ResolversTypes['related_model']>, ParentType, ContextType, RequireFields<QueryRelated_Model_By_IdArgs, 'id'>>;
+    related_model_by_version?: Resolver<Maybe<ResolversTypes['version_related_model']>, ParentType, ContextType, RequireFields<QueryRelated_Model_By_VersionArgs, 'id' | 'version'>>;
+    related_product?: Resolver<Array<ResolversTypes['related_product']>, ParentType, ContextType, Partial<QueryRelated_ProductArgs>>;
+    related_product_aggregated?: Resolver<Array<ResolversTypes['related_product_aggregated']>, ParentType, ContextType, Partial<QueryRelated_Product_AggregatedArgs>>;
+    related_product_by_id?: Resolver<Maybe<ResolversTypes['related_product']>, ParentType, ContextType, RequireFields<QueryRelated_Product_By_IdArgs, 'id'>>;
+    related_product_by_version?: Resolver<Maybe<ResolversTypes['version_related_product']>, ParentType, ContextType, RequireFields<QueryRelated_Product_By_VersionArgs, 'id' | 'version'>>;
     release?: Resolver<Array<ResolversTypes['release']>, ParentType, ContextType, Partial<QueryReleaseArgs>>;
     release_aggregated?: Resolver<Array<ResolversTypes['release_aggregated']>, ParentType, ContextType, Partial<QueryRelease_AggregatedArgs>>;
     release_by_id?: Resolver<Maybe<ResolversTypes['release']>, ParentType, ContextType, RequireFields<QueryRelease_By_IdArgs, 'id'>>;
+    release_by_version?: Resolver<Maybe<ResolversTypes['version_release']>, ParentType, ContextType, RequireFields<QueryRelease_By_VersionArgs, 'id' | 'version'>>;
     reset_build_process?: Resolver<Array<ResolversTypes['reset_build_process']>, ParentType, ContextType, Partial<QueryReset_Build_ProcessArgs>>;
     reset_build_process_aggregated?: Resolver<Array<ResolversTypes['reset_build_process_aggregated']>, ParentType, ContextType, Partial<QueryReset_Build_Process_AggregatedArgs>>;
     reset_build_process_by_id?: Resolver<Maybe<ResolversTypes['reset_build_process']>, ParentType, ContextType, RequireFields<QueryReset_Build_Process_By_IdArgs, 'id'>>;
+    reset_build_process_by_version?: Resolver<Maybe<ResolversTypes['version_reset_build_process']>, ParentType, ContextType, RequireFields<QueryReset_Build_Process_By_VersionArgs, 'id' | 'version'>>;
     resources?: Resolver<Array<ResolversTypes['resources']>, ParentType, ContextType, Partial<QueryResourcesArgs>>;
     resources_aggregated?: Resolver<Array<ResolversTypes['resources_aggregated']>, ParentType, ContextType, Partial<QueryResources_AggregatedArgs>>;
     resources_by_id?: Resolver<Maybe<ResolversTypes['resources']>, ParentType, ContextType, RequireFields<QueryResources_By_IdArgs, 'id'>>;
+    resources_by_version?: Resolver<Maybe<ResolversTypes['version_resources']>, ParentType, ContextType, RequireFields<QueryResources_By_VersionArgs, 'id' | 'version'>>;
     sponsors?: Resolver<Array<ResolversTypes['sponsors']>, ParentType, ContextType, Partial<QuerySponsorsArgs>>;
     sponsors_aggregated?: Resolver<Array<ResolversTypes['sponsors_aggregated']>, ParentType, ContextType, Partial<QuerySponsors_AggregatedArgs>>;
     sponsors_by_id?: Resolver<Maybe<ResolversTypes['sponsors']>, ParentType, ContextType, RequireFields<QuerySponsors_By_IdArgs, 'id'>>;
+    sponsors_by_version?: Resolver<Maybe<ResolversTypes['version_sponsors']>, ParentType, ContextType, RequireFields<QuerySponsors_By_VersionArgs, 'id' | 'version'>>;
     team?: Resolver<Array<ResolversTypes['team']>, ParentType, ContextType, Partial<QueryTeamArgs>>;
     team_aggregated?: Resolver<Array<ResolversTypes['team_aggregated']>, ParentType, ContextType, Partial<QueryTeam_AggregatedArgs>>;
     team_by_id?: Resolver<Maybe<ResolversTypes['team']>, ParentType, ContextType, RequireFields<QueryTeam_By_IdArgs, 'id'>>;
+    team_by_version?: Resolver<Maybe<ResolversTypes['version_team']>, ParentType, ContextType, RequireFields<QueryTeam_By_VersionArgs, 'id' | 'version'>>;
 };
 
 export type SubscriptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
+    archive_location_mutated?: SubscriptionResolver<Maybe<ResolversTypes['archive_location_mutated']>, "archive_location_mutated", ParentType, ContextType, Partial<SubscriptionArchive_Location_MutatedArgs>>;
+    asset_mutated?: SubscriptionResolver<Maybe<ResolversTypes['asset_mutated']>, "asset_mutated", ParentType, ContextType, Partial<SubscriptionAsset_MutatedArgs>>;
     blog_like_mutated?: SubscriptionResolver<Maybe<ResolversTypes['blog_like_mutated']>, "blog_like_mutated", ParentType, ContextType, Partial<SubscriptionBlog_Like_MutatedArgs>>;
     blog_mutated?: SubscriptionResolver<Maybe<ResolversTypes['blog_mutated']>, "blog_mutated", ParentType, ContextType, Partial<SubscriptionBlog_MutatedArgs>>;
     brand_mutated?: SubscriptionResolver<Maybe<ResolversTypes['brand_mutated']>, "brand_mutated", ParentType, ContextType, Partial<SubscriptionBrand_MutatedArgs>>;
@@ -8280,6 +9793,7 @@ export type SubscriptionResolvers<ContextType = any, ParentType extends Resolver
     import_update_mutated?: SubscriptionResolver<Maybe<ResolversTypes['import_update_mutated']>, "import_update_mutated", ParentType, ContextType, Partial<SubscriptionImport_Update_MutatedArgs>>;
     list_mutated?: SubscriptionResolver<Maybe<ResolversTypes['list_mutated']>, "list_mutated", ParentType, ContextType, Partial<SubscriptionList_MutatedArgs>>;
     model_directus_files_mutated?: SubscriptionResolver<Maybe<ResolversTypes['model_directus_files_mutated']>, "model_directus_files_mutated", ParentType, ContextType, Partial<SubscriptionModel_Directus_Files_MutatedArgs>>;
+    model_files_1_mutated?: SubscriptionResolver<Maybe<ResolversTypes['model_files_1_mutated']>, "model_files_1_mutated", ParentType, ContextType, Partial<SubscriptionModel_Files_1_MutatedArgs>>;
     model_files_mutated?: SubscriptionResolver<Maybe<ResolversTypes['model_files_mutated']>, "model_files_mutated", ParentType, ContextType, Partial<SubscriptionModel_Files_MutatedArgs>>;
     model_like_mutated?: SubscriptionResolver<Maybe<ResolversTypes['model_like_mutated']>, "model_like_mutated", ParentType, ContextType, Partial<SubscriptionModel_Like_MutatedArgs>>;
     model_list_mutated?: SubscriptionResolver<Maybe<ResolversTypes['model_list_mutated']>, "model_list_mutated", ParentType, ContextType, Partial<SubscriptionModel_List_MutatedArgs>>;
@@ -8289,11 +9803,144 @@ export type SubscriptionResolvers<ContextType = any, ParentType extends Resolver
     page_mutated?: SubscriptionResolver<Maybe<ResolversTypes['page_mutated']>, "page_mutated", ParentType, ContextType, Partial<SubscriptionPage_MutatedArgs>>;
     product_mutated?: SubscriptionResolver<Maybe<ResolversTypes['product_mutated']>, "product_mutated", ParentType, ContextType, Partial<SubscriptionProduct_MutatedArgs>>;
     related_model_mutated?: SubscriptionResolver<Maybe<ResolversTypes['related_model_mutated']>, "related_model_mutated", ParentType, ContextType, Partial<SubscriptionRelated_Model_MutatedArgs>>;
+    related_product_mutated?: SubscriptionResolver<Maybe<ResolversTypes['related_product_mutated']>, "related_product_mutated", ParentType, ContextType, Partial<SubscriptionRelated_Product_MutatedArgs>>;
     release_mutated?: SubscriptionResolver<Maybe<ResolversTypes['release_mutated']>, "release_mutated", ParentType, ContextType, Partial<SubscriptionRelease_MutatedArgs>>;
     reset_build_process_mutated?: SubscriptionResolver<Maybe<ResolversTypes['reset_build_process_mutated']>, "reset_build_process_mutated", ParentType, ContextType, Partial<SubscriptionReset_Build_Process_MutatedArgs>>;
     resources_mutated?: SubscriptionResolver<Maybe<ResolversTypes['resources_mutated']>, "resources_mutated", ParentType, ContextType, Partial<SubscriptionResources_MutatedArgs>>;
     sponsors_mutated?: SubscriptionResolver<Maybe<ResolversTypes['sponsors_mutated']>, "sponsors_mutated", ParentType, ContextType, Partial<SubscriptionSponsors_MutatedArgs>>;
     team_mutated?: SubscriptionResolver<Maybe<ResolversTypes['team_mutated']>, "team_mutated", ParentType, ContextType, Partial<SubscriptionTeam_MutatedArgs>>;
+};
+
+export type Archive_LocationResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location'] = ResolversParentTypes['archive_location']> = {
+    assets?: Resolver<Maybe<Array<Maybe<ResolversTypes['asset']>>>, ParentType, ContextType, Partial<Archive_LocationAssetsArgs>>;
+    assets_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    contains?: Resolver<Maybe<Array<Maybe<ResolversTypes['archive_location']>>>, ParentType, ContextType, Partial<Archive_LocationContainsArgs>>;
+    contains_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<Array<Maybe<ResolversTypes['product']>>>, ParentType, ContextType, Partial<Archive_LocationContains_ProductsArgs>>;
+    contains_products_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_created_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_updated_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    geo?: Resolver<Maybe<ResolversTypes['GraphQLGeoJSON']>, ParentType, ContextType>;
+    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<Archive_LocationLocationArgs>>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    scanned_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Archive_LocationUser_CreatedArgs>>;
+    user_updated?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Archive_LocationUser_UpdatedArgs>>;
+};
+
+export type Archive_Location_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_aggregated'] = ResolversParentTypes['archive_location_aggregated']> = {
+    avg?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+    avgDistinct?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+    count?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_count']>, ParentType, ContextType>;
+    countAll?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    countDistinct?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_count']>, ParentType, ContextType>;
+    group?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    max?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+    min?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+    sum?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+    sumDistinct?: Resolver<Maybe<ResolversTypes['archive_location_aggregated_fields']>, ParentType, ContextType>;
+};
+
+export type Archive_Location_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_aggregated_count'] = ResolversParentTypes['archive_location_aggregated_count']> = {
+    assets?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    contains?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    date_created?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    geo?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    user_updated?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Archive_Location_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_aggregated_fields'] = ResolversParentTypes['archive_location_aggregated_fields']> = {
+    id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+};
+
+export type Archive_Location_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['archive_location_mutated'] = ResolversParentTypes['archive_location_mutated']> = {
+    data?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType>;
+    event?: Resolver<Maybe<ResolversTypes['EventEnum']>, ParentType, ContextType>;
+    key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+};
+
+export type AssetResolvers<ContextType = any, ParentType extends ResolversParentTypes['asset'] = ResolversParentTypes['asset']> = {
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_created_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_updated_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+    is_museum_article?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<AssetLocationArgs>>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    product?: Resolver<Maybe<ResolversTypes['product']>, ParentType, ContextType, Partial<AssetProductArgs>>;
+    reference_photo?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<AssetReference_PhotoArgs>>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    scanned_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
+    serial?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<AssetUser_CreatedArgs>>;
+    user_updated?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<AssetUser_UpdatedArgs>>;
+};
+
+export type Asset_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['asset_aggregated'] = ResolversParentTypes['asset_aggregated']> = {
+    avg?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+    avgDistinct?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+    count?: Resolver<Maybe<ResolversTypes['asset_aggregated_count']>, ParentType, ContextType>;
+    countAll?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    countDistinct?: Resolver<Maybe<ResolversTypes['asset_aggregated_count']>, ParentType, ContextType>;
+    group?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    max?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+    min?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+    sum?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+    sumDistinct?: Resolver<Maybe<ResolversTypes['asset_aggregated_fields']>, ParentType, ContextType>;
+};
+
+export type Asset_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['asset_aggregated_count'] = ResolversParentTypes['asset_aggregated_count']> = {
+    date_created?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    is_museum_article?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    product?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    reference_photo?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    serial?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    user_updated?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Asset_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['asset_aggregated_fields'] = ResolversParentTypes['asset_aggregated_fields']> = {
+    id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    product?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+};
+
+export type Asset_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['asset_mutated'] = ResolversParentTypes['asset_mutated']> = {
+    data?: Resolver<Maybe<ResolversTypes['asset']>, ParentType, ContextType>;
+    event?: Resolver<Maybe<ResolversTypes['EventEnum']>, ParentType, ContextType>;
+    key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type BlogResolvers<ContextType = any, ParentType extends ResolversParentTypes['blog'] = ResolversParentTypes['blog']> = {
@@ -8589,19 +10236,22 @@ export type Directus_Dashboards_MutatedResolvers<ContextType = any, ParentType e
 
 export type Directus_FilesResolvers<ContextType = any, ParentType extends ResolversParentTypes['directus_files'] = ResolversParentTypes['directus_files']> = {
     charset?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     duration?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     embed?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     filename_disk?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     filename_download?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     filesize?: Resolver<Maybe<ResolversTypes['GraphQLBigInt']>, ParentType, ContextType>;
+    focal_point_x?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    focal_point_y?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     folder?: Resolver<Maybe<ResolversTypes['directus_folders']>, ParentType, ContextType, Partial<Directus_FilesFolderArgs>>;
     height?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
     location?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     metadata?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     metadata_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
-    model?: Resolver<Maybe<Array<Maybe<ResolversTypes['model_directus_files']>>>, ParentType, ContextType, Partial<Directus_FilesModelArgs>>;
     modified_by?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Directus_FilesModified_ByArgs>>;
     modified_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     modified_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
@@ -8609,6 +10259,9 @@ export type Directus_FilesResolvers<ContextType = any, ParentType extends Resolv
     tags?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     tags_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    tus_data?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    tus_data_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    tus_id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     uploaded_by?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Directus_FilesUploaded_ByArgs>>;
     uploaded_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
@@ -8731,7 +10384,7 @@ export type Directus_PermissionsResolvers<ContextType = any, ParentType extends 
     action?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     collection?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     fields?: Resolver<Maybe<Array<Maybe<ResolversTypes['String']>>>, ParentType, ContextType>;
-    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
     permissions?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     permissions_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     presets?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
@@ -8835,6 +10488,14 @@ export type Directus_SettingsResolvers<ContextType = any, ParentType extends Res
     public_favicon?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Directus_SettingsPublic_FaviconArgs>>;
     public_foreground?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Directus_SettingsPublic_ForegroundArgs>>;
     public_note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    public_registration?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+    public_registration_email_filter?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    public_registration_email_filter_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    public_registration_role?: Resolver<Maybe<ResolversTypes['directus_roles']>, ParentType, ContextType, Partial<Directus_SettingsPublic_Registration_RoleArgs>>;
+    public_registration_verify_email?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+    report_bug_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    report_error_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    report_feature_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     storage_asset_presets?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
     storage_asset_presets_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     storage_asset_transform?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -8890,8 +10551,7 @@ export type Directus_Translations_MutatedResolvers<ContextType = any, ParentType
 
 export type Directus_UsersResolvers<ContextType = any, ParentType extends ResolversParentTypes['directus_users'] = ResolversParentTypes['directus_users']> = {
     appearance?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    auth_data?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
-    auth_data_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    auth_data?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     avatar?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Directus_UsersAvatarArgs>>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -8957,9 +10617,11 @@ export type Directus_WebhooksResolvers<ContextType = any, ParentType extends Res
     headers_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
     method?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    migrated_flow?: Resolver<Maybe<ResolversTypes['directus_flows']>, ParentType, ContextType, Partial<Directus_WebhooksMigrated_FlowArgs>>;
     name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+    was_active_before_deprecation?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
 };
 
 export type Directus_Webhooks_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['directus_webhooks_mutated'] = ResolversParentTypes['directus_webhooks_mutated']> = {
@@ -9016,9 +10678,9 @@ export type Educational_DocsResolvers<ContextType = any, ParentType extends Reso
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    file?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Educational_DocsFileArgs>>;
+    file?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Educational_DocsOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -9106,7 +10768,7 @@ export type Git_PullResolvers<ContextType = any, ParentType extends ResolversPar
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
     note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Git_PullOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type Git_Pull_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['git_pull_aggregated'] = ResolversParentTypes['git_pull_aggregated']> = {
@@ -9140,12 +10802,12 @@ export type Git_Pull_MutatedResolvers<ContextType = any, ParentType extends Reso
 };
 
 export type Homepage_SlidesResolvers<ContextType = any, ParentType extends ResolversParentTypes['homepage_slides'] = ResolversParentTypes['homepage_slides']> = {
-    background_image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Homepage_SlidesBackground_ImageArgs>>;
+    background_image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     content?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Homepage_SlidesOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     read_more_label?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     read_more_link?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
@@ -9334,8 +10996,7 @@ export type ListResolvers<ContextType = any, ParentType extends ResolversParentT
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ListImageArgs>>;
-    model?: Resolver<Maybe<Array<Maybe<ResolversTypes['model_list']>>>, ParentType, ContextType, Partial<ListModelArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -9381,15 +11042,14 @@ export type ModelResolvers<ContextType = any, ParentType extends ResolversParent
     collection_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     display_name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    docs?: Resolver<Maybe<Array<Maybe<ResolversTypes['model_directus_files']>>>, ParentType, ContextType, Partial<ModelDocsArgs>>;
+    docs?: Resolver<Maybe<Array<Maybe<ResolversTypes['model_files_1']>>>, ParentType, ContextType, Partial<ModelDocsArgs>>;
     docs_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     form_factor_id?: Resolver<Maybe<ResolversTypes['form_factor']>, ParentType, ContextType, Partial<ModelForm_Factor_IdArgs>>;
     hideonhp?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ModelImageArgs>>;
-    model?: Resolver<Maybe<Array<Maybe<ResolversTypes['related_model']>>>, ParentType, ContextType, Partial<ModelModelArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    related_phones?: Resolver<Maybe<Array<Maybe<ResolversTypes['related_model']>>>, ParentType, ContextType, Partial<ModelRelated_PhonesArgs>>;
+    related_phones?: Resolver<Maybe<Array<Maybe<ResolversTypes['related_product']>>>, ParentType, ContextType, Partial<ModelRelated_PhonesArgs>>;
     related_phones_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
     release_day?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     release_month?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -9447,9 +11107,9 @@ export type Model_Aggregated_FieldsResolvers<ContextType = any, ParentType exten
 };
 
 export type Model_Directus_FilesResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_directus_files'] = ResolversParentTypes['model_directus_files']> = {
-    directus_files_id?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Model_Directus_FilesDirectus_Files_IdArgs>>;
+    directus_files_id?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_Directus_FilesModel_IdArgs>>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type Model_Directus_Files_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_directus_files_aggregated'] = ResolversParentTypes['model_directus_files_aggregated']> = {
@@ -9483,9 +11143,45 @@ export type Model_Directus_Files_MutatedResolvers<ContextType = any, ParentType 
 };
 
 export type Model_FilesResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files'] = ResolversParentTypes['model_files']> = {
-    directus_files_id?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Model_FilesDirectus_Files_IdArgs>>;
+    directus_files_id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_FilesModel_IdArgs>>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Model_Files_1Resolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_1'] = ResolversParentTypes['model_files_1']> = {
+    directus_files_id?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Model_Files_1Directus_Files_IdArgs>>;
+    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_Files_1Model_IdArgs>>;
+};
+
+export type Model_Files_1_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_1_aggregated'] = ResolversParentTypes['model_files_1_aggregated']> = {
+    avg?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+    avgDistinct?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+    count?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_count']>, ParentType, ContextType>;
+    countAll?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    countDistinct?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_count']>, ParentType, ContextType>;
+    group?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    max?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+    min?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+    sum?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+    sumDistinct?: Resolver<Maybe<ResolversTypes['model_files_1_aggregated_fields']>, ParentType, ContextType>;
+};
+
+export type Model_Files_1_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_1_aggregated_count'] = ResolversParentTypes['model_files_1_aggregated_count']> = {
+    directus_files_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Model_Files_1_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_1_aggregated_fields'] = ResolversParentTypes['model_files_1_aggregated_fields']> = {
+    id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+};
+
+export type Model_Files_1_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_1_mutated'] = ResolversParentTypes['model_files_1_mutated']> = {
+    data?: Resolver<Maybe<ResolversTypes['model_files_1']>, ParentType, ContextType>;
+    event?: Resolver<Maybe<ResolversTypes['EventEnum']>, ParentType, ContextType>;
+    key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type Model_Files_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_files_aggregated'] = ResolversParentTypes['model_files_aggregated']> = {
@@ -9522,7 +11218,7 @@ export type Model_LikeResolvers<ContextType = any, ParentType extends ResolversP
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_LikeModel_IdArgs>>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type Model_Like_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_like_aggregated'] = ResolversParentTypes['model_like_aggregated']> = {
@@ -9557,8 +11253,9 @@ export type Model_Like_MutatedResolvers<ContextType = any, ParentType extends Re
 
 export type Model_ListResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_list'] = ResolversParentTypes['model_list']> = {
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    list_id?: Resolver<Maybe<ResolversTypes['list']>, ParentType, ContextType, Partial<Model_ListList_IdArgs>>;
+    list_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_ListModel_IdArgs>>;
+    related_model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Model_ListRelated_Model_IdArgs>>;
 };
 
 export type Model_List_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_list_aggregated'] = ResolversParentTypes['model_list_aggregated']> = {
@@ -9578,12 +11275,14 @@ export type Model_List_Aggregated_CountResolvers<ContextType = any, ParentType e
     id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     list_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    related_model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type Model_List_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_list_aggregated_fields'] = ResolversParentTypes['model_list_aggregated_fields']> = {
     id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     list_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     model_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    related_model_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
 };
 
 export type Model_List_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['model_list_mutated'] = ResolversParentTypes['model_list_mutated']> = {
@@ -9639,9 +11338,9 @@ export type Most_WantedResolvers<ContextType = any, ParentType extends Resolvers
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<Most_WantedImageArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Most_WantedOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
@@ -9685,11 +11384,11 @@ export type PageResolvers<ContextType = any, ParentType extends ResolversParentT
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<PageImageArgs>>;
-    modified_by?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<PageModified_ByArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    modified_by?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     modified_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     modified_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<PageOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
@@ -9730,23 +11429,29 @@ export type Page_MutatedResolvers<ContextType = any, ParentType extends Resolver
 };
 
 export type ProductResolvers<ContextType = any, ParentType extends ResolversParentTypes['product'] = ResolversParentTypes['product']> = {
-    created_by?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<ProductCreated_ByArgs>>;
+    assets?: Resolver<Maybe<Array<Maybe<ResolversTypes['asset']>>>, ParentType, ContextType, Partial<ProductAssetsArgs>>;
+    assets_func?: Resolver<Maybe<ResolversTypes['count_functions']>, ParentType, ContextType>;
+    created_by?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     donor_id?: Resolver<Maybe<ResolversTypes['donor']>, ParentType, ContextType, Partial<ProductDonor_IdArgs>>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image_back?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_BackArgs>>;
-    image_camera?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_CameraArgs>>;
-    image_detail?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_DetailArgs>>;
-    image_detail_2?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_Detail_2Args>>;
-    image_front?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_FrontArgs>>;
-    image_open?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_OpenArgs>>;
-    image_reference?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_ReferenceArgs>>;
-    image_side?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ProductImage_SideArgs>>;
+    image_back?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_camera?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_detail?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_detail_2?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_front?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_open?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_side?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     imei?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['archive_location']>, ParentType, ContextType, Partial<ProductLocationArgs>>;
     model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<ProductModel_IdArgs>>;
     note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    scanned_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
@@ -9765,6 +11470,7 @@ export type Product_AggregatedResolvers<ContextType = any, ParentType extends Re
 };
 
 export type Product_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['product_aggregated_count'] = ResolversParentTypes['product_aggregated_count']> = {
+    assets?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     created_by?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     created_on?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
@@ -9779,8 +11485,11 @@ export type Product_Aggregated_CountResolvers<ContextType = any, ParentType exte
     image_reference?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     image_side?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     imei?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     note?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
@@ -9788,6 +11497,7 @@ export type Product_Aggregated_CountResolvers<ContextType = any, ParentType exte
 export type Product_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['product_aggregated_fields'] = ResolversParentTypes['product_aggregated_fields']> = {
     donor_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     model_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
 };
@@ -9800,8 +11510,8 @@ export type Product_MutatedResolvers<ContextType = any, ParentType extends Resol
 
 export type Related_ModelResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_model'] = ResolversParentTypes['related_model']> = {
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Related_ModelModel_IdArgs>>;
-    related_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Related_ModelRelated_IdArgs>>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    related_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
 };
 
 export type Related_Model_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_model_aggregated'] = ResolversParentTypes['related_model_aggregated']> = {
@@ -9835,12 +11545,49 @@ export type Related_Model_MutatedResolvers<ContextType = any, ParentType extends
     key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
+export type Related_ProductResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_product'] = ResolversParentTypes['related_product']> = {
+    id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['model']>, ParentType, ContextType, Partial<Related_ProductModel_IdArgs>>;
+    product_id?: Resolver<Maybe<ResolversTypes['product']>, ParentType, ContextType, Partial<Related_ProductProduct_IdArgs>>;
+};
+
+export type Related_Product_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_product_aggregated'] = ResolversParentTypes['related_product_aggregated']> = {
+    avg?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+    avgDistinct?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+    count?: Resolver<Maybe<ResolversTypes['related_product_aggregated_count']>, ParentType, ContextType>;
+    countAll?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    countDistinct?: Resolver<Maybe<ResolversTypes['related_product_aggregated_count']>, ParentType, ContextType>;
+    group?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    max?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+    min?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+    sum?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+    sumDistinct?: Resolver<Maybe<ResolversTypes['related_product_aggregated_fields']>, ParentType, ContextType>;
+};
+
+export type Related_Product_Aggregated_CountResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_product_aggregated_count'] = ResolversParentTypes['related_product_aggregated_count']> = {
+    id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    product_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Related_Product_Aggregated_FieldsResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_product_aggregated_fields'] = ResolversParentTypes['related_product_aggregated_fields']> = {
+    id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+    product_id?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+};
+
+export type Related_Product_MutatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['related_product_mutated'] = ResolversParentTypes['related_product_mutated']> = {
+    data?: Resolver<Maybe<ResolversTypes['related_product']>, ParentType, ContextType>;
+    event?: Resolver<Maybe<ResolversTypes['EventEnum']>, ParentType, ContextType>;
+    key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+};
+
 export type ReleaseResolvers<ContextType = any, ParentType extends ResolversParentTypes['release'] = ResolversParentTypes['release']> = {
     date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     date_created_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
     note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    user_created?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<ReleaseUser_CreatedArgs>>;
+    user_created?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type Release_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['release_aggregated'] = ResolversParentTypes['release_aggregated']> = {
@@ -9868,7 +11615,7 @@ export type Reset_Build_ProcessResolvers<ContextType = any, ParentType extends R
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<Reset_Build_ProcessOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type Reset_Build_Process_AggregatedResolvers<ContextType = any, ParentType extends ResolversParentTypes['reset_build_process_aggregated'] = ResolversParentTypes['reset_build_process_aggregated']> = {
@@ -9906,8 +11653,8 @@ export type ResourcesResolvers<ContextType = any, ParentType extends ResolversPa
     created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<ResourcesImageArgs>>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<ResourcesOwnerArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -9955,9 +11702,9 @@ export type SponsorsResolvers<ContextType = any, ParentType extends ResolversPar
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<SponsorsImageArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<SponsorsOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     supersponsor?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
@@ -10004,9 +11751,9 @@ export type TeamResolvers<ContextType = any, ParentType extends ResolversParentT
     created_on_func?: Resolver<Maybe<ResolversTypes['datetime_functions']>, ParentType, ContextType>;
     description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-    image?: Resolver<Maybe<ResolversTypes['directus_files']>, ParentType, ContextType, Partial<TeamImageArgs>>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-    owner?: Resolver<Maybe<ResolversTypes['directus_users']>, ParentType, ContextType, Partial<TeamOwnerArgs>>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
     sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
     status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
@@ -10046,15 +11793,386 @@ export type Team_MutatedResolvers<ContextType = any, ParentType extends Resolver
     key?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
+export type Version_Archive_LocationResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_archive_location'] = ResolversParentTypes['version_archive_location']> = {
+    assets?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    contains?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    contains_products?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    geo?: Resolver<Maybe<ResolversTypes['GraphQLGeoJSON']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    user_updated?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+};
+
+export type Version_AssetResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_asset'] = ResolversParentTypes['version_asset']> = {
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_updated?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    is_museum_article?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    product?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    reference_photo?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    serial?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    user_updated?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+};
+
+export type Version_BlogResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_blog'] = ResolversParentTypes['version_blog']> = {
+    content?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_by?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    modified_by?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    modified_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    show_featured_image_in_blog_post_body?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Blog_LikeResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_blog_like'] = ResolversParentTypes['version_blog_like']> = {
+    blog_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+};
+
+export type Version_BrandResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_brand'] = ResolversParentTypes['version_brand']> = {
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Build_LogResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_build_log'] = ResolversParentTypes['version_build_log']> = {
+    date_canceled?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_finished?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_running?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    date_started?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    release_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Contact_FormResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_contact_form'] = ResolversParentTypes['version_contact_form']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    message?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    subject?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_DonorResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_donor'] = ResolversParentTypes['version_donor']> = {
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    linkedin_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Educational_DocsResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_educational_docs'] = ResolversParentTypes['version_educational_docs']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    file?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Form_FactorResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_form_factor'] = ResolversParentTypes['version_form_factor']> = {
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Git_PullResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_git_pull'] = ResolversParentTypes['version_git_pull']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Homepage_SlidesResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_homepage_slides'] = ResolversParentTypes['version_homepage_slides']> = {
+    background_image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    content?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    read_more_label?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    read_more_link?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    style?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Import_RawResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_import_raw'] = ResolversParentTypes['version_import_raw']> = {
+    Brand?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Codename?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Day?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    DonatedBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    FormFactor?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    IMEI?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Model?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Month?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Publish?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Video?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Weight?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Year?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    brand_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    donor_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Import_UpdateResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_import_update'] = ResolversParentTypes['version_import_update']> = {
+    Brand?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Codename?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Day?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    DonatedBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    FormFactor?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    ID?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    IMEI?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Model?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Month?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Publish?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Video?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Weight?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    Year?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    bla?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    brand_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    donor_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_ListResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_list'] = ResolversParentTypes['version_list']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_ModelResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model'] = ResolversParentTypes['version_model']> = {
+    brand_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    codename?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    collection?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    display_name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    docs?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    form_factor_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    hideonhp?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    related_phones?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    release_day?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    release_month?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    release_year?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    video?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    video2?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    video3?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    weight?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Model_Directus_FilesResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_directus_files'] = ResolversParentTypes['version_model_directus_files']> = {
+    directus_files_id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Model_FilesResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_files'] = ResolversParentTypes['version_model_files']> = {
+    directus_files_id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Model_Files_1Resolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_files_1'] = ResolversParentTypes['version_model_files_1']> = {
+    directus_files_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+};
+
+export type Version_Model_LikeResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_like'] = ResolversParentTypes['version_model_like']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Model_ListResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_list'] = ResolversParentTypes['version_model_list']> = {
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    list_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    related_model_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+};
+
+export type Version_Model_TagResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_model_tag'] = ResolversParentTypes['version_model_tag']> = {
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    tag_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Most_WantedResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_most_wanted'] = ResolversParentTypes['version_most_wanted']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_PageResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_page'] = ResolversParentTypes['version_page']> = {
+    content?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    modified_by?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    modified_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_ProductResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_product'] = ResolversParentTypes['version_product']> = {
+    assets?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    created_by?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    donor_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image_back?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_camera?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_detail?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_detail_2?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_front?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_open?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    image_side?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    imei?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    lifecycle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    location?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    scanned_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Related_ModelResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_related_model'] = ResolversParentTypes['version_related_model']> = {
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    related_id?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+};
+
+export type Version_Related_ProductResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_related_product'] = ResolversParentTypes['version_related_product']> = {
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    model_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+    product_id?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+};
+
+export type Version_ReleaseResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_release'] = ResolversParentTypes['version_release']> = {
+    date_created?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    user_created?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_Reset_Build_ProcessResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_reset_build_process'] = ResolversParentTypes['version_reset_build_process']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_ResourcesResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_resources'] = ResolversParentTypes['version_resources']> = {
+    content?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    slug?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type Version_SponsorsResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_sponsors'] = ResolversParentTypes['version_sponsors']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    supersponsor?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+};
+
+export type Version_TeamResolvers<ContextType = any, ParentType extends ResolversParentTypes['version_team'] = ResolversParentTypes['version_team']> = {
+    created_on?: Resolver<Maybe<ResolversTypes['Date']>, ParentType, ContextType>;
+    description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    id?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+    image?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    name?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    owner?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+    sort?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+    status?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
 export type Resolvers<ContextType = any> = {
     Date?: GraphQLScalarType;
     GraphQLBigInt?: GraphQLScalarType;
+    GraphQLGeoJSON?: GraphQLScalarType;
     GraphQLStringOrFloat?: GraphQLScalarType;
     Hash?: GraphQLScalarType;
     JSON?: GraphQLScalarType;
     Mutation?: MutationResolvers<ContextType>;
     Query?: QueryResolvers<ContextType>;
     Subscription?: SubscriptionResolvers<ContextType>;
+    archive_location?: Archive_LocationResolvers<ContextType>;
+    archive_location_aggregated?: Archive_Location_AggregatedResolvers<ContextType>;
+    archive_location_aggregated_count?: Archive_Location_Aggregated_CountResolvers<ContextType>;
+    archive_location_aggregated_fields?: Archive_Location_Aggregated_FieldsResolvers<ContextType>;
+    archive_location_mutated?: Archive_Location_MutatedResolvers<ContextType>;
+    asset?: AssetResolvers<ContextType>;
+    asset_aggregated?: Asset_AggregatedResolvers<ContextType>;
+    asset_aggregated_count?: Asset_Aggregated_CountResolvers<ContextType>;
+    asset_aggregated_fields?: Asset_Aggregated_FieldsResolvers<ContextType>;
+    asset_mutated?: Asset_MutatedResolvers<ContextType>;
     blog?: BlogResolvers<ContextType>;
     blog_aggregated?: Blog_AggregatedResolvers<ContextType>;
     blog_aggregated_count?: Blog_Aggregated_CountResolvers<ContextType>;
@@ -10170,6 +12288,11 @@ export type Resolvers<ContextType = any> = {
     model_directus_files_aggregated_fields?: Model_Directus_Files_Aggregated_FieldsResolvers<ContextType>;
     model_directus_files_mutated?: Model_Directus_Files_MutatedResolvers<ContextType>;
     model_files?: Model_FilesResolvers<ContextType>;
+    model_files_1?: Model_Files_1Resolvers<ContextType>;
+    model_files_1_aggregated?: Model_Files_1_AggregatedResolvers<ContextType>;
+    model_files_1_aggregated_count?: Model_Files_1_Aggregated_CountResolvers<ContextType>;
+    model_files_1_aggregated_fields?: Model_Files_1_Aggregated_FieldsResolvers<ContextType>;
+    model_files_1_mutated?: Model_Files_1_MutatedResolvers<ContextType>;
     model_files_aggregated?: Model_Files_AggregatedResolvers<ContextType>;
     model_files_aggregated_count?: Model_Files_Aggregated_CountResolvers<ContextType>;
     model_files_aggregated_fields?: Model_Files_Aggregated_FieldsResolvers<ContextType>;
@@ -10210,6 +12333,11 @@ export type Resolvers<ContextType = any> = {
     related_model_aggregated_count?: Related_Model_Aggregated_CountResolvers<ContextType>;
     related_model_aggregated_fields?: Related_Model_Aggregated_FieldsResolvers<ContextType>;
     related_model_mutated?: Related_Model_MutatedResolvers<ContextType>;
+    related_product?: Related_ProductResolvers<ContextType>;
+    related_product_aggregated?: Related_Product_AggregatedResolvers<ContextType>;
+    related_product_aggregated_count?: Related_Product_Aggregated_CountResolvers<ContextType>;
+    related_product_aggregated_fields?: Related_Product_Aggregated_FieldsResolvers<ContextType>;
+    related_product_mutated?: Related_Product_MutatedResolvers<ContextType>;
     release?: ReleaseResolvers<ContextType>;
     release_aggregated?: Release_AggregatedResolvers<ContextType>;
     release_aggregated_count?: Release_Aggregated_CountResolvers<ContextType>;
@@ -10234,5 +12362,37 @@ export type Resolvers<ContextType = any> = {
     team_aggregated_count?: Team_Aggregated_CountResolvers<ContextType>;
     team_aggregated_fields?: Team_Aggregated_FieldsResolvers<ContextType>;
     team_mutated?: Team_MutatedResolvers<ContextType>;
+    version_archive_location?: Version_Archive_LocationResolvers<ContextType>;
+    version_asset?: Version_AssetResolvers<ContextType>;
+    version_blog?: Version_BlogResolvers<ContextType>;
+    version_blog_like?: Version_Blog_LikeResolvers<ContextType>;
+    version_brand?: Version_BrandResolvers<ContextType>;
+    version_build_log?: Version_Build_LogResolvers<ContextType>;
+    version_contact_form?: Version_Contact_FormResolvers<ContextType>;
+    version_donor?: Version_DonorResolvers<ContextType>;
+    version_educational_docs?: Version_Educational_DocsResolvers<ContextType>;
+    version_form_factor?: Version_Form_FactorResolvers<ContextType>;
+    version_git_pull?: Version_Git_PullResolvers<ContextType>;
+    version_homepage_slides?: Version_Homepage_SlidesResolvers<ContextType>;
+    version_import_raw?: Version_Import_RawResolvers<ContextType>;
+    version_import_update?: Version_Import_UpdateResolvers<ContextType>;
+    version_list?: Version_ListResolvers<ContextType>;
+    version_model?: Version_ModelResolvers<ContextType>;
+    version_model_directus_files?: Version_Model_Directus_FilesResolvers<ContextType>;
+    version_model_files?: Version_Model_FilesResolvers<ContextType>;
+    version_model_files_1?: Version_Model_Files_1Resolvers<ContextType>;
+    version_model_like?: Version_Model_LikeResolvers<ContextType>;
+    version_model_list?: Version_Model_ListResolvers<ContextType>;
+    version_model_tag?: Version_Model_TagResolvers<ContextType>;
+    version_most_wanted?: Version_Most_WantedResolvers<ContextType>;
+    version_page?: Version_PageResolvers<ContextType>;
+    version_product?: Version_ProductResolvers<ContextType>;
+    version_related_model?: Version_Related_ModelResolvers<ContextType>;
+    version_related_product?: Version_Related_ProductResolvers<ContextType>;
+    version_release?: Version_ReleaseResolvers<ContextType>;
+    version_reset_build_process?: Version_Reset_Build_ProcessResolvers<ContextType>;
+    version_resources?: Version_ResourcesResolvers<ContextType>;
+    version_sponsors?: Version_SponsorsResolvers<ContextType>;
+    version_team?: Version_TeamResolvers<ContextType>;
 };
 

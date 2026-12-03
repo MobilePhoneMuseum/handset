@@ -8,20 +8,15 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import {HugeiconsIcon} from "@hugeicons/react"
-import {PlusSignCircleIcon} from "@hugeicons/core-free-icons"
+import {PlusSignCircleIcon, QrCodeScanIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
+import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
+import * as React from "react";
 
-export function NavMain({
-                            items,
-                        }: {
-    items: {
-        title: string
-        url: string
-        icon?: React.ReactNode
-    }[]
-}) {
+export function NavMain({...props}) {
     const {data: session} = useSession()
+    const pathname = usePathname()
 
     if (!session?.user) {
         return null
@@ -32,30 +27,23 @@ export function NavMain({
             <SidebarGroupContent className="flex flex-col gap-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <Link href="/products/new">
-                            <SidebarMenuButton
-                                tooltip="Quickly create a new Product"
-                                className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-                            >
-                                <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={2}/>
-                                <span>New Product</span>
-                            </SidebarMenuButton>
-                        </Link>
+                        <SidebarMenuButton
+                            render={<Link href="/products/new"/>}
+                            isActive={pathname === "/products/new"}
+                            tooltip="Quickly create a new Product"
+                            className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                        >
+                            <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={2}/>
+                            <span>New Product</span>
+                        </SidebarMenuButton>
                     </SidebarMenuItem>
-                </SidebarMenu>
-                <SidebarMenu>
-                    {items.map((item) => (
-                        <SidebarMenuItem key={item.title}>
-                            <Link href={item.url}>
-                                <SidebarMenuButton tooltip={item.title}>
-                                    {item.icon}
-                                    <span>{item.title}</span>
-
-                                </SidebarMenuButton>
-                            </Link>
-
-                        </SidebarMenuItem>
-                    ))}
+                    <SidebarMenuItem>
+                        <SidebarMenuButton render={<Link href="/quick-scan"/>} isActive={pathname === "/quick-scan"}
+                                           tooltip="Scan a label or IMEI">
+                            <HugeiconsIcon icon={QrCodeScanIcon} strokeWidth={2}/>
+                            <span>Quick Scan</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>

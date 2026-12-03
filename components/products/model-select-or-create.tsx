@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {useMutation, useQuery} from '@apollo/client/react';
+import {useApolloClient, useMutation, useQuery} from '@apollo/client/react';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -40,6 +40,7 @@ import {toast} from '@/components/ui/toast';
 import {cn} from '@/lib/utils';
 import {CREATE_MODEL, SEARCH_BRANDS, SEARCH_FORM_FACTORS, SEARCH_MODELS,} from '@/app/products/new/queries';
 import {modelFormSchema, type ModelFormValues, slugify,} from '@/lib/validations/product';
+import {invalidateModelCache} from '@/lib/apollo/model-cache';
 import {Model} from "@/types/gql/schema";
 
 export type ModelItem = Model;
@@ -178,6 +179,7 @@ export function ModelSelectOrCreate({
                         />
                         <Input
                             placeholder="Search existing models..."
+                            aria-label="Search models"
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -315,6 +317,7 @@ export function CreateModelDialog({
                                       defaultName = '',
                                       onCreated,
                                   }: CreateModelDialogProps) {
+    const apolloClient = useApolloClient();
     const [brandSearch, setBrandSearch] = React.useState('');
     const [debouncedBrandSearch, setDebouncedBrandSearch] = React.useState('');
     const [isBrandOpen, setIsBrandOpen] = React.useState(false);
@@ -443,6 +446,7 @@ export function CreateModelDialog({
 
             const created = res?.data?.create_model_item;
             if (created) {
+                void invalidateModelCache(apolloClient);
                 toast.add({
                     type: 'success',
                     description: `Model "${created.name}" created successfully`,
@@ -484,7 +488,13 @@ export function CreateModelDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form
+                    onSubmit={(e) => {
+                        e.stopPropagation();
+                        void form.handleSubmit(onSubmit)(e);
+                    }}
+                    className="space-y-4"
+                >
                     <FieldGroup className="gap-4">
                         <Field>
                             <FieldLabel>
@@ -518,6 +528,7 @@ export function CreateModelDialog({
                                             />
                                             <Input
                                                 placeholder="Search brands (e.g. Nokia, Apple, Motorola)..."
+                                                aria-label="Search brands"
                                                 value={brandSearch}
                                                 onChange={(e) => {
                                                     setBrandSearch(e.target.value);

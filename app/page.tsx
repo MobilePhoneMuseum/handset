@@ -2,7 +2,7 @@ import HomeHero from "@/components/home-hero";
 import type {Metadata} from "next";
 
 export const metadata: Metadata = {
-    title: "Handset",
+    title: "Home",
     description: "A toolkit for librarians.",
 };
 

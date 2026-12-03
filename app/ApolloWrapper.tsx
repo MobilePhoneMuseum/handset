@@ -4,10 +4,11 @@ import {ApolloClient, ApolloNextAppProvider, InMemoryCache} from "@apollo/client
 import {HttpLink} from "@apollo/client";
 import {setContext} from "@apollo/client/link/context";
 import {getAccessToken} from "@/lib/auth/access-token";
+import {getDirectusApiUrl} from "@/lib/directus-url";
 
 function makeClient() {
     const httpLink = new HttpLink({
-        uri: `${process.env.NEXT_PUBLIC_DIRECTUS_API}/graphql`
+        uri: getDirectusApiUrl("/graphql")
     });
 
     const authLink = setContext(async (_, {headers = {}}) => {
