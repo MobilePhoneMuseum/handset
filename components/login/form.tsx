@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {toast} from "@/components/ui/toast";
 import AuthForm from "@/components/auth-form";
 import {authClient} from "@/lib/auth/auth-client";
+import type {SsoProvider} from "@/lib/auth/sso";
 
 interface Data {
     email?: string;
@@ -11,9 +12,15 @@ interface Data {
     otp?: string;
 }
 
-export default function LoginForm() {
+interface LoginFormProps {
+    providers?: SsoProvider[];
+    disableDefault?: boolean;
+    initialError?: string;
+}
+
+export default function LoginForm({providers = [], disableDefault, initialError = ''}: LoginFormProps) {
     const router = useRouter();
-    const [error, setError] = useState('');
+    const [error, setError] = useState(initialError);
     const [showOtp, setShowOtp] = useState(false);
 
     const handleFormSubmit = async (data: Data) => {
@@ -70,6 +77,8 @@ export default function LoginForm() {
             showOtp={showOtp}
             onSubmit={handleFormSubmit}
             buttonText={showOtp ? "Verify & Login" : "Login"}
+            providers={providers}
+            disableDefault={disableDefault}
         />
     );
 }
