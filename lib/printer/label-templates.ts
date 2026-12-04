@@ -205,7 +205,7 @@ function renderProductLabelContent(content: ProductLabelContent, context: LabelR
 function renderSmallProductLabel(content: ProductLabelContent, context: LabelRenderContext): string {
     const {widthDots, heightDots} = context.layout;
     const productModelName = escapeXml(truncateText(content.modelName, 24, 21));
-    const productModelManu = escapeXml(truncateText(content.manufacturer, 25, 23));
+    const productModelManu = escapeXml(truncateText(content.manufacturer, 30, 28));
     const productId = escapeXml(content.encodedId);
     const imei = content.imei ? escapeXml(content.imei) : '';
 
@@ -216,7 +216,7 @@ function renderSmallProductLabel(content: ProductLabelContent, context: LabelRen
 
     const qrSvgBlock = context.renderDataMatrix(content.targetUrl, qrX, qrY, qrSize);
 
-    const textX = qrX + qrSize + 10;
+    const textX = qrX + qrSize + 0;
     const textRight = widthDots - 8;
     const logoHeight = 16;
     const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
@@ -233,7 +233,7 @@ function renderSmallProductLabel(content: ProductLabelContent, context: LabelRen
 
   <!-- Compact Header / Branding with Museum Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="0.5">
+  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black" letter-spacing="0.5">
     Mobile Phone Museum
   </text>
   <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
@@ -372,7 +372,7 @@ function renderSmallLocationLabel(content: LocationLabelContent, context: LabelR
 
   <!-- Compact Header / Branding with Museum Logo -->
   ${logoSvg}
-  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="14" font-weight="700" fill="black" letter-spacing="0.5">
+  <text x="${brandingTextX}" y="21" font-family="Galano Grotesque, sans-serif" font-size="18" font-weight="700" fill="black" letter-spacing="0.5">
     Mobile Phone Museum
   </text>
   <line x1="${textX}" y1="28" x2="${textRight}" y2="28" stroke="black" stroke-width="1" />
@@ -462,6 +462,9 @@ export interface AssetLabelItem {
     name?: string | null;
     type?: string | null;
     serial?: string | null;
+    product?: {
+        model_id?: { name?: string | null } | null;
+    } | null;
 }
 
 export interface LocationLabelItem {
@@ -471,7 +474,7 @@ export interface LocationLabelItem {
     slug?: string | null;
 }
 
-// Assets share the product layout: `manufacturer` holds the asset type, `modelName` its name and `imei` its serial.
+// Assets share the product layout: `manufacturer` holds the linked model and asset type, `modelName` its name and `imei` its serial.
 interface ProductLabelContent {
     manufacturer: string;
     modelName: string;
@@ -498,13 +501,20 @@ export const productLabelTemplate: LabelTemplate<ProductLabelItem, ProductLabelC
     render: renderProductLabelContent,
 };
 
+function getAssetHeading(item: AssetLabelItem): string {
+    const type = item.type?.trim();
+    const modelName = item.product?.model_id?.name?.trim();
+    if (modelName && type) return `${modelName} → ${type}`;
+    return type || 'Asset';
+}
+
 export const assetLabelTemplate: LabelTemplate<AssetLabelItem, ProductLabelContent> = {
     supportedSizes: ['small_50x20', 'small_45x20', 'medium_70x30'],
     displayName: (item) => item.name?.trim() || item.id,
     getContent: (item) => {
         const encodedId = encodeURIComponent(item.id);
         return {
-            manufacturer: item.type?.trim() || '',
+            manufacturer: getAssetHeading(item),
             modelName: item.name?.trim() || 'MPM Asset',
             imei: item.serial?.trim() || undefined,
             encodedId,
