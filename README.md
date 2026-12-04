@@ -109,6 +109,25 @@ followed by `.env.development.local`, `.env.local`, `.env.development`, and `.en
 override a value in `.env.local`. Do not dump or share the full environment, which may contain secrets. Restart Next.js
 after changing these settings so both the server configuration and client bundle use the updated values.
 
+## Label printer connections
+
+Labels are built with `webzlp` and reach a Zebra printer in one of two ways, chosen in the printer settings dialog:
+
+- **USB (this browser)** uses WebUSB, so it needs Chrome, Edge or Opera on HTTPS or localhost and nothing else
+  installed.
+- **Zebra Browser Print** sends ZPL through
+  Zebra's [Browser Print](https://www.zebra.com/us/en/support-downloads/software/printer-software/browser-print.html)
+  desktop app using `browserprint-es`. It works in any browser and with network and Bluetooth printers. Browser Print
+  asks once to allow each site.
+
+Browser Print reads replies from the printer slowly (about 1 KB a second), so that connection skips WebZLP's printer
+setup and checks status with Browser Print's own status query before each job. It is only contacted when the printer
+settings are opened or the browser last used a Browser Print printer, since reaching it can trigger the browser's local
+network permission prompt. Each browser remembers its last printer and reconnects to it on the next visit.
+
+If deploying a Content Security Policy, Browser Print also needs `connect-src http://127.0.0.1:9100
+https://127.0.0.1:9101`.
+
 ## Label printer fonts
 
 Product and location label SVGs embed the bundled Galano Grotesque regular and bold files so the preview and `webzlp`

@@ -205,7 +205,7 @@ export function LabelPreviewDialog<T, Content>({
                             <AlertTitle>Printer Not Available</AlertTitle>
                             <AlertDescription>
                                 {!isSupported
-                                    ? 'WebUSB is not supported in this browser. Connect in Chrome or Edge to print.'
+                                    ? 'This browser cannot reach a printer. Use Chrome or Edge, or install Zebra Browser Print.'
                                     : 'No printer is connected.'}
                             </AlertDescription>
                         </Alert>

@@ -1,9 +1,10 @@
 import {useCallback, useSyncExternalStore} from "react"
 import {useLocalStorage} from "react-use"
-import {LABEL_SIZES, type LabelSize} from "@/lib/printer/types"
+import {LABEL_SIZES, type LabelSize, PRINTER_CONNECTION_TYPES, type SavedPrinter} from "@/lib/printer/types"
 
 interface LocalConfigurationOption<T> {
     get: () => T
+    set: (value: T) => void
     useValue: () => T
     useSetting: () => [T, (value: T) => void]
 }
@@ -45,6 +46,15 @@ function createLocalConfigurationOption<T>(
         subscribers.forEach((subscriber) => subscriber())
     }
 
+    const set = (value: T): void => {
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify(value))
+        } catch {
+            // Storage can be full or blocked; the setting just won't persist
+        }
+        notifySubscribers()
+    }
+
     const useValue = (): T => useSyncExternalStore(subscribe, get, () => defaultValue)
 
     const useSetting = (): [T, (value: T) => void] => {
@@ -67,7 +77,7 @@ function createLocalConfigurationOption<T>(
         return [isValid(storedValue) ? storedValue : defaultValue, setValue]
     }
 
-    return {get, useValue, useSetting}
+    return {get, set, useValue, useSetting}
 }
 
 const labelAutoprint = createLocalConfigurationOption<boolean>(
@@ -105,3 +115,19 @@ const labelSize = createLocalConfigurationOption<LabelSize>(
 export const getLabelSize = labelSize.get
 export const useCurrentLabelSize = labelSize.useValue
 export const useLabelSize = labelSize.useSetting
+
+const savedPrinter = createLocalConfigurationOption<SavedPrinter | null>(
+    "PRINTER",
+    null,
+    (value): value is SavedPrinter | null => value === null || (
+        typeof value === "object"
+        && (PRINTER_CONNECTION_TYPES as readonly unknown[]).includes((value as SavedPrinter).connection)
+        && typeof (value as SavedPrinter).id === "string"
+        && typeof (value as SavedPrinter).name === "string"
+    ),
+    "PRINTER must be null or a saved printer",
+)
+
+/** The printer this browser last connected to, reconnected automatically on the next visit. */
+export const getSavedPrinter = savedPrinter.get
+export const setSavedPrinter = savedPrinter.set

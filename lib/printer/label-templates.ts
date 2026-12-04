@@ -1,5 +1,5 @@
 import type {IDocument} from 'webzlp';
-import {LabelDocumentBuilder, ReadyToPrintDocuments} from 'webzlp';
+import {LabelDocumentBuilder, ReadyToPrintDocuments, SetLabelDimensionsCommand} from 'webzlp';
 import {DATAMatrix, encodeToMatrix} from 'datamatrix-svg-ts';
 import qrcode from 'qrcode-generator';
 import icon from '@/public/icon.svg';
@@ -40,7 +40,7 @@ export const LABEL_DIMENSIONS: Record<LabelSize, LabelSizeDefinition> = {
         layout: SMALL_LABEL_LAYOUT,
     },
     medium_70x30: {
-        widthDots: 560,
+        widthDots: 540,
         heightDots: 240,
         dotsPerMm: 8,
         layout: MEDIUM_LABEL_LAYOUT,
@@ -409,7 +409,7 @@ function renderMediumLocationLabel(content: LocationLabelContent, context: Label
     const qrSvgBlock = renderQrCodeSvg(content.targetUrl, margin, qrY, qrSize);
 
     const textX = margin + qrSize + 16;
-    const textRight = widthDots - margin;
+    const textRight = widthDots - margin - 5;
     const logoHeight = 24;
     const logoWidth = Math.round(logoHeight * (icon.width / icon.height));
     const logoSvg = context.renderMuseumLogo(margin, 10, logoHeight, logoWidth);
@@ -586,6 +586,8 @@ export async function buildLabelDocument<T, Content>(
     const builder = new LabelDocumentBuilder();
 
     builder.startNewLabel();
+    // The printer otherwise keeps the print width of whatever label it printed last; length comes from gap sensing
+    builder.andThen(new SetLabelDimensionsCommand(dimensions.widthDots));
     builder.clearImageBuffer();
 
     const svg = await generateLabelSvg(item, template, {labelSize});
