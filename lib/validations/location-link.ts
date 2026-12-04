@@ -65,15 +65,18 @@ export function parseLocationLink(value: string, locationSlug: string): string {
     if (!rawUri) {
         throw new Error(`Use a location link in the format ${locationSlug}[ID].`);
     }
-    const rawPath = rawUri[1];
-    const locationPathSegment = configuredLocation.pathname.split('/').filter(Boolean).at(-1);
-    if (!rawPath || !rawPath.split('/').includes(locationPathSegment ?? '')) {
+    // Scanners may upper-case the whole code or append a slash, so the prefix is matched case-insensitively
+    // and one trailing slash is ignored. The ID itself keeps its case.
+    const rawPath = rawUri[1]?.replace(/(.)\/$/, '$1');
+    const configuredPath = configuredLocation.pathname.toLowerCase();
+    const locationPathSegment = configuredPath.split('/').filter(Boolean).at(-1);
+    if (!rawPath || !rawPath.toLowerCase().split('/').includes(locationPathSegment ?? '')) {
         throw new LocationUriPathError();
     }
-    if (!rawPath.startsWith(configuredLocation.pathname)) {
+    if (!rawPath.toLowerCase().startsWith(configuredPath)) {
         throw new Error(`Use a location link in the format ${locationSlug}[ID].`);
     }
-    const rawId = rawPath.slice(configuredLocation.pathname.length);
+    const rawId = rawPath.slice(configuredPath.length);
     if (!rawId || /[\/\\]/.test(rawId)) {
         throw new Error(`Use a location link in the format ${locationSlug}[ID].`);
     }
