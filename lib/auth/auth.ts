@@ -276,6 +276,7 @@ export const directusAuthPlugin = () => ({
 
 export const auth = betterAuth({
     secret: getAuthSecret(),
+    trustedOrigins: ["dev.handset.mobilephonemuseum.com"],
     baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
     session: {
         expiresIn: SESSION_MAX_AGE_S,

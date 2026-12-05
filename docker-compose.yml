@@ -54,7 +54,7 @@ services:
       DB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD in .env.docker}
       PUBLIC_URL: http://localhost:8055
       CORS_ENABLED: "true"
-      CORS_ORIGIN: http://localhost:3000
+      CORS_ORIGIN: ${DIRECTUS_CORS_ORIGIN:-http://localhost:3000}
       CORS_CREDENTIALS: "true"
     volumes:
       - directus_uploads:/directus/uploads

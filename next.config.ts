@@ -32,7 +32,8 @@ const nextConfig: NextConfig = {
                 permanent: true,
             },
         ];
-    }
+    },
+    allowedDevOrigins: ["dev.handset.mobilephonemuseum.com"]
 };
 
 export default nextConfig;
