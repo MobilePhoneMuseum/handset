@@ -5,8 +5,10 @@ import {StatusBadge} from '@/components/status-badge';
 import type {QuickScanProduct} from '@/app/quick-scan/queries';
 import {DetailField} from '@/components/detail-field';
 import {product_slug} from '@/lib/location-slug';
+import {linkClassName} from '@/lib/link-style';
+import {getLocationTitle} from '@/components/locations/location-summary-card';
 
-export function getProductTitle(product: QuickScanProduct): string {
+export function getProductTitle(product: Pick<QuickScanProduct, 'id' | 'model_id'>): string {
     const brand = product.model_id?.brand_id?.name;
     const model = product.model_id?.display_name || product.model_id?.name;
     return [brand, model].filter(Boolean).join(' ') || `Product ${product.id}`;
@@ -32,13 +34,11 @@ export function ProductSummaryCard({product}: { product: QuickScanProduct }) {
                     </DetailField>
                     <DetailField label="Location">
                         {product.location ? (
-                            <Link
-                                href={`/location/${encodeURIComponent(product.location.id)}`}
-                                className="text-primary underline-offset-4 hover:underline"
-                            >
-                                {product.location.name || `Unnamed location (${product.location.id})`}
+                            <Link href={`/location/${encodeURIComponent(product.location.id)}`}
+                                  className={linkClassName}>
+                                {getLocationTitle(product.location)}
                             </Link>
-                        ) : 'No location'}
+                        ) : '—'}
                     </DetailField>
                     <DetailField label="Description" className="sm:col-span-2">
                         {product.description || '—'}

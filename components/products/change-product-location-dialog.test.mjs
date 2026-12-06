@@ -8,7 +8,7 @@ import typescript from 'typescript';
 const require = createRequire(import.meta.url);
 const React = require('react');
 const source = await readFile(new URL('./change-product-location-dialog.tsx', import.meta.url), 'utf8');
-const compiled = typescript.transpileModule(source, {
+const compile = (code) => typescript.transpileModule(code, {
     compilerOptions: {
         esModuleInterop: true,
         jsx: typescript.JsxEmit.ReactJSX,
@@ -16,6 +16,10 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+const compiled = compile(source);
+// The wrapper only supplies the mutations; the shared dialog does the work, so it is loaded for real.
+const sharedCompiled = compile(await readFile(new URL('../change-item-location-dialog.tsx', import.meta.url), 'utf8'));
+let sharedModule;
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -42,103 +46,107 @@ const singleMutation = {};
 const batchMutation = {};
 
 const componentModule = {exports: {}};
-new Function('require', 'module', 'exports', compiled)(
-    (specifier) => {
-        if (specifier === 'react') return React;
-        if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
-        if (specifier === '@apollo/client/react') {
-            return {
-                useApolloClient: () => productClient,
-                useMutation: (document) => [async (options) => {
-                    mutationDocuments.push(document);
-                    mutationCalls.push(options);
-                    return mutationHandler(options);
-                }],
-            };
+const requireMock = (specifier) => {
+    if (specifier === 'react') return React;
+    if (specifier === '@/components/change-item-location-dialog') {
+        if (!sharedModule) {
+            sharedModule = {exports: {}};
+            new Function('require', 'module', 'exports', sharedCompiled)(requireMock, sharedModule, sharedModule.exports);
         }
-        if (specifier === '@/components/ui/button') {
-            return {
-                Button: ({children, variant, ...props}) => React.createElement('button', {
-                    ...props,
-                    'data-variant': variant,
-                }, children),
-            };
-        }
-        if (specifier === '@/components/ui/dialog') {
-            return {
-                Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
-                DialogContent: ({children}) => React.createElement('section', {role: 'dialog'}, children),
-                DialogDescription: ({children}) => React.createElement('p', null, children),
-                DialogFooter: ({children}) => React.createElement('div', null, children),
-                DialogHeader: ({children}) => React.createElement('header', null, children),
-                DialogTitle: ({children}) => React.createElement('h2', null, children),
-            };
-        }
-        if (specifier === '@/components/ui/field') {
-            return {
-                Field: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
-                FieldDescription: ({children, ...props}) => React.createElement('p', props, children),
-                FieldError: ({children, ...props}) => React.createElement('div', props, children),
-                FieldGroup: ({children, ...props}) => React.createElement('div', props, children),
-                FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
-            };
-        }
-        if (specifier === '@/components/ui/input') {
-            return {Input: (props) => React.createElement('input', props)};
-        }
-        if (specifier === '@/components/ui/tooltip') {
-            return {
-                Tooltip: ({children}) => React.createElement(React.Fragment, null, children),
-                TooltipContent: ({children}) => React.createElement('div', null, children),
-                TooltipTrigger: ({children}) => React.createElement(React.Fragment, null, children),
-            };
-        }
-        if (specifier === '@/components/ui/toast') {
-            return {toast: {add: (toast) => toastCalls.push(toast)}};
-        }
-        if (specifier === '@/app/products/change-product-location') {
-            return {CHANGE_PRODUCT_LOCATION: singleMutation, CHANGE_PRODUCT_LOCATIONS: batchMutation};
-        }
-        if (specifier === '@/app/locations/location-queries') {
-            return {
-                lookupLocationById: (...args) => {
-                    lookupCalls.push(args);
-                    return lookupHandler(...args);
-                },
-            };
-        }
-        if (specifier === '@/lib/apollo/product-cache') {
-            return {
-                invalidateProductCache: (...args) => {
-                    invalidationCalls.push(args);
-                    return invalidationHandler(...args);
-                },
-            };
-        }
-        if (specifier === '@/lib/env') return {appShortUrl: 'https://i.mpm.ax'};
-        if (specifier === '@/lib/location-slug') return {location_slug: locationSlug};
-        if (specifier === '@/lib/product-location-errors') {
-            return require('../../lib/product-location-errors.ts');
-        }
-        if (specifier === '@/lib/validations/location-link') {
-            return require('../../lib/validations/location-link.ts');
-        }
-        if (specifier === '@hugeicons/react') {
-            return {
-                HugeiconsIcon: ({icon, ...props}) => React.createElement('span', {
-                    ...props,
-                    'data-testid': icon?.name === 'ArrowDown02Icon' ? 'transition-icon' : undefined,
-                }),
-            };
-        }
-        if (specifier === '@hugeicons/core-free-icons') {
-            return {ArrowDown02Icon: {name: 'ArrowDown02Icon'}, Loading03Icon: {name: 'Loading03Icon'}};
-        }
-        throw new Error(`Unexpected dependency: ${specifier}`);
-    },
-    componentModule,
-    componentModule.exports,
-);
+        return sharedModule.exports;
+    }
+    if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+    if (specifier === '@apollo/client/react') {
+        return {
+            useApolloClient: () => productClient,
+            useMutation: (document) => [async (options) => {
+                mutationDocuments.push(document);
+                mutationCalls.push(options);
+                return mutationHandler(options);
+            }],
+        };
+    }
+    if (specifier === '@/components/ui/button') {
+        return {
+            Button: ({children, variant, ...props}) => React.createElement('button', {
+                ...props,
+                'data-variant': variant,
+            }, children),
+        };
+    }
+    if (specifier === '@/components/ui/dialog') {
+        return {
+            Dialog: ({open, children}) => open ? React.createElement(React.Fragment, null, children) : null,
+            DialogContent: ({children}) => React.createElement('section', {role: 'dialog'}, children),
+            DialogDescription: ({children}) => React.createElement('p', null, children),
+            DialogFooter: ({children}) => React.createElement('div', null, children),
+            DialogHeader: ({children}) => React.createElement('header', null, children),
+            DialogTitle: ({children}) => React.createElement('h2', null, children),
+        };
+    }
+    if (specifier === '@/components/ui/field') {
+        return {
+            Field: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
+            FieldDescription: ({children, ...props}) => React.createElement('p', props, children),
+            FieldError: ({children, ...props}) => React.createElement('div', props, children),
+            FieldGroup: ({children, ...props}) => React.createElement('div', props, children),
+            FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
+        };
+    }
+    if (specifier === '@/components/ui/input') {
+        return {Input: (props) => React.createElement('input', props)};
+    }
+    if (specifier === '@/components/ui/tooltip') {
+        return {
+            Tooltip: ({children}) => React.createElement(React.Fragment, null, children),
+            TooltipContent: ({children}) => React.createElement('div', null, children),
+            TooltipTrigger: ({children}) => React.createElement(React.Fragment, null, children),
+        };
+    }
+    if (specifier === '@/components/ui/toast') {
+        return {toast: {add: (toast) => toastCalls.push(toast)}};
+    }
+    if (specifier === '@/app/products/change-product-location') {
+        return {CHANGE_PRODUCT_LOCATION: singleMutation, CHANGE_PRODUCT_LOCATIONS: batchMutation};
+    }
+    if (specifier === '@/app/locations/location-queries') {
+        return {
+            lookupLocationById: (...args) => {
+                lookupCalls.push(args);
+                return lookupHandler(...args);
+            },
+        };
+    }
+    if (specifier === '@/lib/apollo/product-cache') {
+        return {
+            invalidateProductCache: (...args) => {
+                invalidationCalls.push(args);
+                return invalidationHandler(...args);
+            },
+        };
+    }
+    if (specifier === '@/lib/env') return {appShortUrl: 'https://i.mpm.ax'};
+    if (specifier === '@/lib/location-slug') return {location_slug: locationSlug};
+    if (specifier === '@/lib/product-location-errors') {
+        return require('../../lib/product-location-errors.ts');
+    }
+    if (specifier === '@/lib/validations/location-link') {
+        return require('../../lib/validations/location-link.ts');
+    }
+    if (specifier === '@hugeicons/react') {
+        return {
+            HugeiconsIcon: ({icon, ...props}) => React.createElement('span', {
+                ...props,
+                'data-testid': icon?.name === 'ArrowDown02Icon' ? 'transition-icon' : undefined,
+            }),
+        };
+    }
+    if (specifier === '@hugeicons/core-free-icons') {
+        return {ArrowDown02Icon: {name: 'ArrowDown02Icon'}, Loading03Icon: {name: 'Loading03Icon'}};
+    }
+    throw new Error(`Unexpected dependency: ${specifier}`);
+};
+new Function('require', 'module', 'exports', compiled)(requireMock, componentModule, componentModule.exports);
 
 const {ChangeProductLocationDialog} = componentModule.exports;
 

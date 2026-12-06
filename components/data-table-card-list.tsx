@@ -8,7 +8,7 @@ import {Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemSeparator, Ite
 import {Skeleton} from '@/components/ui/skeleton';
 import {cn} from '@/lib/utils';
 import {type DataTableCardSlot, type DataTableFeatures} from './data-table-features';
-import {DataTableEmpty} from './data-table-empty';
+import {DataTableEmpty, type DataTableEmptyProps} from './data-table-empty';
 import {DataTableSort} from './data-table-sort';
 
 type TableCell<TData extends RowData> = Cell<DataTableFeatures, TData, unknown>;
@@ -122,10 +122,11 @@ const groupClassName = 'gap-0 border has-data-[size=sm]:gap-0';
  * `detail` gets a line of its own; `actions` sit at the row's end. Empty values are left out. Cells render exactly
  * as in the table, so links, badges and row menus are shared.
  */
-export function DataTableCardList<TData extends RowData>({table, isLoading, skeletonCount}: {
+export function DataTableCardList<TData extends RowData>({table, isLoading, skeletonCount, empty}: {
     table: ReactTable<DataTableFeatures, TData>;
     isLoading: boolean;
     skeletonCount: number;
+    empty?: DataTableEmptyProps;
 }) {
     const rows = table.getRowModel().rows;
     const canSelect = table.getVisibleLeafColumns().some((column) => column.columnDef.meta?.card === 'select');
@@ -155,7 +156,7 @@ export function DataTableCardList<TData extends RowData>({table, isLoading, skel
                     ))}
                 </ItemGroup>
             ) : (
-                <DataTableEmpty/>
+                <DataTableEmpty {...empty}/>
             )}
         </div>
     );

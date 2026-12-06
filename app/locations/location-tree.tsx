@@ -5,7 +5,9 @@ import Link from 'next/link';
 import {useApolloClient} from '@apollo/client/react';
 import {LocationRowActions} from './columns';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {Badge} from '@/components/ui/badge';
+import {StatusBadge} from '@/components/status-badge';
+import {getLocationStatusLabel} from './location-status';
+import {linkClassName} from '@/lib/link-style';
 import {Button} from '@/components/ui/button';
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/ui/empty';
 import {Skeleton} from '@/components/ui/skeleton';
@@ -277,13 +279,12 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                     </Button>
                                 )}
                                 <Link href={`/location/${encodeURIComponent(location.id)}`}
-                                      className="min-w-0 break-words text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
+                                      className={`min-w-0 break-words ${linkClassName}`}>
                                     {locationName}
                                 </Link>
                                 {location.status && (
-                                    <Badge variant={location.status === 'deleted' ? 'destructive' : 'secondary'}>
-                                        {location.status}
-                                    </Badge>
+                                    <StatusBadge status={location.status}
+                                                 label={getLocationStatusLabel(location.status)}/>
                                 )}
                                 <LocationRowActions location={location}/>
                             </div>

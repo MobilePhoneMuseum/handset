@@ -17,6 +17,21 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+const selectionResetCompiled = typescript.transpileModule(
+    await readFile(new URL('../../components/data-table-selection-reset.tsx', import.meta.url), 'utf8'),
+    {
+        compilerOptions: {
+            esModuleInterop: true,
+            module: typescript.ModuleKind.CommonJS,
+            target: typescript.ScriptTarget.ES2020
+        }
+    },
+).outputText;
+// The real selection reset, so the tests below cover when it clears the selection.
+const selectionResetModule = {exports: {}};
+new Function('require', 'module', 'exports', selectionResetCompiled)(
+    (specifier) => (specifier === 'react' ? React : {}), selectionResetModule, selectionResetModule.exports);
+
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -90,6 +105,9 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/sort-fields') return require('../../lib/sort-fields.ts');
+        if (specifier === '@/components/data-table-selection-reset') return selectionResetModule.exports;
+        if (specifier === '@/lib/printer/batch-print-labels') return require('../../lib/printer/batch-print-labels.ts');
         if (specifier === 'next/navigation') return {useSearchParams: listUrlState.useSearchParams};
         if (specifier === '@/hooks/use-list-url-state') return {useListUrlState: listUrlState.useListUrlState};
         if (specifier === '@/lib/list-url-state') return {};

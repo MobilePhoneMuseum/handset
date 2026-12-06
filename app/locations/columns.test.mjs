@@ -37,6 +37,7 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === 'next/link') return () => null;
         if (specifier === '@tanstack/react-table') return {createColumnHelper: () => columnHelper};
         if (specifier === '@/components/data-table-column-header') return {DataTableColumnHeader: () => null};

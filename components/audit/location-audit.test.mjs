@@ -170,10 +170,9 @@ const requireMock = (specifier) => {
             ItemFooter: element('div', 'item-footer'),
         };
     }
-    if (specifier === '@/components/ui/empty') {
+    if (specifier === '@/components/data-table-empty') {
         return {
-            Empty: ({children, ...props}) => React.createElement('div', props, children),
-            EmptyDescription: ({children, ...props}) => React.createElement('p', props, children),
+            DataTableEmpty: ({title, description}) => React.createElement('p', null, `${title}. ${description}`),
         };
     }
     if (specifier === '@/components/detail-field') {
@@ -381,7 +380,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         });
         render(React.createElement(LocationAudit, {locationId: '20'}));
         assert.equal(screen.queryByRole('list', {name: 'Products'}), null);
-        assert.ok(screen.getByText(/No products are recorded here/));
+        assert.ok(screen.getByText('No products recorded here. Scan any that are present to add them.'));
     });
 
     it('explains each Present icon in a tooltip', async () => {

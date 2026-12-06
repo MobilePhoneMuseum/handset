@@ -6,7 +6,7 @@ import {useParams} from 'next/navigation';
 import {useQuery} from '@apollo/client/react';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {ClipboardCopyIcon, FlipPhoneIcon, Location08Icon, Menu01Icon, PrinterIcon} from '@hugeicons/core-free-icons';
+import {FlipPhoneIcon, Location08Icon} from '@hugeicons/core-free-icons';
 import {QUICK_SCAN_PRODUCT_BY_ID, type QuickScanProduct} from '@/app/quick-scan/queries';
 import {getProductTitle, ProductSummaryCard} from '@/components/products/product-summary-card';
 import {
@@ -17,30 +17,14 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {Button} from '@/components/ui/button';
+import {RecordActionsMenu} from '@/components/record-actions-menu';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {product_slug} from '@/lib/location-slug';
-import {usePrinter} from '@/hooks/use-printer';
-import {toast} from '@/components/ui/toast';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
-import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
-import {copyToClipboard} from '@/lib/clipboard';
-import type {Notify} from '@/lib/notify';
-import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {QueryError} from '@/components/query-error';
 import {SummaryCardSkeleton} from '@/components/summary-card-skeleton';
 import {useDocumentTitle} from '@/hooks/use-document-title';
 import {ProductAssetsSection} from '@/components/assets/asset-sections';
-
-const notify: Notify = (notification) => toast.add(notification);
 
 export default function ProductPage() {
     const params = useParams<{ id: string }>();
@@ -99,47 +83,15 @@ export default function ProductPage() {
 
 function ProductPageActions({product}: { product: QuickScanProduct }) {
     const [changeLocationOpen, setChangeLocationOpen] = React.useState(false);
-    const [previewOpen, setPreviewOpen] = React.useState(false);
-    const printer = usePrinter();
-
-    const handleQuickPrint = () => quickPrintLabel(printer, product, productLabelTemplate, 2, notify);
-    const handleCopyUri = () => copyToClipboard(product_slug + encodeURIComponent(product.id), notify);
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={<Button variant="outline"><HugeiconsIcon icon={Menu01Icon}/> Actions...</Button>}
-                />
-                <DropdownMenuContent>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Copy</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={handleCopyUri}>
-                            <HugeiconsIcon icon={ClipboardCopyIcon}/> Copy URI
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Quick Modify</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => setChangeLocationOpen(true)}>
-                            <HugeiconsIcon icon={Location08Icon} data-icon="inline-start"/> Location
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Print</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={handleQuickPrint}>
-                            <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 2 labels)
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
-                            <HugeiconsIcon icon={PrinterIcon}/> Preview &amp; Print...
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
-            <LabelPreviewDialog
+            <RecordActionsMenu
                 item={product}
+                uri={product_slug + encodeURIComponent(product.id)}
                 template={productLabelTemplate}
-                open={previewOpen}
-                onOpenChange={setPreviewOpen}
+                quickTagCount={2}
+                modify={{label: 'Location', icon: Location08Icon, onSelect: () => setChangeLocationOpen(true)}}
             />
             <ChangeProductLocationDialog
                 key={product.id}

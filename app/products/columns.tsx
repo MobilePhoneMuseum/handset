@@ -28,6 +28,7 @@ import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
 import Link from "next/link";
 import {product_slug} from '@/lib/location-slug';
+import {linkClassName} from '@/lib/link-style';
 
 export type Product = QueryProductsQuery['product'][number];
 
@@ -42,7 +43,6 @@ function getModelTitle(product: Product) {
 const notify: Notify = (notification) => toast.add(notification);
 
 // Underlined at rest as well as on hover, so links read as links on touch screens.
-const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
 
 function ProductRowActions({product}: { product: Product }) {
     const printer = usePrinter();
@@ -151,19 +151,17 @@ export const columns = columnHelper.columns([
     }),
     columnHelper.accessor(getModelTitle, {
         id: 'model',
-        header: 'Model',
+        header: ({column}) => <DataTableColumnHeader column={column} title="Model"/>,
         cell: ({getValue}) => (
             <span className="block max-w-40 truncate sm:max-w-60" title={getValue() || undefined}>
                 {getValue()}
             </span>
         ),
-        // Not a field the products query can sort by.
-        enableSorting: false,
+        // Sorts by brand, then model name; see lib/sort-fields.
         meta: {label: 'Model', card: 'title'},
     }),
     columnHelper.accessor('imei', {
-        header: 'IMEI',
-        enableSorting: false,
+        header: ({column}) => <DataTableColumnHeader column={column} title="IMEI"/>,
         cell: ({row}) => (
             <span className="block max-w-48 truncate font-mono" title={row.original.imei || undefined}>
                 {row.original.imei}

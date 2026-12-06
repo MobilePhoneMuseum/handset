@@ -70,9 +70,9 @@ new Function('require', 'module', 'exports', compiled)(
             return {buildProductFilter: (search, status, host) => ({search, status, host})};
         }
         if (specifier === '@/app/assets/queries') return {SEARCH_PRODUCTS_FOR_ASSET};
-        if (specifier === '@/components/assets/asset-summary-card') {
+        if (specifier === '@/components/products/product-summary-card') {
             return {
-                getLinkedProductTitle: (product) => [product.model_id?.brand_id?.name, product.model_id?.display_name]
+                getProductTitle: (product) => [product.model_id?.brand_id?.name, product.model_id?.display_name]
                     .filter(Boolean).join(' ') || `Product ${product.id}`,
             };
         }

@@ -31,11 +31,12 @@ const assetColumns = [{id: 'id'}];
 const queryCalls = [];
 let response;
 
-function MockDataTable({data, rowCount, pagination, onPaginationChange, sorting, onSortingChange, isLoading}) {
+function MockDataTable({data, rowCount, pagination, onPaginationChange, sorting, onSortingChange, isLoading, empty}) {
     return React.createElement('div', {
             'data-testid': 'assets-table',
             'data-row-count': rowCount,
             'data-loading': String(isLoading),
+            'data-empty-title': empty?.title,
         },
         React.createElement('span', {'data-testid': 'assets-data'}, data.map((asset) => asset.id).join(',')),
         React.createElement('span', {'data-testid': 'assets-page'}, pagination.pageIndex),
@@ -56,6 +57,7 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/sort-fields') return require('../../lib/sort-fields.ts');
         if (specifier === '@apollo/client/react') {
             return {
                 useQuery: (query, options) => {
@@ -125,12 +127,12 @@ describe('LocationAssetsSection', {concurrency: false}, () => {
         assert.deepEqual(queryCalls.at(-1).options.variables, {id: 'loc-1', limit: 20, page: 1, sort: ['-name', 'id']});
     });
 
-    it('hides the section when the location has no assets', () => {
+    it('says so when the location has no assets', () => {
         response = locationResponse([]);
         render(React.createElement(LocationAssetsSection, {locationId: 'loc-1'}));
 
-        assert.equal(screen.queryByRole('heading', {name: 'Has Assets...'}), null);
-        assert.equal(screen.queryByTestId('assets-table'), null);
+        assert.ok(screen.getByRole('heading', {name: 'Has Assets...'}));
+        assert.equal(screen.getByTestId('assets-table').getAttribute('data-empty-title'), 'No assets here');
     });
 
     it('shows the table while loading and an error when the query fails', () => {
@@ -165,10 +167,11 @@ describe('ProductAssetsSection', {concurrency: false}, () => {
         });
     });
 
-    it('hides the section when no assets are linked', () => {
+    it('says so when no assets are linked', () => {
         response = {data: {asset: [], asset_aggregated: [{count: {id: 0}}]}, loading: false, error: undefined};
         render(React.createElement(ProductAssetsSection, {productId: 'pr-1'}));
 
-        assert.equal(screen.queryByRole('heading', {name: 'Linked Assets...'}), null);
+        assert.ok(screen.getByRole('heading', {name: 'Linked Assets...'}));
+        assert.equal(screen.getByTestId('assets-table').getAttribute('data-empty-title'), 'No linked assets');
     });
 });

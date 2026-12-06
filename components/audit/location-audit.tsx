@@ -15,7 +15,7 @@ import {
     AlertDialogMedia,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {Empty, EmptyDescription} from '@/components/ui/empty';
+import {DataTableEmpty} from '@/components/data-table-empty';
 import {Field, FieldLabel} from '@/components/ui/field';
 import {Item, ItemContent, ItemFooter, ItemGroup, ItemMedia, ItemSeparator, ItemTitle} from '@/components/ui/item';
 import {Switch} from '@/components/ui/switch';
@@ -90,7 +90,10 @@ function getPresentExplanation({product, status}: AuditRow) {
     }
 }
 
-const emptyMessage = 'No products are recorded here. Scan any that are present to add them.';
+// Matches DataTable's empty state, in both layouts.
+const emptyState = (
+    <DataTableEmpty title="No products recorded here" description="Scan any that are present to add them."/>
+);
 
 const presentLegend: Record<'missing' | 'new', string> = {
     missing: 'Completing the audit without scanning these will mark them as lost.',
@@ -424,9 +427,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 <div ref={listRef} className="@container/audit">
                     {narrow ? (
                         rows.length === 0 ? (
-                            <Empty className="border">
-                                <EmptyDescription>{emptyMessage}</EmptyDescription>
-                            </Empty>
+                            <div className="border">{emptyState}</div>
                         ) : (
                             // One bordered list with dividers, matching DataTable's narrow layout.
                             <ItemGroup aria-label="Products" className="gap-0 border has-data-[size=sm]:gap-0">
@@ -504,9 +505,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                                 <TableBody>
                                     {rows.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                                                {emptyMessage}
-                                            </TableCell>
+                                            <TableCell colSpan={7} className="p-0">{emptyState}</TableCell>
                                         </TableRow>
                                     )}
                                     {rows.map((row) => {

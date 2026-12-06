@@ -16,10 +16,15 @@ import {createLocationColumns, type Location} from './columns';
 import {LocationTree} from './location-tree';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
+import type {Notify} from '@/lib/notify';
+import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {QueryError} from '@/components/query-error';
 import {useListUrlState} from '@/hooks/use-list-url-state';
 import type {ListStateDefaults} from '@/lib/list-url-state';
+import {toSortFields} from '@/lib/sort-fields';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 type LocationView = 'list' | 'tree';
 
@@ -45,7 +50,8 @@ export default function Page() {
         onSortingChange,
         reset,
     } = useListUrlState(listDefaults);
-    const {isConnected, isPrinting, printBatchLabels} = usePrinter();
+    const printer = usePrinter();
+    const {isPrinting} = printer;
 
     const setViewMode = (view: LocationView) => {
         const params = new URLSearchParams(window.location.search);
@@ -60,12 +66,10 @@ export default function Page() {
         [search, statusFilter],
     );
 
-    const sortVariables = React.useMemo(() => {
-        const sort = sorting.length > 0 ? sorting : [{id: 'name', desc: false}];
-        const fields = sort.map((item) => (item.desc ? `-${item.id}` : item.id));
-        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
-        return fields;
-    }, [sorting]);
+    const sortVariables = React.useMemo(
+        () => toSortFields(sorting.length > 0 ? sorting : [{id: 'name', desc: false}], {tiebreak: true}),
+        [sorting],
+    );
 
     const locationsQuery = useQuery(LOCATION_LIST_QUERY, {
         variables: {
@@ -85,30 +89,7 @@ export default function Page() {
     const totalCount = locationsQuery.data?.archive_location_aggregated?.[0]?.count?.id ?? 0;
 
     const handleBatchPrint = async (selectedLocations: Location[], clearSelection: () => void) => {
-        if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect via printer settings in the sidebar.'
-            });
-            return;
-        }
-
-        try {
-            const result = await printBatchLabels(selectedLocations, locationLabelTemplate);
-            if (result.success > 0) {
-                toast.add({
-                    type: 'success',
-                    description: `Printed ${result.success} label${result.success > 1 ? 's' : ''}${
-                        result.failed > 0 ? ` (${result.failed} failed)` : ''
-                    }`
-                });
-                clearSelection();
-            } else {
-                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
-        }
+        if (await batchPrintLabels(printer, selectedLocations, locationLabelTemplate, notify)) clearSelection();
     };
 
     return (

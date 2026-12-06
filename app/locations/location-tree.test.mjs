@@ -94,6 +94,7 @@ new Function('require', 'module', 'exports', compiledColumns)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === 'next/link') return MockLink;
         if (specifier === '@tanstack/react-table') {
             return {
@@ -163,6 +164,7 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === '@apollo/client/react') return {useApolloClient: () => currentClient};
         if (specifier === './location-queries') {
             return {
@@ -182,7 +184,15 @@ new Function('require', 'module', 'exports', compiled)(
                 AlertTitle: MockEmptyTitle,
             };
         }
-        if (specifier === '@/components/ui/badge') return {Badge: MockBadge};
+        if (specifier === '@/components/status-badge') {
+            return {
+                StatusBadge: ({
+                                  status,
+                                  label
+                              }) => React.createElement(MockBadge, {'data-status': status}, label ?? status)
+            };
+        }
+        if (specifier === './location-status') return require('./location-status.ts');
         if (specifier === '@/components/ui/button') return {Button: MockButton};
         if (specifier === '@/components/ui/empty') {
             return {
@@ -424,7 +434,7 @@ describe('location tree branch loading', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
         assert.equal(actionToasts.at(-1)?.description, 'Printer is not connected. Please connect via printer settings.');
-        assert.ok(screen.getByText('published'), 'the existing status badge is rendered beside the row actions');
+        assert.equal(screen.getByText('Active').dataset.status, 'published', 'the status badge, with the location label, is rendered beside the row actions');
     });
 
     it('stops recursive expansion when a branch repeats an ancestor ID', async () => {

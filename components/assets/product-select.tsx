@@ -11,7 +11,7 @@ import {cn} from '@/lib/utils';
 import {product_slug, shortUrlHost} from '@/lib/location-slug';
 import {buildProductFilter} from '@/app/products/product-filter';
 import {type ProductSelectItem, SEARCH_PRODUCTS_FOR_ASSET} from '@/app/assets/queries';
-import {getLinkedProductTitle} from '@/components/assets/asset-summary-card';
+import {getProductTitle} from '@/components/products/product-summary-card';
 
 interface ProductSelectProps {
     selectedProduct: ProductSelectItem | null;
@@ -71,7 +71,7 @@ export function ProductSelect({selectedProduct, onChange, disabled = false, erro
                     className="flex items-center justify-between gap-2 rounded border border-border bg-card p-3 shadow-xs">
                     <div className="min-w-0">
                         <span
-                            className="wrap-anywhere font-medium text-foreground">{getLinkedProductTitle(selectedProduct)}</span>
+                            className="wrap-anywhere font-medium text-foreground">{getProductTitle(selectedProduct)}</span>
                         <p className="wrap-anywhere text-xs text-muted-foreground font-mono">
                             {product_slug}{selectedProduct.id}
                             {selectedProduct.imei ? ` · ${selectedProduct.imei}` : ''}
@@ -148,7 +148,7 @@ export function ProductSelect({selectedProduct, onChange, disabled = false, erro
                                                 <HugeiconsIcon icon={FlipPhoneIcon}
                                                                className="size-3.5 shrink-0 text-muted-foreground"/>
                                                 <span
-                                                    className="min-w-0 font-medium">{getLinkedProductTitle(product)}</span>
+                                                    className="min-w-0 font-medium">{getProductTitle(product)}</span>
                                             </div>
                                             <span
                                                 className="min-w-0 wrap-anywhere text-right font-mono text-[10px] text-muted-foreground">

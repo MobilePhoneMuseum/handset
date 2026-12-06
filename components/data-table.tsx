@@ -17,7 +17,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from '@/
 import {Skeleton} from '@/components/ui/skeleton';
 import {type ContainerSize, containerSizes, type DataTableFeatures, features} from './data-table-features';
 import {DataTableCardList} from './data-table-card-list';
-import {DataTableEmpty} from './data-table-empty';
+import {DataTableEmpty, type DataTableEmptyProps} from './data-table-empty';
 import {useWidthBelow} from '@/hooks/use-width-below';
 import {useDataTableFit} from './use-data-table-fit';
 import {DataTablePagination} from './data-table-pagination';
@@ -49,6 +49,8 @@ interface DataTableProps<TData extends RowData> {
      * only when the table can't fit by hiding columns. `false` keeps the table. Needs a column with a `meta.card` slot.
      */
     cardsBelow?: ContainerSize | false;
+    /** What to say when there are no rows; the default suggests changing the search or filter. */
+    empty?: DataTableEmptyProps;
 }
 
 export function DataTable<TData extends RowData>({
@@ -66,6 +68,7 @@ export function DataTable<TData extends RowData>({
                                                      manualSorting,
                                                      isLoading = false,
                                                      cardsBelow = '@3xl',
+                                                     empty,
                                                  }: DataTableProps<TData>) {
     const state: Partial<TableState<DataTableFeatures>> = {};
     if (pagination) {
@@ -149,7 +152,8 @@ export function DataTable<TData extends RowData>({
             )}
 
             {showCards ? (
-                <DataTableCardList table={table} isLoading={isLoading} skeletonCount={Math.min(skeletonRowCount, 10)}/>
+                <DataTableCardList table={table} isLoading={isLoading} skeletonCount={Math.min(skeletonRowCount, 10)}
+                                   empty={empty}/>
             ) : (
                 <div className="relative overflow-hidden rounded-none border">
                     <Table className={isLoading && (data?.length ?? 0) > 0 ? 'opacity-50 transition-opacity' : ''}>
@@ -195,7 +199,7 @@ export function DataTable<TData extends RowData>({
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={visibleColumnCount} className="p-0">
-                                        <DataTableEmpty/>
+                                        <DataTableEmpty {...empty}/>
                                     </TableCell>
                                 </TableRow>
                             )}

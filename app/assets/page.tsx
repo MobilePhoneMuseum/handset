@@ -5,13 +5,14 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {ReactTable} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Loading03Icon, Location08Icon, PackageIcon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
+import type {Notify} from '@/lib/notify';
+import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
 import {type Asset, columns} from '@/app/assets/columns';
 import {ASSETS_QUERY} from '@/app/assets/queries';
 import {buildAssetFilter} from '@/app/assets/asset-filter';
@@ -19,30 +20,18 @@ import {assetLabelTemplate} from '@/lib/printer/label-templates';
 import {ChangeAssetLocationDialog} from '@/components/assets/change-asset-location-dialog';
 import {shortUrlHost} from '@/lib/location-slug';
 import {ASSET_LIFECYCLE_LABELS, ASSET_LIFECYCLES} from '@/lib/asset-lifecycle';
-import type {DataTableFeatures} from '@/components/data-table-features';
+import {DataTableSelectionReset} from '@/components/data-table-selection-reset';
 import {QueryError} from '@/components/query-error';
 import {useListUrlState} from '@/hooks/use-list-url-state';
 import type {ListStateDefaults} from '@/lib/list-url-state';
+import {toSortFields} from '@/lib/sort-fields';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 const lifecycleOptions = [
     {label: 'All Lifecycles', value: 'all'},
     ...ASSET_LIFECYCLES.map((lifecycle) => ({label: ASSET_LIFECYCLE_LABELS[lifecycle], value: lifecycle})),
 ];
-
-function SelectionReset({table, resetKey}: {
-    table: ReactTable<DataTableFeatures, Asset>;
-    resetKey: string;
-}) {
-    // The table instance changes identity every render, so only the key should trigger a reset.
-    const resetSelection = React.useEffectEvent(() => {
-        table.resetRowSelection();
-    });
-
-    React.useEffect(() => {
-        resetSelection();
-    }, [resetKey]);
-    return null;
-}
 
 const getAssetRowId = (asset: Asset) => asset.id;
 
@@ -66,12 +55,13 @@ export default function Page() {
         clearSelection: () => void;
     } | null>(null);
 
-    const {isConnected, isPrinting, printBatchLabels} = usePrinter();
+    const printer = usePrinter();
+    const {isPrinting} = printer;
 
-    const sortVariables = React.useMemo(() => {
-        if (sorting.length === 0) return undefined;
-        return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
-    }, [sorting]);
+    const sortVariables = React.useMemo(
+        () => (sorting.length === 0 ? undefined : toSortFields(sorting)),
+        [sorting],
+    );
 
     const filterVariables = React.useMemo(
         () => buildAssetFilter(search, lifecycleFilter, shortUrlHost),
@@ -101,29 +91,7 @@ export default function Page() {
     const assets = data?.asset ?? [];
 
     const handleBatchPrint = async (selectedAssets: Asset[], clearSelection: () => void) => {
-        if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect via printer settings in the sidebar.'
-            });
-            return;
-        }
-
-        try {
-            const res = await printBatchLabels(selectedAssets, assetLabelTemplate);
-            if (res.success > 0) {
-                toast.add({
-                    type: 'success', description: `Printed ${res.success} label${res.success > 1 ? 's' : ''}${
-                        res.failed > 0 ? ` (${res.failed} failed)` : ''
-                    }`
-                });
-                clearSelection();
-            } else {
-                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
-        }
+        if (await batchPrintLabels(printer, selectedAssets, assetLabelTemplate, notify)) clearSelection();
     };
 
     return (
@@ -151,7 +119,7 @@ export default function Page() {
                     manualSorting
                     toolbar={(table) => (
                         <>
-                            <SelectionReset table={table} resetKey={selectionResetKey}/>
+                            <DataTableSelectionReset table={table} resetKey={selectionResetKey}/>
                             <DataTableToolbar
                                 table={table}
                                 searchPlaceholder="Search by ID, URI, name, type or serial..."

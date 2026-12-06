@@ -22,13 +22,14 @@ import {toast} from '@/components/ui/toast';
 import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {ChangeAssetLocationDialog} from '@/components/assets/change-asset-location-dialog';
 import {AssetLifecycleBadge} from '@/components/assets/asset-lifecycle-badge';
-import {getLinkedProductTitle} from '@/components/assets/asset-summary-card';
+import {getProductTitle} from '@/components/products/product-summary-card';
 import {assetLabelTemplate} from '@/lib/printer/label-templates';
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {asset_slug} from '@/lib/location-slug';
 import type {AssetDetails} from '@/app/assets/queries';
+import {linkClassName} from '@/lib/link-style';
 
 export type Asset = AssetDetails;
 
@@ -37,7 +38,6 @@ const columnHelper = createColumnHelper<DataTableFeatures, Asset>();
 const notify: Notify = (notification) => toast.add(notification);
 
 // Underlined at rest as well as on hover, so links read as links on touch screens.
-const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
 
 function AssetRowActions({asset}: { asset: Asset }) {
     const printer = usePrinter();
@@ -156,8 +156,7 @@ export const columns = columnHelper.columns([
         meta: {hidePriority: 1, label: 'Type', card: 'field'},
     }),
     columnHelper.accessor('serial', {
-        header: 'Serial',
-        enableSorting: false,
+        header: ({column}) => <DataTableColumnHeader column={column} title="Serial"/>,
         cell: ({row}) => (
             <span className="block max-w-48 truncate font-mono" title={row.original.serial || undefined}>
                 {row.original.serial}
@@ -190,7 +189,7 @@ export const columns = columnHelper.columns([
         cell: ({row}) => {
             const product = row.original.product;
             if (!product) return <span>—</span>;
-            const title = getLinkedProductTitle(product);
+            const title = getProductTitle(product);
             return (
                 <Link
                     href={`/product/${encodeURIComponent(product.id)}`}

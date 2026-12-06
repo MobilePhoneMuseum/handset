@@ -16,6 +16,30 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+let resolveDependency;
+// The shared Actions menu is rendered for real, using the same stubs as the page, so its actions stay covered here.
+const recordActionsMenuCompiled = typescript.transpileModule(
+    await readFile(new URL('../../../components/record-actions-menu.tsx', import.meta.url), 'utf8'),
+    {
+        compilerOptions: {
+            esModuleInterop: true,
+            jsx: typescript.JsxEmit.ReactJSX,
+            module: typescript.ModuleKind.CommonJS,
+            target: typescript.ScriptTarget.ES2020,
+        },
+    },
+).outputText;
+let recordActionsMenuModule;
+
+function loadRecordActionsMenu() {
+    if (!recordActionsMenuModule) {
+        recordActionsMenuModule = {exports: {}};
+        new Function('require', 'module', 'exports', recordActionsMenuCompiled)(
+            resolveDependency, recordActionsMenuModule, recordActionsMenuModule.exports);
+    }
+    return recordActionsMenuModule.exports;
+}
+
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -51,8 +75,9 @@ const passthrough = ({children}) => React.createElement('div', null, children);
 
 const pageModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
-    (specifier) => {
+    resolveDependency = (specifier) => {
         if (specifier === 'react') return React;
+        if (specifier === '@/components/record-actions-menu') return loadRecordActionsMenu();
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === 'next/link') return MockLink;
         if (specifier === 'next/navigation') return {useParams: () => ({id: assetId})};

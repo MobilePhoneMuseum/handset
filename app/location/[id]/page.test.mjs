@@ -32,6 +32,29 @@ function loadSummaryCard() {
     return summaryCardModule.exports;
 }
 
+// The shared Actions menu is rendered for real, using the same stubs as the page, so its actions stay covered here.
+const recordActionsMenuCompiled = typescript.transpileModule(
+    await readFile(new URL('../../../components/record-actions-menu.tsx', import.meta.url), 'utf8'),
+    {
+        compilerOptions: {
+            esModuleInterop: true,
+            jsx: typescript.JsxEmit.ReactJSX,
+            module: typescript.ModuleKind.CommonJS,
+            target: typescript.ScriptTarget.ES2020,
+        },
+    },
+).outputText;
+let recordActionsMenuModule;
+
+function loadRecordActionsMenu() {
+    if (!recordActionsMenuModule) {
+        recordActionsMenuModule = {exports: {}};
+        new Function('require', 'module', 'exports', recordActionsMenuCompiled)(
+            resolveDependency, recordActionsMenuModule, recordActionsMenuModule.exports);
+    }
+    return recordActionsMenuModule.exports;
+}
+
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -69,11 +92,16 @@ function MockLabelPreviewDialog(props) {
         : null;
 }
 
-function MockDataTable({columns, data, isLoading, pagination, onPaginationChange, onSortingChange, rowCount}) {
+function MockDataTable({columns, data, isLoading, pagination, onPaginationChange, onSortingChange, rowCount, empty}) {
     const table = columns === productColumns ? 'products' : 'locations';
     return React.createElement(
         'div',
-        {'data-testid': `${table}-table`, 'aria-busy': String(isLoading), 'data-row-count': rowCount},
+        {
+            'data-testid': `${table}-table`,
+            'aria-busy': String(isLoading),
+            'data-row-count': rowCount,
+            'data-empty-title': empty?.title,
+        },
         React.createElement('output', {'data-testid': `${table}-page`}, String(pagination.pageIndex)),
         React.createElement('output', {'data-testid': `${table}-data`}, data.map((item) => item.id).join(',')),
         React.createElement('button', {
@@ -121,6 +149,10 @@ new Function('require', 'module', 'exports', compiled)(
     resolveDependency = (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/sort-fields') return require('../../../lib/sort-fields.ts');
+        if (specifier === '@/lib/link-style') return require('../../../lib/link-style.ts');
+        if (specifier === '@/lib/geo') return require('../../../lib/geo.ts');
+        if (specifier === '@/components/record-actions-menu') return loadRecordActionsMenu();
         if (specifier === 'next/link') return MockLink;
         if (specifier === 'next/navigation') {
             return {useParams: () => ({id: locationId}), useRouter: () => ({push: (href) => routerPushes.push(href)})};
@@ -466,6 +498,17 @@ describe('Location detail contained products', () => {
 
         assert.ok(screen.getByText('Container'));
     });
+
+    it('shows a point as coordinates with a map link, and other shapes behind Details', () => {
+        parentResponse.data.archive_location_by_id.geo = {type: 'Point', coordinates: [-0.127758, 51.507351]};
+        const view = render(React.createElement(LocationPage));
+        assert.ok(screen.getByText('51.50735, -0.12776'));
+        assert.equal(screen.getByRole('link', {name: 'View on map'}).getAttribute('target'), '_blank');
+
+        parentResponse.data.archive_location_by_id.geo = {type: 'Polygon', coordinates: []};
+        view.rerender(React.createElement(LocationPage));
+        assert.equal(screen.getByText('Polygon').tagName, 'SUMMARY');
+    });
     it('shows product rows and keeps product pagination and sorting independent from child locations', () => {
         render(React.createElement(LocationPage));
 
@@ -492,7 +535,7 @@ describe('Location detail contained products', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Sort products by model'}));
         assert.equal(screen.getByTestId('products-page').textContent, '0');
         assert.equal(screen.getByTestId('locations-page').textContent, '1');
-        assert.deepEqual(queryCalls.filter(({query}) => query === LOCATION_PRODUCTS_QUERY).at(-1).options.variables.sort, ['-model', 'id']);
+        assert.deepEqual(queryCalls.filter(({query}) => query === LOCATION_PRODUCTS_QUERY).at(-1).options.variables.sort, ['-model_id.brand_id.name', '-model_id.name', 'id']);
     });
 
     it('resets product pagination when navigating to a different location', () => {
@@ -508,94 +551,31 @@ describe('Location detail contained products', () => {
         assert.equal(queryCalls.filter(({query}) => query === LOCATION_PRODUCTS_QUERY).at(-1).options.variables.page, 1);
     });
 
-    it('keeps the products section visible while products load', () => {
-        setLoadedResponses({children: [], childCount: null});
+    it('shows each section loading in its table, which picks the matching skeleton', () => {
+        setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
+        childrenResponse = {...childrenResponse, data: undefined, loading: true};
         productsResponse = {data: undefined, loading: true, error: null};
 
         render(React.createElement(LocationPage));
 
-        assert.ok(screen.getByRole('heading', {name: 'Storage Room'}));
+        assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
         assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
-        assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
-        const loadingStatus = screen.getByRole('status', {name: 'Loading contained products'});
-        assert.ok(loadingStatus.querySelectorAll('[data-slot="skeleton"]').length > 0);
-        assert.equal(screen.queryByTestId('products-table'), null);
+        assert.equal(screen.getByTestId('locations-table').getAttribute('aria-busy'), 'true');
+        assert.equal(screen.getByTestId('products-table').getAttribute('aria-busy'), 'true');
     });
 
-    it('hides both contained sections when they have no entries', () => {
+    it('says what is missing when a section has no entries', () => {
         setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
-
-        render(React.createElement(LocationPage));
-
-        assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
-    });
-
-    it('keeps each section visible when its count indicates entries on another page', () => {
-        setLoadedResponses({children: [], childCount: 3, products: [], productCount: 5});
 
         render(React.createElement(LocationPage));
 
         assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
         assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
-        assert.equal(screen.getByTestId('locations-data').textContent, '');
-        assert.equal(screen.getByTestId('products-data').textContent, '');
+        assert.equal(screen.getByTestId('locations-table').getAttribute('data-empty-title'), 'No locations inside');
+        assert.equal(screen.getByTestId('products-table').getAttribute('data-empty-title'), 'No products here');
     });
 
-    it('keeps sections visible when rows are returned without aggregate counts', () => {
-        setLoadedResponses({
-            children: [{id: 'child-1'}],
-            childCount: null,
-            products: [{id: 'product-1'}],
-            productCount: null
-        });
-
-        render(React.createElement(LocationPage));
-
-        assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
-        assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
-        assert.equal(screen.getByTestId('locations-data').textContent, 'child-1');
-        assert.equal(screen.getByTestId('products-data').textContent, 'product-1');
-    });
-
-    it('keeps the child locations section visible while children load', () => {
-        setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
-        childrenResponse = {data: undefined, loading: true, error: null};
-
-        render(React.createElement(LocationPage));
-
-        assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
-        const loadingStatus = screen.getByRole('status', {name: 'Loading contained locations'});
-        assert.ok(loadingStatus.querySelectorAll('[data-slot="skeleton"]').length > 0);
-        assert.equal(screen.queryByTestId('locations-table'), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
-    });
-
-    it('shows both section skeletons when both queries load', () => {
-        setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
-        childrenResponse = {data: undefined, loading: true, error: null};
-        productsResponse = {data: undefined, loading: true, error: null};
-
-        render(React.createElement(LocationPage));
-
-        assert.ok(screen.getByRole('status', {name: 'Loading contained locations'}));
-        assert.ok(screen.getByRole('status', {name: 'Loading contained products'}));
-    });
-
-    it('shows skeletons instead of stale rows while either query is refetching', () => {
-        setLoadedResponses();
-        childrenResponse = {...childrenResponse, loading: true};
-        productsResponse = {...productsResponse, loading: true};
-
-        render(React.createElement(LocationPage));
-
-        assert.ok(screen.getByRole('status', {name: 'Loading contained locations'}));
-        assert.ok(screen.getByRole('status', {name: 'Loading contained products'}));
-        assert.equal(screen.queryByTestId('locations-table'), null);
-        assert.equal(screen.queryByTestId('products-table'), null);
-    });
-
-    it('replaces section skeletons with tables when queries finish with entries', () => {
+    it('shows the rows once loading finishes', () => {
         setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
         childrenResponse = {data: undefined, loading: true, error: null};
         productsResponse = {data: undefined, loading: true, error: null};
@@ -604,25 +584,9 @@ describe('Location detail contained products', () => {
         setLoadedResponses();
         view.rerender(React.createElement(LocationPage));
 
-        assert.equal(screen.queryByRole('status', {name: 'Loading contained locations'}), null);
-        assert.equal(screen.queryByRole('status', {name: 'Loading contained products'}), null);
+        assert.equal(screen.getByTestId('locations-table').getAttribute('aria-busy'), 'false');
         assert.equal(screen.getByTestId('locations-data').textContent, 'child-1');
         assert.equal(screen.getByTestId('products-data').textContent, 'product-1');
-    });
-
-    it('hides section skeletons and empty sections when loading resolves without entries', () => {
-        setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
-        childrenResponse = {data: undefined, loading: true, error: null};
-        productsResponse = {data: undefined, loading: true, error: null};
-        const view = render(React.createElement(LocationPage));
-
-        setLoadedResponses({children: [], childCount: null, products: [], productCount: null});
-        view.rerender(React.createElement(LocationPage));
-
-        assert.equal(screen.queryByRole('status', {name: 'Loading contained locations'}), null);
-        assert.equal(screen.queryByRole('status', {name: 'Loading contained products'}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
-        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
     });
 
     it('keeps the child locations section visible when loading fails', () => {
@@ -633,7 +597,8 @@ describe('Location detail contained products', () => {
 
         assert.ok(screen.getByRole('heading', {name: 'Contains...'}));
         assert.match(screen.getByRole('alert').textContent, /Unable to load contained locations: Network unavailable/);
-        assert.equal(screen.queryByRole('heading', {name: 'Has Products...'}), null);
+        assert.equal(screen.queryByTestId('locations-table'), null);
+        assert.ok(screen.getByTestId('products-table'));
     });
 
     it('reports product errors without hiding location details or child locations', () => {
@@ -644,9 +609,8 @@ describe('Location detail contained products', () => {
 
         assert.ok(screen.getByRole('heading', {name: 'Storage Room'}));
         assert.ok(screen.getByRole('heading', {name: 'Has Products...'}));
-        assert.equal(screen.queryByRole('heading', {name: 'Contains...'}), null);
+        assert.ok(screen.getByTestId('locations-table'));
         assert.match(screen.getByRole('alert').textContent, /Unable to load contained products: Network unavailable/);
-        assert.equal(screen.queryByRole('status', {name: 'Loading contained products'}), null);
         assert.equal(screen.queryByTestId('products-table'), null);
     });
 });

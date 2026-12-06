@@ -30,6 +30,7 @@ import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {Checkbox} from '@/components/ui/checkbox';
+import {linkClassName} from '@/lib/link-style';
 
 export type Location = LocationRow;
 
@@ -38,7 +39,6 @@ const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 const notify: Notify = (notification) => toast.add(notification);
 
 // Underlined at rest as well as on hover, so links read as links on touch screens.
-const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
 
 export function LocationRowActions({location}: { location: Location }) {
     const printer = usePrinter();

@@ -8,15 +8,7 @@ import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-ta
 import {DataTable} from '@/components/data-table';
 import PageHeadbar from '@/components/page-headbar';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {
-    ClipboardCopyIcon,
-    Location02Icon,
-    Location08Icon,
-    Menu01Icon,
-    PrinterIcon,
-    TaskDone01Icon,
-} from '@hugeicons/core-free-icons';
-import {Skeleton} from '@/components/ui/skeleton';
+import {Location02Icon, Location08Icon, TaskDone01Icon} from '@hugeicons/core-free-icons';
 import {
     buildLocationFilterVariables,
     LOCATION_LIST_QUERY,
@@ -27,31 +19,17 @@ import {
 import {createLocationColumns} from '@/app/locations/columns';
 import {LocationBreadcrumb} from '@/app/locations/location-breadcrumb';
 import {columns as productColumns, type Product} from '@/app/products/columns';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {Button} from '@/components/ui/button';
+import {DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel} from '@/components/ui/dropdown-menu';
+import {RecordActionsMenu} from '@/components/record-actions-menu';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {location_slug} from "@/lib/location-slug";
-import {usePrinter} from '@/hooks/use-printer';
-import {toast} from '@/components/ui/toast';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
-import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {getLocationTitle, LocationSummaryCard} from '@/components/locations/location-summary-card';
-import {copyToClipboard} from '@/lib/clipboard';
-import type {Notify} from '@/lib/notify';
-import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {LocationAssetsSection} from '@/components/assets/asset-sections';
 import {QueryError} from '@/components/query-error';
 import {SummaryCardSkeleton} from '@/components/summary-card-skeleton';
 import {useDocumentTitle} from '@/hooks/use-document-title';
-
-const notify: Notify = (notification) => toast.add(notification);
+import {toSortFields} from '@/lib/sort-fields';
 
 const initialProductPagination: PaginationState = {pageIndex: 0, pageSize: 20};
 
@@ -69,22 +47,18 @@ export default function LocationPage() {
         ? productPaginationState.pagination
         : initialProductPagination;
 
-    const sortVariables = React.useMemo(() => {
-        const sort = sorting.length > 0 ? sorting : [{id: 'name', desc: false}];
-        const fields = sort.map((item) => (item.desc ? `-${item.id}` : item.id));
-        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
-        return fields;
-    }, [sorting]);
+    const sortVariables = React.useMemo(
+        () => toSortFields(sorting.length > 0 ? sorting : [{id: 'name', desc: false}], {tiebreak: true}),
+        [sorting],
+    );
     const childFilter = React.useMemo(
         () => buildLocationFilterVariables(locationId, '', 'all'),
         [locationId],
     );
-    const productSortVariables = React.useMemo(() => {
-        const sort = productSorting.length > 0 ? productSorting : [{id: 'id', desc: false}];
-        const fields = sort.map((item) => (item.desc ? `-${item.id}` : item.id));
-        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
-        return fields;
-    }, [productSorting]);
+    const productSortVariables = React.useMemo(
+        () => toSortFields(productSorting, {tiebreak: true}),
+        [productSorting],
+    );
 
     const locationQuery = useQuery(LOCATION_PARENT_QUERY, {
         variables: {id: locationId},
@@ -142,8 +116,6 @@ export default function LocationPage() {
         (product): product is Product => product !== null,
     ) ?? [];
     const productCount = productsQuery.data?.archive_location_by_id?.contains_products_func?.count ?? 0;
-    const showChildrenSection = childrenQuery.loading || Boolean(childrenQuery.error) || childCount > 0 || children.length > 0;
-    const showProductsSection = productsQuery.loading || Boolean(productsQuery.error) || productCount > 0 || products.length > 0;
     const locationMissing = Boolean(locationId && !locationQuery.loading && !locationQuery.error && !location);
     useDocumentTitle(location ? getLocationTitle(location) : undefined);
 
@@ -180,7 +152,7 @@ export default function LocationPage() {
                     <>
                         <LocationSummaryCard location={location}/>
 
-                        {showChildrenSection && <section aria-labelledby="contains-heading" className="space-y-3">
+                        <section aria-labelledby="contains-heading" className="space-y-3">
                             <div>
                                 <h2 id="contains-heading" className="text-lg font-semibold">Contains...</h2>
                                 <p className="text-sm text-muted-foreground">
@@ -190,13 +162,15 @@ export default function LocationPage() {
                             {childrenQuery.error ? (
                                 <QueryError subject="contained locations" error={childrenQuery.error}
                                             onRetry={() => childrenQuery.refetch()}/>
-                            ) : childrenQuery.loading ? (
-                                <LocationSectionSkeleton label="Loading contained locations"
-                                                         columnCount={columns.length}/>
                             ) : (
                                 <DataTable
                                     columns={columns}
                                     data={children}
+                                    isLoading={childrenQuery.loading}
+                                    empty={{
+                                        title: 'No locations inside',
+                                        description: `Locations placed in ${location.name || 'this location'} will be listed here.`,
+                                    }}
                                     pagination={pagination}
                                     onPaginationChange={setPagination}
                                     rowCount={childCount}
@@ -206,22 +180,24 @@ export default function LocationPage() {
                                     manualSorting
                                 />
                             )}
-                        </section>}
+                        </section>
 
-                        {showProductsSection && <section aria-labelledby="products-heading" className="space-y-3">
+                        <section aria-labelledby="products-heading" className="space-y-3">
                             <div>
                                 <h2 id="products-heading" className="text-lg font-semibold">Has Products...</h2>
                             </div>
                             {productsQuery.error ? (
                                 <QueryError subject="contained products" error={productsQuery.error}
                                             onRetry={() => productsQuery.refetch()}/>
-                            ) : productsQuery.loading ? (
-                                <LocationSectionSkeleton label="Loading contained products"
-                                                         columnCount={productColumns.length}/>
                             ) : (
                                 <DataTable
                                     columns={productColumns}
                                     data={products}
+                                    isLoading={productsQuery.loading}
+                                    empty={{
+                                        title: 'No products here',
+                                        description: 'Products moved to this location will be listed here.',
+                                    }}
                                     pagination={productPagination}
                                     onPaginationChange={handleProductPaginationChange}
                                     rowCount={productCount}
@@ -231,7 +207,7 @@ export default function LocationPage() {
                                     manualSorting
                                 />
                             )}
-                        </section>}
+                        </section>
 
                         <LocationAssetsSection key={location.id} locationId={location.id}/>
                     </>
@@ -245,58 +221,25 @@ function LocationPageActions({location}: {
     location: LocationDetails;
 }) {
     const [parentDialogOpen, setParentDialogOpen] = React.useState(false);
-    const [previewOpen, setPreviewOpen] = React.useState(false);
     const router = useRouter();
-    const printer = usePrinter();
-
-    const handleQuickPrint = () => quickPrintLabel(printer, location, locationLabelTemplate, 1, notify);
-    const handleCopyUri = () => copyToClipboard(location_slug + encodeURIComponent(location.id), notify);
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={<Button variant="outline"><HugeiconsIcon icon={Menu01Icon}/> Actions...</Button>}
-                />
-                <DropdownMenuContent>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Copy</DropdownMenuLabel>
-                        <DropdownMenuItem
-                            onClick={handleCopyUri}
-                        >
-                            <HugeiconsIcon icon={ClipboardCopyIcon}/> Copy URI
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Quick Modify</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => setParentDialogOpen(true)}>
-                            <HugeiconsIcon icon={Location02Icon} data-icon="inline-start"/> Parent Location
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Print</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={handleQuickPrint}>
-                            <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
-                            <HugeiconsIcon icon={PrinterIcon}/> Preview &amp; Print...
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Audit</DropdownMenuLabel>
-                        <DropdownMenuItem
-                            onClick={() => router.push(`/location/${encodeURIComponent(location.id)}/audit`)}>
-                            <HugeiconsIcon icon={TaskDone01Icon}/> Audit Location
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                </DropdownMenuContent>
-            </DropdownMenu>
-            <LabelPreviewDialog
+            <RecordActionsMenu
                 item={location}
+                uri={location_slug + encodeURIComponent(location.id)}
                 template={locationLabelTemplate}
-                open={previewOpen}
-                onOpenChange={setPreviewOpen}
-            />
+                quickTagCount={1}
+                modify={{label: 'Parent Location', icon: Location02Icon, onSelect: () => setParentDialogOpen(true)}}
+            >
+                <DropdownMenuGroup>
+                    <DropdownMenuLabel>Audit</DropdownMenuLabel>
+                    <DropdownMenuItem
+                        onClick={() => router.push(`/location/${encodeURIComponent(location.id)}/audit`)}>
+                        <HugeiconsIcon icon={TaskDone01Icon}/> Audit Location
+                    </DropdownMenuItem>
+                </DropdownMenuGroup>
+            </RecordActionsMenu>
             <ChangeLocationParentDialog
                 key={location.id}
                 locationId={location.id}
@@ -306,32 +249,5 @@ function LocationPageActions({location}: {
                 onOpenChange={setParentDialogOpen}
             />
         </>
-    );
-}
-
-function LocationSectionSkeleton({label, columnCount}: { label: string; columnCount: number }) {
-    // Phones only get the first two columns; the rest appear from sm.
-    const style = {'--skeleton-cols': `repeat(${Math.max(columnCount, 1)}, minmax(0, 1fr))`} as React.CSSProperties;
-    const gridClassName = 'grid grid-cols-2 gap-3 border-b p-3 sm:grid-cols-(--skeleton-cols)';
-    const hiddenOnPhones = (index: number) => (index >= 2 ? ' max-sm:hidden' : '');
-
-    return (
-        <div role="status" aria-label={label} className="overflow-hidden rounded-none border">
-            <div aria-hidden="true">
-                <div className={gridClassName} style={style}>
-                    {Array.from({length: columnCount}, (_, index) => (
-                        <Skeleton key={`header-${index}`} className={`h-4 w-3/4 rounded-none${hiddenOnPhones(index)}`}/>
-                    ))}
-                </div>
-                {Array.from({length: 4}, (_, rowIndex) => (
-                    <div key={`row-${rowIndex}`} className={`${gridClassName} last:border-b-0`} style={style}>
-                        {Array.from({length: columnCount}, (_, columnIndex) => (
-                            <Skeleton key={`cell-${columnIndex}`}
-                                      className={`h-5 w-full rounded-none${hiddenOnPhones(columnIndex)}`}/>
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </div>
     );
 }

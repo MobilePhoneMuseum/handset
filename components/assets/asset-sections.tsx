@@ -4,18 +4,16 @@ import React from 'react';
 import {useQuery} from '@apollo/client/react';
 import type {PaginationState, SortingState} from '@tanstack/react-table';
 import {DataTable} from '@/components/data-table';
+import type {DataTableEmptyProps} from '@/components/data-table-empty';
 import {type Asset, columns as assetColumns} from '@/app/assets/columns';
 import {ASSETS_QUERY, LOCATION_ASSETS_QUERY} from '@/app/assets/queries';
 import {QueryError} from '@/components/query-error';
+import {toSortFields} from '@/lib/sort-fields';
 
 function useAssetTableState() {
     const [pagination, setPagination] = React.useState<PaginationState>({pageIndex: 0, pageSize: 20});
     const [sorting, setSorting] = React.useState<SortingState>([{id: 'id', desc: false}]);
-    const sort = React.useMemo(() => {
-        const fields = sorting.map((item) => (item.desc ? `-${item.id}` : item.id));
-        if (!fields.some((field) => field.replace(/^-/, '') === 'id')) fields.push('id');
-        return fields;
-    }, [sorting]);
+    const sort = React.useMemo(() => toSortFields(sorting, {tiebreak: true}), [sorting]);
     const handleSortingChange = (updater: React.SetStateAction<SortingState>) => {
         setSorting(updater);
         setPagination((prev) => ({...prev, pageIndex: 0}));
@@ -33,12 +31,10 @@ type AssetSectionProps = {
     error?: Error;
     onRetry: () => Promise<unknown>;
     table: ReturnType<typeof useAssetTableState>;
+    empty: DataTableEmptyProps;
 };
 
-// Hidden until there is something to show, like the location page's product section.
-function AssetSection({headingId, heading, assets, count, loading, error, onRetry, table}: AssetSectionProps) {
-    if (!loading && !error && count === 0 && assets.length === 0) return null;
-
+function AssetSection({headingId, heading, assets, count, loading, error, onRetry, table, empty}: AssetSectionProps) {
     return (
         <section aria-labelledby={headingId} className="space-y-3">
             <div>
@@ -58,6 +54,7 @@ function AssetSection({headingId, heading, assets, count, loading, error, onRetr
                     manualPagination
                     sorting={table.sorting}
                     onSortingChange={table.handleSortingChange}
+                    empty={empty}
                     manualSorting
                 />
             )}
@@ -84,6 +81,7 @@ export function LocationAssetsSection({locationId}: { locationId: string }) {
         <AssetSection
             headingId="assets-heading"
             heading="Has Assets..."
+            empty={{title: 'No assets here', description: 'Assets moved to this location will be listed here.'}}
             assets={assets}
             count={location?.assets_func?.count ?? 0}
             loading={loading}
@@ -111,6 +109,7 @@ export function ProductAssetsSection({productId}: { productId: string }) {
         <AssetSection
             headingId="product-assets-heading"
             heading="Linked Assets..."
+            empty={{title: 'No linked assets', description: 'Assets linked to this product will be listed here.'}}
             assets={data?.asset ?? []}
             count={data?.asset_aggregated?.[0]?.count?.id ?? 0}
             loading={loading}

@@ -9,14 +9,15 @@ interface HeadbarProps {
     title?: string
 }
 
-export default function pageHeadbar({
+export default function PageHeadbar({
+                                        className,
                                         icon,
                                         iconClassName,
                                         title,
                                         children,
                                     }: PropsWithChildren<HeadbarProps>) {
     return (
-        <div className="lg:flex lg:items-center lg:justify-between mb-2">
+        <div className={cn("lg:flex lg:items-center lg:justify-between mb-2", className)}>
             <div className="min-w-0 flex-1">
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl text-primary capitalize font-bold py-2 pl-2 flex items-center">
                     {React.cloneElement(icon, {

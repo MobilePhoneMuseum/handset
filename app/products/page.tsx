@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {ReactTable} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -13,15 +12,20 @@ import {FlipPhoneIcon, Loading03Icon, Location08Icon, PrinterIcon, WandSparkles,
 import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
+import type {Notify} from '@/lib/notify';
+import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
 import {columns, type Product} from '@/app/products/columns';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
 import {buildProductFilter} from '@/app/products/product-filter';
 import {shortUrlHost} from '@/lib/location-slug';
-import type {DataTableFeatures} from '@/components/data-table-features';
+import {DataTableSelectionReset} from '@/components/data-table-selection-reset';
 import {QueryError} from '@/components/query-error';
 import {useListUrlState} from '@/hooks/use-list-url-state';
 import type {ListStateDefaults} from '@/lib/list-url-state';
+import {toSortFields} from '@/lib/sort-fields';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
@@ -65,21 +69,6 @@ const GET_PRODUCTS = gql(`
     }
 `);
 
-function SelectionReset({table, resetKey}: {
-    table: ReactTable<DataTableFeatures, Product>;
-    resetKey: string;
-}) {
-    // The table instance changes identity every render, so only the key should trigger a reset.
-    const resetSelection = React.useEffectEvent(() => {
-        table.resetRowSelection();
-    });
-
-    React.useEffect(() => {
-        resetSelection();
-    }, [resetKey]);
-    return null;
-}
-
 const getProductRowId = (product: Product) => product.id;
 
 const listDefaults: ListStateDefaults = {filterParam: 'status', filter: 'all', pageSize: 20, sorting: []};
@@ -102,12 +91,13 @@ export default function Page() {
         clearSelection: () => void;
     } | null>(null);
 
-    const {isConnected, isPrinting, printBatchLabels} = usePrinter();
+    const printer = usePrinter();
+    const {isPrinting} = printer;
 
-    const sortVariables = React.useMemo(() => {
-        if (sorting.length === 0) return undefined;
-        return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
-    }, [sorting]);
+    const sortVariables = React.useMemo(
+        () => (sorting.length === 0 ? undefined : toSortFields(sorting)),
+        [sorting],
+    );
 
     const filterVariables = React.useMemo(
         () => buildProductFilter(search, statusFilter, shortUrlHost),
@@ -136,33 +126,8 @@ export default function Page() {
     const totalCount = data?.product_aggregated?.[0]?.count?.id ?? 0;
     const products = (data?.product ?? []) as Product[];
 
-    const handleBatchPrint = async (
-        selectedProducts: Product[],
-        clearSelection: () => void
-    ) => {
-        if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect via printer settings in the sidebar.'
-            });
-            return;
-        }
-
-        try {
-            const res = await printBatchLabels(selectedProducts, productLabelTemplate);
-            if (res.success > 0) {
-                toast.add({
-                    type: 'success', description: `Printed ${res.success} label${res.success > 1 ? 's' : ''}${
-                        res.failed > 0 ? ` (${res.failed} failed)` : ''
-                    }`
-                })
-                clearSelection();
-            } else {
-                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
-        }
+    const handleBatchPrint = async (selectedProducts: Product[], clearSelection: () => void) => {
+        if (await batchPrintLabels(printer, selectedProducts, productLabelTemplate, notify)) clearSelection();
     };
 
     return (
@@ -190,7 +155,7 @@ export default function Page() {
                     manualSorting
                     toolbar={(table) => (
                         <>
-                            <SelectionReset table={table} resetKey={selectionResetKey}/>
+                            <DataTableSelectionReset table={table} resetKey={selectionResetKey}/>
                             <DataTableToolbar
                                 table={table}
                                 searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
