@@ -44,10 +44,19 @@ const locations = {
     40: {id: '40', name: 'Building', location: null},
 };
 const location = locations[20];
+const assets = {
+    5: {id: '5', name: 'Charger', location: {id: '10', name: 'Shelf A', slug: null, type: null}},
+    6: {id: '6', name: 'Cable', location: null},
+};
 const changeProductLocationMutation = {name: 'CHANGE_PRODUCT_LOCATION'};
+const changeAssetLocationMutation = {name: 'CHANGE_ASSET_LOCATION'};
 const updateLocationParentMutation = {name: 'UPDATE_LOCATION_PARENT'};
 let productLookupCalls;
 let locationLookupCalls;
+let assetLookupCalls;
+let assetLookupHandler;
+let assetInvalidationCalls;
+let assetInvalidationResult;
 let mutationCalls;
 let mutationDocuments;
 let invalidationCalls;
@@ -189,6 +198,38 @@ const requireMock = (specifier) => {
             }, `Location actions for ${item.id}`),
         };
     }
+    if (specifier === '@/components/assets/asset-summary-card') {
+        return {
+            AssetSummaryCard: ({asset}) => React.createElement('article', {'data-testid': 'asset-card'},
+                `${asset.name} @ ${asset.location?.name ?? 'No location'}`),
+        };
+    }
+    if (specifier === '@/components/assets/asset-actions') {
+        return {
+            AssetActions: ({asset, onLocationChanged}) => React.createElement('button', {
+                type: 'button',
+                onClick: () => onLocationChanged({id: '30', name: 'Shelf C'}),
+            }, `Asset actions for ${asset.id}`),
+        };
+    }
+    if (specifier === '@/app/assets/queries') {
+        return {
+            getAssetTitle: (asset) => asset.name?.trim() || `Asset ${asset.id}`,
+            lookupAssetById: (...args) => {
+                assetLookupCalls.push(args);
+                return assetLookupHandler(...args);
+            },
+        };
+    }
+    if (specifier === '@/app/assets/change-asset-location') return {CHANGE_ASSET_LOCATION: changeAssetLocationMutation};
+    if (specifier === '@/lib/apollo/asset-cache') {
+        return {
+            invalidateAssetCache: async (...args) => {
+                assetInvalidationCalls.push(args);
+                return assetInvalidationResult;
+            },
+        };
+    }
     if (specifier === '@/app/quick-scan/queries') {
         return {
             lookupScannedProduct: (...args) => {
@@ -259,6 +300,10 @@ describe('QuickScan', {concurrency: false}, () => {
     beforeEach(() => {
         productLookupCalls = [];
         locationLookupCalls = [];
+        assetLookupCalls = [];
+        assetInvalidationCalls = [];
+        assetInvalidationResult = true;
+        assetLookupHandler = async (_client, id) => assets[id] ?? null;
         mutationCalls = [];
         mutationDocuments = [];
         invalidationCalls = [];
@@ -280,7 +325,16 @@ describe('QuickScan', {concurrency: false}, () => {
                     },
                 },
             }
-            : {data: {update_product_item: {id: '1', location: {...location, slug: null, type: null}}}};
+            : document === changeAssetLocationMutation
+                ? {
+                    data: {
+                        update_asset_item: {
+                            id: options.variables.id,
+                            location: {...location, slug: null, type: null}
+                        }
+                    }
+                }
+                : {data: {update_product_item: {id: '1', location: {...location, slug: null, type: null}}}};
     });
 
     afterEach(() => cleanup());
@@ -553,23 +607,117 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
     });
 
-    it('shows the asset modal whatever is shown', async () => {
-        render(React.createElement(QuickScan));
-        await scan('i.mpm.ax/a/5');
-        assert.ok(screen.getByRole('heading', {name: 'Assets are not yet implemented'}));
-        fireEvent.click(screen.getByRole('button', {name: 'OK'}));
-        assert.equal(screen.queryByRole('dialog'), null);
+    describe('assets', () => {
+        it('opens a scanned asset with its actions', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
 
-        await scan(productOne.imei);
-        await scan('i.mpm.ax/a/5');
-        assert.ok(screen.getByRole('heading', {name: 'Assets are not yet implemented'}));
-        assert.equal(mutationCalls.length, 0);
-        assert.equal(locationLookupCalls.length, 0);
+            assert.deepEqual(assetLookupCalls, [[apolloClient, '5']]);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf A');
+            const actionsHeading = screen.getByRole('heading', {name: 'Actions'});
+            assert.ok(actionsHeading.closest('section').contains(screen.getByRole('button', {name: 'Asset actions for 5'})));
+            assert.equal(screen.queryByRole('dialog'), null);
+        });
+
+        it('shows an error when no asset is found', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/404');
+            assert.equal(screen.getByRole('alert').textContent, 'No asset was found for ID 404.');
+            assert.equal(screen.queryByTestId('asset-card'), null);
+        });
+
+        it('reports permission errors when looking up an asset', async () => {
+            assetLookupHandler = async () => {
+                throw new Error('403 Forbidden');
+            };
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            assert.match(screen.getByRole('alert').textContent, /do not have permission to access that asset/);
+        });
+
+        it('moves the shown asset to a scanned location', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            await scan('i.mpm.ax/loc/20');
+
+            assert.deepEqual(locationLookupCalls, [[apolloClient, '20']]);
+            assert.deepEqual(mutationDocuments, [changeAssetLocationMutation]);
+            assert.deepEqual(mutationCalls, [{variables: {id: '5', data: {location: {id: '20'}}}}]);
+            assert.deepEqual(assetInvalidationCalls, [[apolloClient, '5']]);
+            assert.deepEqual(invalidationCalls, []);
+            assert.deepEqual(toastCalls, [{type: 'success', description: 'Charger moved to Shelf B.'}]);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf B');
+        });
+
+        it('warns when the asset moved but the Assets list could not be refreshed', async () => {
+            assetInvalidationResult = false;
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            await scan('i.mpm.ax/loc/20');
+
+            assert.deepEqual(toastCalls, [{
+                type: 'warning',
+                description: 'Charger moved to Shelf B, but the Assets list could not be refreshed. Reload it to see the latest location.',
+            }]);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf B');
+        });
+
+        it('does not update the asset when the scanned location is missing', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            await scan('i.mpm.ax/loc/404');
+
+            assert.equal(mutationCalls.length, 0);
+            assert.match(screen.getByRole('alert').textContent, /No accessible location/);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf A');
+        });
+
+        it('reports a failed asset update in asset terms', async () => {
+            mutationHandler = async () => {
+                throw new Error('403 Forbidden');
+            };
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            await scan('i.mpm.ax/loc/20');
+
+            assert.equal(screen.getByRole('alert').textContent, 'You do not have permission to change this asset location. Contact an administrator.');
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf A');
+            assert.equal(toastCalls.length, 0);
+        });
+
+        it('switches between assets, products and locations as they are scanned', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            await scan('i.mpm.ax/a/6');
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Cable @ No location');
+
+            await scan(productOne.imei);
+            assert.equal(screen.queryByTestId('asset-card'), null);
+            assert.equal(screen.getByTestId('product-card').textContent, 'Product 1 @ Shelf A');
+
+            await scan('i.mpm.ax/a/5');
+            assert.equal(screen.queryByTestId('product-card'), null);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf A');
+
+            fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+            await scan('i.mpm.ax/loc/20');
+            await scan('i.mpm.ax/a/6');
+            assert.equal(screen.queryByTestId('location-card'), null);
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Cable @ No location');
+            assert.equal(mutationCalls.length, 0);
+        });
+
+        it('applies location changes made through the asset actions', async () => {
+            render(React.createElement(QuickScan));
+            await scan('i.mpm.ax/a/5');
+            fireEvent.click(screen.getByRole('button', {name: 'Asset actions for 5'}));
+            assert.equal(screen.getByTestId('asset-card').textContent, 'Charger @ Shelf C');
+        });
     });
 
     it('shows the heading and hint together until something is scanned', async () => {
         render(React.createElement(QuickScan));
-        const hint = 'Scan a product label, location label or IMEI below to see its details.';
+        const hint = 'Scan a product, location or asset label, or an IMEI, below to see its details.';
         const emptyState = screen.getByRole('heading', {name: 'Quick Scan'}).closest('main');
         assert.ok(emptyState.contains(screen.getByText(hint)));
         assert.equal(screen.queryByRole('button', {name: 'Clear'}), null);
@@ -596,14 +744,21 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.deepEqual(scanActions(), [
             'Product ID or IMEI → : Look up product',
             'Location → : Open location',
-            'Asset → : Open asset (not yet implemented)',
+            'Asset → : Look up asset',
         ]);
 
         await scan(productOne.imei);
         assert.deepEqual(scanActions(), [
             'Product ID or IMEI → : Look up another product',
             'Location → : Move this product here',
-            'Asset → : Open asset (not yet implemented)',
+            'Asset → : Switch to asset',
+        ]);
+
+        await scan('i.mpm.ax/a/5');
+        assert.deepEqual(scanActions(), [
+            'Product ID or IMEI → : Switch to product',
+            'Location → : Move this asset here',
+            'Asset → : Look up another asset',
         ]);
 
         fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
@@ -611,14 +766,13 @@ describe('QuickScan', {concurrency: false}, () => {
         assert.deepEqual(scanActions(), [
             'Product ID or IMEI → : Switch to product',
             'Location → : Set as parent of this location',
-            'Asset → : Open asset (not yet implemented)',
+            'Asset → : Switch to asset',
         ]);
         const items = screen.getByRole('list', {name: 'Scan Actions'}).querySelectorAll('li');
-        assert.equal(items[1].className, '');
-        assert.equal(items[2].className, 'opacity-60');
+        assert.ok([...items].every((item) => !item.className.includes('opacity-60')));
     });
 
-    it('clears the shown product or location', async () => {
+    it('clears the shown product, asset or location', async () => {
         render(React.createElement(QuickScan));
         await scan(productOne.imei);
         fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
@@ -628,5 +782,9 @@ describe('QuickScan', {concurrency: false}, () => {
         await scan('i.mpm.ax/loc/20');
         fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
         assert.equal(screen.queryByTestId('location-card'), null);
+
+        await scan('i.mpm.ax/a/5');
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        assert.equal(screen.queryByTestId('asset-card'), null);
     });
 });

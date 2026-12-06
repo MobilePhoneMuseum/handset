@@ -1,0 +1,66 @@
+'use client';
+
+import React, {useState} from 'react';
+import {Button} from '@/components/ui/button';
+import {toast} from '@/components/ui/toast';
+import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
+import {ChangeAssetLocationDialog} from '@/components/assets/change-asset-location-dialog';
+import type {AssetDetails} from '@/app/assets/queries';
+import {usePrinter} from '@/hooks/use-printer';
+import {assetLabelTemplate} from '@/lib/printer/label-templates';
+import {asset_slug} from '@/lib/location-slug';
+import {copyToClipboard} from '@/lib/clipboard';
+import {quickPrintLabel} from '@/lib/printer/quick-print';
+import type {Notify} from '@/lib/notify';
+import {HugeiconsIcon} from '@hugeicons/react';
+import {ClipboardCopy, Location08Icon, PrinterIcon} from '@hugeicons/core-free-icons';
+
+const notify: Notify = (notification) => toast.add(notification);
+
+type AssetActionsProps = {
+    asset: AssetDetails;
+    onLocationChanged?: (location: { id: string; name: string | null }) => void;
+};
+
+export function AssetActions({asset, onLocationChanged}: AssetActionsProps) {
+    const printer = usePrinter();
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [changeLocationOpen, setChangeLocationOpen] = useState(false);
+
+    const handleCopyUri = () => copyToClipboard(asset_slug + encodeURIComponent(asset.id), notify);
+    const handleQuickPrint = () => quickPrintLabel(printer, asset, assetLabelTemplate, 2, notify);
+
+    return (
+        <>
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Asset actions">
+                <Button type="button" variant="outline" onClick={handleCopyUri}>
+                    <HugeiconsIcon icon={ClipboardCopy} data-icon="inline-start"/> Copy URI
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setChangeLocationOpen(true)}>
+                    <HugeiconsIcon icon={Location08Icon} data-icon="inline-start"/> Change Location
+                </Button>
+                <Button type="button" variant="outline" onClick={handleQuickPrint}>
+                    <HugeiconsIcon icon={PrinterIcon} data-icon="inline-start"/> Quick Tag (print 2 labels)
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>
+                    <HugeiconsIcon icon={PrinterIcon} data-icon="inline-start"/> Preview &amp; Print...
+                </Button>
+            </div>
+
+            <LabelPreviewDialog
+                item={asset}
+                template={assetLabelTemplate}
+                open={previewOpen}
+                onOpenChange={setPreviewOpen}
+            />
+            <ChangeAssetLocationDialog
+                key={asset.id}
+                assetId={asset.id}
+                currentLocation={asset.location}
+                open={changeLocationOpen}
+                onOpenChange={setChangeLocationOpen}
+                onLocationChanged={onLocationChanged}
+            />
+        </>
+    );
+}

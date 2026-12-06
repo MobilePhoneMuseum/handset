@@ -15,24 +15,21 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import {toast} from '@/components/ui/toast';
 import {getProductTitle, ProductSummaryCard} from '@/components/products/product-summary-card';
 import {ProductActions} from '@/components/products/product-actions';
 import {getLocationTitle, LocationSummaryCard} from '@/components/locations/location-summary-card';
 import {LocationActions} from '@/components/locations/location-actions';
+import {AssetSummaryCard} from '@/components/assets/asset-summary-card';
+import {AssetActions} from '@/components/assets/asset-actions';
 import {type ScanAction, ScanActionBar} from '@/components/scan/scan-action-bar';
 import {lookupScannedProduct, type ProductLookup, type QuickScanProduct} from '@/app/quick-scan/queries';
 import {checkLocationParent, type LocationDetails, lookupLocationById} from '@/app/locations/location-queries';
+import {type AssetDetails, getAssetTitle, lookupAssetById} from '@/app/assets/queries';
+import {CHANGE_ASSET_LOCATION} from '@/app/assets/change-asset-location';
 import {UPDATE_LOCATION_PARENT} from '@/app/locations/new/queries';
 import {CHANGE_PRODUCT_LOCATION} from '@/app/products/change-product-location';
+import {invalidateAssetCache} from '@/lib/apollo/asset-cache';
 import {invalidateLocationLists} from '@/lib/apollo/location-cache';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
 import {getActionableError, isPermissionError} from '@/lib/product-location-errors';
@@ -42,7 +39,27 @@ import {Cancel01Icon, Loading03Icon, QrCodeScanIcon} from '@hugeicons/core-free-
 
 type ScanView =
     | { kind: 'product'; product: QuickScanProduct }
+    | { kind: 'asset'; asset: AssetDetails }
     | { kind: 'location'; location: LocationDetails };
+
+type ScannedLocation = {
+    id: string;
+    name: string | null;
+    slug: string | null;
+    type: string | null;
+} | null;
+
+/** How to move whatever is shown (a Product or an Asset) into a scanned location. */
+type LocationMove = {
+    subject: 'product' | 'asset';
+    title: string;
+    /** Saves the new location, returning what was saved, or null if nothing was updated. */
+    update: (locationId: string) => Promise<{ location: ScannedLocation } | null | undefined>;
+    /** Refreshes cached lists, returning false if that failed. */
+    refresh: () => Promise<boolean>;
+    /** Shows the saved location in the view. */
+    apply: (location: ScannedLocation) => void;
+};
 
 type ParentChange = {
     location: LocationDetails;
@@ -64,25 +81,30 @@ type UpdateLocationParentMutationVariables = {
 };
 
 function getScanActions(view: ScanView['kind'] | null): ScanAction[] {
-    const asset = {code: 'Asset', action: 'Open asset (not yet implemented)', available: false};
     switch (view) {
         case 'product':
             return [
                 {code: 'Product ID or IMEI', action: 'Look up another product', available: true},
                 {code: 'Location', action: 'Move this product here', available: true},
-                asset,
+                {code: 'Asset', action: 'Switch to asset', available: true},
+            ];
+        case 'asset':
+            return [
+                {code: 'Product ID or IMEI', action: 'Switch to product', available: true},
+                {code: 'Location', action: 'Move this asset here', available: true},
+                {code: 'Asset', action: 'Look up another asset', available: true},
             ];
         case 'location':
             return [
                 {code: 'Product ID or IMEI', action: 'Switch to product', available: true},
                 {code: 'Location', action: 'Set as parent of this location', available: true},
-                asset,
+                {code: 'Asset', action: 'Switch to asset', available: true},
             ];
         default:
             return [
                 {code: 'Product ID or IMEI', action: 'Look up product', available: true},
                 {code: 'Location', action: 'Open location', available: true},
-                asset,
+                {code: 'Asset', action: 'Look up asset', available: true},
             ];
     }
 }
@@ -100,11 +122,11 @@ function getLocationLookupError(error: unknown): string {
 export function QuickScan() {
     const client = useApolloClient();
     const [changeProductLocation] = useMutation(CHANGE_PRODUCT_LOCATION);
+    const [changeAssetLocation] = useMutation(CHANGE_ASSET_LOCATION);
     const [changeLocationParent] = useMutation<UpdateLocationParentMutation, UpdateLocationParentMutationVariables>(UPDATE_LOCATION_PARENT);
     const [view, setView] = useState<ScanView | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
-    const [assetNotImplemented, setAssetNotImplemented] = useState(false);
     const [parentChange, setParentChange] = useState<ParentChange | null>(null);
     const [parentChangePending, setParentChangePending] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -112,8 +134,8 @@ export function QuickScan() {
 
     // Dialogs take focus from the scan input, so hand it back once they close and it is ready for the next scan.
     useEffect(() => {
-        if (!pending && !assetNotImplemented && !parentChange) inputRef.current?.focus();
-    }, [pending, assetNotImplemented, parentChange, view]);
+        if (!pending && !parentChange) inputRef.current?.focus();
+    }, [pending, parentChange, view]);
 
     const findProduct = async (lookup: ProductLookup) => {
         let found: QuickScanProduct | null;
@@ -145,7 +167,24 @@ export function QuickScan() {
         setView({kind: 'location', location: found});
     };
 
-    const moveProductToLocation = async (currentProduct: QuickScanProduct, locationId: string) => {
+    const findAsset = async (assetId: string) => {
+        let found: AssetDetails | null;
+        try {
+            found = await lookupAssetById(client, assetId);
+        } catch (lookupError: unknown) {
+            setError(isPermissionError(lookupError)
+                ? 'You do not have permission to access that asset. Confirm its link or contact an administrator.'
+                : 'Unable to look up this asset. Check your connection and try again.');
+            return;
+        }
+        if (!found) {
+            setError(`No asset was found for ID ${assetId}.`);
+            return;
+        }
+        setView({kind: 'asset', asset: found});
+    };
+
+    const moveToScannedLocation = async (locationId: string, move: LocationMove) => {
         let action: 'lookup' | 'update' = 'lookup';
         try {
             const location = await lookupLocationById(client, locationId);
@@ -155,28 +194,45 @@ export function QuickScan() {
             }
 
             action = 'update';
-            const result = await changeProductLocation({
-                variables: {id: currentProduct.id, data: {location: {id: location.id}}},
-            });
-            const updated = result.data?.update_product_item;
+            const updated = await move.update(location.id);
             if (!updated) {
-                setError('The product was not updated. Check your access and try again.');
+                setError(`The ${move.subject} was not updated. Check your access and try again.`);
                 return;
             }
 
-            setView({kind: 'product', product: {...currentProduct, location: updated.location}});
+            move.apply(updated.location);
             const locationName = updated.location?.name || location.name || 'the selected location';
-            const refreshed = await invalidateProductCache(client, currentProduct.id);
+            const refreshed = await move.refresh();
             toast.add(refreshed
-                ? {type: 'success', description: `${getProductTitle(currentProduct)} moved to ${locationName}.`}
+                ? {type: 'success', description: `${move.title} moved to ${locationName}.`}
                 : {
                     type: 'warning',
-                    description: `${getProductTitle(currentProduct)} moved to ${locationName}, but the Products list could not be refreshed. Reload it to see the latest location.`,
+                    description: `${move.title} moved to ${locationName}, but the ${move.subject === 'product' ? 'Products' : 'Assets'} list could not be refreshed. Reload it to see the latest location.`,
                 });
         } catch (submitError: unknown) {
-            setError(getActionableError(submitError, action));
+            setError(getActionableError(submitError, action, move.subject));
         }
     };
+
+    const moveProductToLocation = (currentProduct: QuickScanProduct, locationId: string) => moveToScannedLocation(locationId, {
+        subject: 'product',
+        title: getProductTitle(currentProduct),
+        update: async (id) => (await changeProductLocation({
+            variables: {id: currentProduct.id, data: {location: {id}}},
+        })).data?.update_product_item,
+        refresh: () => invalidateProductCache(client, currentProduct.id),
+        apply: (location) => setView({kind: 'product', product: {...currentProduct, location}}),
+    });
+
+    const moveAssetToLocation = (currentAsset: AssetDetails, locationId: string) => moveToScannedLocation(locationId, {
+        subject: 'asset',
+        title: getAssetTitle(currentAsset),
+        update: async (id) => (await changeAssetLocation({
+            variables: {id: currentAsset.id, data: {location: {id}}},
+        })).data?.update_asset_item,
+        refresh: () => invalidateAssetCache(client, currentAsset.id),
+        apply: (location) => setView({kind: 'asset', asset: {...currentAsset, location}}),
+    });
 
     // Validates the scanned parent, then asks for confirmation before anything is changed.
     const prepareParentChange = async (currentLocation: LocationDetails, parentId: string) => {
@@ -236,18 +292,17 @@ export function QuickScan() {
     const handleScan = async (code: ScanCode) => {
         if (submissionInProgress.current) return;
 
-        if (code.kind === 'asset') {
-            setAssetNotImplemented(true);
-            return;
-        }
-
         submissionInProgress.current = true;
         setPending(true);
         try {
-            if (code.kind !== 'location') {
+            if (code.kind === 'asset') {
+                await findAsset(code.id);
+            } else if (code.kind !== 'location') {
                 await findProduct(code.kind === 'product' ? {id: code.id} : {imei: code.imei});
             } else if (view?.kind === 'product') {
                 await moveProductToLocation(view.product, code.id);
+            } else if (view?.kind === 'asset') {
+                await moveAssetToLocation(view.asset, code.id);
             } else if (view?.kind === 'location') {
                 await prepareParentChange(view.location, code.id);
             } else {
@@ -264,6 +319,15 @@ export function QuickScan() {
             ? {
                 kind: 'product',
                 product: {...current.product, location: {id: location.id, name: location.name, slug: null, type: null}},
+            }
+            : current);
+    };
+
+    const handleAssetLocationChanged = (location: { id: string; name: string | null }) => {
+        setView((current) => current?.kind === 'asset'
+            ? {
+                kind: 'asset',
+                asset: {...current.asset, location: {id: location.id, name: location.name, slug: null, type: null}},
             }
             : current);
     };
@@ -300,6 +364,14 @@ export function QuickScan() {
                                 </ActionsCard>
                             </>
                         )}
+                        {view.kind === 'asset' && (
+                            <>
+                                <AssetSummaryCard asset={view.asset}/>
+                                <ActionsCard>
+                                    <AssetActions asset={view.asset} onLocationChanged={handleAssetLocationChanged}/>
+                                </ActionsCard>
+                            </>
+                        )}
                         {view.kind === 'location' && (
                             <>
                                 <LocationSummaryCard location={view.location}/>
@@ -316,7 +388,7 @@ export function QuickScan() {
                 <main className="flex flex-1 flex-col items-center justify-center p-4 text-center">
                     <PageHeadbar title="Quick Scan" icon={<HugeiconsIcon icon={QrCodeScanIcon}/>}/>
                     <p className="text-muted-foreground">
-                        Scan a product label, location label or IMEI below to see its details.
+                        Scan a product, location or asset label, or an IMEI, below to see its details.
                     </p>
                 </main>
             )}
@@ -328,25 +400,11 @@ export function QuickScan() {
                 actions={getScanActions(view?.kind ?? null)}
                 pending={pending}
                 // Scans queued behind one that opened a dialog wait for it to be answered.
-                paused={assetNotImplemented || parentChange !== null}
+                paused={parentChange !== null}
                 error={error}
                 onErrorChange={setError}
                 onScan={handleScan}
             />
-
-            <Dialog open={assetNotImplemented} onOpenChange={(open) => !open && setAssetNotImplemented(false)}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Assets are not yet implemented</DialogTitle>
-                        <DialogDescription>
-                            Quick Scan can look up Products and Locations for now. Scan one of those instead.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button type="button" onClick={() => setAssetNotImplemented(false)} autoFocus>OK</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
 
             <AlertDialog
                 open={parentChange !== null}
