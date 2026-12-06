@@ -118,7 +118,8 @@ export function LocationAudit({locationId}: { locationId: string }) {
     const error = locationQuery.error ?? productsQuery.error;
     const loading = locationQuery.loading || productsQuery.loading;
 
-    if (location && products && !loading) {
+    // Keep the session through refetches (Apollo reports loading for those too), or the scans would be lost.
+    if (location && products) {
         return (
             <AuditSession
                 key={location.id}

@@ -391,6 +391,16 @@ describe('LocationAudit', {concurrency: false}, () => {
         assert.equal(screen.queryByRole('textbox'), null);
     });
 
+    it('keeps the audit while its queries refetch', async () => {
+        const {rerender} = render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('i.mpm.ax/pr/2');
+        // Apollo reports loading during a refetch, e.g. after completing the audit invalidates product caches.
+        queryResults.set(productsQuery, {...queryResults.get(productsQuery), loading: true});
+        rerender(React.createElement(LocationAudit, {locationId: '20'}));
+        assert.equal(screen.getByRole('status').textContent, '1 of 2 confirmed present · 0 new');
+        assert.ok(screen.getByRole('textbox'));
+    });
+
     it('marks listed products present by link or IMEI without looking them up', async () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         await scan('i.mpm.ax/pr/1');
