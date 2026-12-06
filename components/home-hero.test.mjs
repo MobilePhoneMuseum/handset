@@ -7,6 +7,7 @@ import typescript from 'typescript';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
+const CountUp = require('react-countup');
 const {parse, print} = require('graphql');
 const source = await readFile(new URL('./home-hero.tsx', import.meta.url), 'utf8');
 const countCardSource = await readFile(new URL('./count-card.tsx', import.meta.url), 'utf8');
@@ -26,15 +27,43 @@ const compiledCountCard = typescript.transpileModule(countCardSource, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
-const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    pretendToBeVisual: true,
+    url: 'http://localhost',
+});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.HTMLElement = dom.window.HTMLElement;
 globalThis.MutationObserver = dom.window.MutationObserver;
 Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, configurable: true});
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let nextAnimationFrameId = 0;
+const animationFrames = new Map();
+const requestAnimationFrame = (callback) => {
+    const id = ++nextAnimationFrameId;
+    animationFrames.set(id, callback);
+    return id;
+};
+const cancelAnimationFrame = (id) => animationFrames.delete(id);
+globalThis.requestAnimationFrame = dom.window.requestAnimationFrame = requestAnimationFrame;
+globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame = cancelAnimationFrame;
+let prefersReducedMotion = false;
+const reducedMotionListeners = new Set();
+dom.window.matchMedia = (media) => ({
+    get matches() {
+        return media === '(prefers-reduced-motion: reduce)' && prefersReducedMotion;
+    },
+    media,
+    onchange: null,
+    addEventListener: (event, listener) => {
+        if (event === 'change') reducedMotionListeners.add(listener);
+    },
+    removeEventListener: (event, listener) => {
+        if (event === 'change') reducedMotionListeners.delete(listener);
+    },
+});
 
-const {cleanup, render, screen} = await import('@testing-library/react');
+const {act, cleanup, render, screen} = await import('@testing-library/react');
 const Card = ({children, ...props}) => React.createElement('div', {'data-slot': 'card', ...props}, children);
 const CardContent = ({
                          children,
@@ -57,6 +86,7 @@ new Function('require', 'module', 'exports', compiledCountCard)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === 'react-countup') return CountUp;
         if (specifier === '@hugeicons/react') return {HugeiconsIcon};
         if (specifier === '@/components/ui/card') return {Card, CardContent, CardDescription};
         if (specifier === './ui/spinner') {
@@ -148,6 +178,32 @@ function renderHomeHero(session, productResult, modelResult = productResult, pen
     return render(React.createElement(HomeHero));
 }
 
+function rerenderHomeHero(view, session, productResult, modelResult) {
+    currentSession = session;
+    queryResults = [productResult, modelResult];
+    view.rerender(React.createElement(HomeHero));
+}
+
+function advanceAnimations(timestamp) {
+    act(() => {
+        const callbacks = [...animationFrames.values()];
+        animationFrames.clear();
+        callbacks.forEach((callback) => callback(timestamp));
+    });
+}
+
+function completeAnimations() {
+    advanceAnimations(1);
+    advanceAnimations(1001);
+    advanceAnimations(2001);
+    advanceAnimations(3001);
+}
+
+function setReducedMotion(value) {
+    prefersReducedMotion = value;
+    act(() => [...reducedMotionListeners].forEach((listener) => listener()));
+}
+
 test('shows the site logo alongside the hero heading', () => {
     renderHomeHero(null, {data: undefined, loading: false});
 
@@ -204,12 +260,16 @@ test('displays both returned counts, including zero', () => {
         loading: false,
     });
 
-    const counts = screen.getAllByRole('status');
-    assert.deepEqual(counts.map((count) => count.textContent), ['1,234', '56']);
-    assert.ok(counts.every((count) => count.classList.contains('font-nokia-fc22')));
+    const visualCounts = [...document.querySelectorAll('p.font-nokia-fc22')];
+    assert.deepEqual(visualCounts.map((count) => count.textContent), ['0', '0']);
+    completeAnimations();
+    assert.deepEqual(screen.getAllByRole('status').map((count) => count.textContent), ['1,234', '56']);
+    assert.deepEqual(visualCounts.map((count) => count.textContent), ['1,234', '56']);
+    assert.ok(visualCounts.every((count) => count.classList.contains('font-nokia-fc22')));
+    assert.ok(visualCounts.every((count) => count.getAttribute('aria-hidden') === 'true'));
     assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
     assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');
-    assert.ok(counts.every((count) => count.closest('[data-slot="card"]')));
+    assert.ok(visualCounts.every((count) => count.closest('[data-slot="card"]')));
     assert.equal(screen.getByText('Products').querySelector('[data-icon]')?.classList.contains('size-4'), true);
     assert.equal(screen.getByText('Models').querySelector('[data-icon]')?.classList.contains('size-4'), true);
     cleanup();
@@ -221,9 +281,70 @@ test('displays both returned counts, including zero', () => {
         loading: false,
     });
     assert.deepEqual(screen.getAllByRole('status').map((count) => count.textContent), ['0', '0']);
-    assert.ok(screen.getAllByRole('status').every((count) => count.classList.contains('font-nokia-fc22')));
+    assert.ok([...document.querySelectorAll('p.font-nokia-fc22')].every((count) => count.getAttribute('aria-hidden') === 'true'));
     assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
     assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');
+    cleanup();
+});
+
+test('animates each count when its query resolves independently', () => {
+    const session = {user: {id: 'librarian'}};
+    const modelResult = {data: {model_aggregated: [{count: {id: 56}}]}, loading: false};
+    const view = renderHomeHero(session, {data: undefined, loading: true}, modelResult);
+
+    completeAnimations();
+    assert.equal(screen.getAllByLabelText('Loading').length, 1);
+    assert.deepEqual([...document.querySelectorAll('p.sr-only[role="status"]')].map((status) => status.textContent), ['56']);
+
+    rerenderHomeHero(view, session, {
+        data: {product_aggregated: [{count: {id: 1234}}]},
+        loading: false,
+    }, modelResult);
+    assert.equal(screen.getByText('0').textContent, '0');
+    completeAnimations();
+    assert.deepEqual([...document.querySelectorAll('p.sr-only[role="status"]')].map((status) => status.textContent), [
+        '1,234',
+        '56',
+    ]);
+    cleanup();
+});
+
+test('skips animation and displays final values when reduced motion is preferred', () => {
+    setReducedMotion(true);
+    renderHomeHero({user: {id: 'librarian'}}, {
+        data: {product_aggregated: [{count: {id: 1234}}]},
+        loading: false,
+    }, {
+        data: {model_aggregated: [{count: {id: 0}}]},
+        loading: false,
+    });
+
+    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['1,234', '0']);
+    assert.deepEqual([...document.querySelectorAll('p.font-nokia-fc22')].map((count) => count.textContent), ['1,234', '0']);
+    assert.equal(animationFrames.size, 0);
+    cleanup();
+    setReducedMotion(false);
+});
+
+test('announces final counts only after animations finish', () => {
+    renderHomeHero({user: {id: 'librarian'}}, {
+        data: {product_aggregated: [{count: {id: 1234}}]},
+        loading: false,
+    }, {
+        data: {model_aggregated: [{count: {id: 56}}]},
+        loading: false,
+    });
+
+    assert.deepEqual(screen.queryAllByRole('status'), []);
+    advanceAnimations(1);
+    assert.deepEqual(screen.queryAllByRole('status'), []);
+    advanceAnimations(1001);
+    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['56']);
+    assert.deepEqual([...document.querySelectorAll('p.font-nokia-fc22')].map((count) => count.getAttribute('aria-hidden')), ['true', 'true']);
+    advanceAnimations(2001);
+    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['56']);
+    advanceAnimations(3001);
+    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['1,234', '56']);
     cleanup();
 });
 
@@ -231,12 +352,14 @@ test('shows unavailable states independently for query errors or missing aggrega
     renderHomeHero({user: {id: 'librarian'}},
         {data: undefined, loading: false, error: new Error('Forbidden')},
         {data: {model_aggregated: [{count: {id: 42}}]}, loading: false});
+    completeAnimations();
     assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['Product count unavailable', '42']);
 
     cleanup();
     renderHomeHero({user: {id: 'librarian'}},
         {data: {product_aggregated: [{count: {id: 7}}]}, loading: false},
         {data: undefined, loading: false, error: new Error('Forbidden')});
+    completeAnimations();
     assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['7', 'Model count unavailable']);
 
     cleanup();
