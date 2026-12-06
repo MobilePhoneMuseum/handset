@@ -102,6 +102,28 @@ const auditMarkImeiScans = createLocalConfigurationOption<boolean>(
 export const useAuditMarkImeiScansEnabled = auditMarkImeiScans.useValue
 export const useAuditMarkImeiScans = auditMarkImeiScans.useSetting
 
+const scanVibration = createLocalConfigurationOption<boolean>(
+    "SCAN_VIBRATION",
+    true,
+    (value): value is boolean => typeof value === "boolean",
+    "SCAN_VIBRATION must be a boolean",
+)
+
+/** Vibrate on each scan's outcome in Quick Scan and Audit Mode, where the device supports it. */
+export const getScanVibration = scanVibration.get
+export const useScanVibration = scanVibration.useSetting
+
+const scanSound = createLocalConfigurationOption<boolean>(
+    "SCAN_SOUND",
+    false,
+    (value): value is boolean => typeof value === "boolean",
+    "SCAN_SOUND must be a boolean",
+)
+
+/** Beep on each scan's outcome in Quick Scan and Audit Mode. */
+export const getScanSound = scanSound.get
+export const useScanSound = scanSound.useSetting
+
 export const LABEL_SIZE_DEFAULT: LabelSize = "small_50x20"
 
 const labelSize = createLocalConfigurationOption<LabelSize>(

@@ -41,6 +41,8 @@ export async function loadListUrlState() {
         (specifier) => {
             if (specifier === 'react') return React;
             if (specifier === 'next/navigation') return {useSearchParams};
+            // Just the hook: the package entry runs useLocation's module code, which patches history.replaceState.
+            if (specifier === 'react-use') return {useDebounce: require('react-use/lib/useDebounce').default};
             if (specifier === '@/lib/list-url-state') return listUrlState;
             throw new Error(`Unexpected dependency: ${specifier}`);
         },

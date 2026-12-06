@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {useSearchParams} from 'next/navigation';
+import {useDebounce} from 'react-use';
 import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-table';
 import {type ListState, type ListStateDefaults, readListState, writeListState} from '@/lib/list-url-state';
 
@@ -44,14 +45,13 @@ export function useListUrlState(defaults: ListStateDefaults) {
         setSearchInput(value);
         // Back to the first page as soon as the search changes, so paging while it settles is kept.
         update({pageIndex: 0});
-    }, [update]);
-
-    React.useEffect(() => {
-        if (searchInput === state.search) return;
         // Clearing the search applies straight away.
-        const timer = setTimeout(() => commitSearch(searchInput), searchInput ? SEARCH_DEBOUNCE_MS : 0);
-        return () => clearTimeout(timer);
-    }, [searchInput, state.search, commitSearch]);
+        if (!value) commitSearch('');
+    }, [commitSearch, update]);
+
+    useDebounce(() => {
+        if (searchInput !== state.search) commitSearch(searchInput);
+    }, SEARCH_DEBOUNCE_MS, [searchInput]);
 
     const pagination = React.useMemo<PaginationState>(
         () => ({pageIndex: state.pageIndex, pageSize: state.pageSize}),

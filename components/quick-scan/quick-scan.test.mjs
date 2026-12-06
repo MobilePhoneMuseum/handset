@@ -65,6 +65,7 @@ let toastCalls;
 let productLookupHandler;
 let locationLookupHandler;
 let mutationHandler;
+let feedbackCalls;
 
 const AlertDialogContext = React.createContext(() => undefined);
 
@@ -78,6 +79,28 @@ let scanActionBarModule;
 const requireMock = (specifier) => {
     if (specifier === 'react') return React;
     if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+    if (specifier === 'react-use') return {useCounter: require('react-use/lib/useCounter').default};
+    if (specifier === 'next/link') {
+        return {
+            __esModule: true,
+            default: ({href, children, ...props}) => React.createElement('a', {href, ...props}, children),
+        };
+    }
+    if (specifier === '@/hooks/use-scan-feedback') return {useScanFeedback: () => (kind) => feedbackCalls.push(kind)};
+    if (specifier === '@/components/ui/empty') {
+        const element = (tag) => {
+            const Element = ({children, ...props}) => React.createElement(tag, props, children);
+            Element.displayName = tag;
+            return Element;
+        };
+        return {
+            Empty: element('div'),
+            EmptyHeader: element('div'),
+            EmptyMedia: element('div'),
+            EmptyTitle: element('h2'),
+            EmptyDescription: element('p'),
+        };
+    }
     if (specifier === '@apollo/client/react') {
         return {
             useApolloClient: () => apolloClient,
@@ -99,10 +122,17 @@ const requireMock = (specifier) => {
     }
     if (specifier === '@/components/ui/button') {
         return {
-            Button: ({children, variant, ...props}) => React.createElement('button', {
-                ...props,
-                'data-variant': variant,
-            }, children),
+            // Mirrors Base UI: a render element replaces the <button>, keeping the button's props and children.
+            Button: ({children, variant, render, nativeButton, ...props}) => render
+                ? React.cloneElement(render, {
+                    ...props,
+                    'data-variant': variant,
+                    'data-native-button': String(nativeButton)
+                }, children)
+                : React.createElement('button', {
+                    ...props,
+                    'data-variant': variant,
+                }, children),
         };
     }
     if (specifier === '@/components/ui/card') {
@@ -309,6 +339,7 @@ describe('QuickScan', {concurrency: false}, () => {
         invalidationCalls = [];
         locationInvalidationCalls = [];
         toastCalls = [];
+        feedbackCalls = [];
         productLookupHandler = async (_client, lookup) => ('id' in lookup && lookup.id === '2') || lookup.imei === productTwo.imei
             ? productTwo
             : productOne;
@@ -715,20 +746,85 @@ describe('QuickScan', {concurrency: false}, () => {
         });
     });
 
-    it('shows the heading and hint together until something is scanned', async () => {
+    it('shows a ready state with the hint until something is scanned', async () => {
         render(React.createElement(QuickScan));
         const hint = 'Scan a product, location or asset label, or an IMEI, below to see its details.';
-        const emptyState = screen.getByRole('heading', {name: 'Quick Scan'}).closest('main');
-        assert.ok(emptyState.contains(screen.getByText(hint)));
+        assert.ok(screen.getByRole('heading', {name: 'Quick Scan'}));
+        assert.ok(screen.getByRole('heading', {name: 'Ready to scan'}));
+        assert.ok(screen.getByText(hint));
         assert.equal(screen.queryByRole('button', {name: 'Clear'}), null);
+        assert.equal(document.querySelector('main'), null, 'the layout already provides the main landmark');
 
         await scan(productOne.imei);
         assert.equal(screen.queryByText(hint), null);
-        assert.equal(screen.getByRole('heading', {name: 'Quick Scan'}).closest('main'), null);
+        assert.ok(screen.getByRole('heading', {name: 'Quick Scan'}));
         assert.ok(screen.getByRole('button', {name: 'Clear'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
-        assert.ok(screen.getByRole('heading', {name: 'Quick Scan'}).closest('main').contains(screen.getByText(hint)));
+        assert.ok(screen.getByText(hint));
+    });
+
+    it('links to the full page for what is shown', async () => {
+        render(React.createElement(QuickScan));
+        await scan(productOne.imei);
+        assert.equal(screen.getByRole('link', {name: 'Open Page'}).getAttribute('href'), '/product/1');
+        await scan('i.mpm.ax/a/5');
+        assert.equal(screen.getByRole('link', {name: 'Open Page'}).getAttribute('href'), '/asset/5');
+        await scan('i.mpm.ax/pr/2');
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        await scan('i.mpm.ax/loc/20');
+        assert.equal(screen.getByRole('link', {name: 'Open Page'}).getAttribute('href'), '/location/20');
+    });
+
+    it('gives feedback for each scan: success, a prompt, or a failure', async () => {
+        render(React.createElement(QuickScan));
+        await scan(productOne.imei);
+        await scan('i.mpm.ax/loc/20');
+        assert.deepEqual(feedbackCalls, ['success', 'success'], 'a lookup, then a move');
+
+        await scan('i.mpm.ax/foo/1');
+        assert.deepEqual(feedbackCalls.at(-1), 'error', 'an unreadable code');
+
+        locationLookupHandler = async () => null;
+        await scan('i.mpm.ax/loc/99');
+        assert.deepEqual(feedbackCalls.at(-1), 'error', 'a missing location');
+
+        locationLookupHandler = async (_client, id) => locations[id] ?? null;
+        fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        await scan('i.mpm.ax/loc/20');
+        await scan('i.mpm.ax/loc/40');
+        assert.deepEqual(feedbackCalls.slice(-2), ['success', 'warning'], 'a parent change asks for confirmation');
+    });
+
+    it('replays the result entrance for each new scan, not for changes to what is shown', async () => {
+        render(React.createElement(QuickScan));
+        await scan(productOne.imei);
+        const first = screen.getByRole('region', {name: 'Scan result'});
+        assert.match(first.className, /animate-in/);
+        assert.match(first.className, /motion-reduce:animate-none/);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for 1'}));
+        assert.equal(screen.getByRole('region', {name: 'Scan result'}), first);
+
+        await scan(productOne.imei);
+        assert.notEqual(screen.getByRole('region', {name: 'Scan result'}), first);
+    });
+
+    it('marks the result busy and dims it while the next scan is looked up', async () => {
+        render(React.createElement(QuickScan));
+        await scan(productOne.imei);
+        let finishLookup;
+        productLookupHandler = () => new Promise((resolve) => {
+            finishLookup = () => resolve(productTwo);
+        });
+
+        await scan(productTwo.imei);
+        const result = screen.getByRole('region', {name: 'Scan result'});
+        assert.equal(result.getAttribute('aria-busy'), 'true');
+        assert.match(result.className, /opacity-60/);
+
+        await act(async () => finishLookup());
+        assert.equal(screen.getByRole('region', {name: 'Scan result'}).getAttribute('aria-busy'), 'false');
     });
 
     it('rejects unrecognised short links and clears the input', async () => {

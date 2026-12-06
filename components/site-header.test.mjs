@@ -34,6 +34,7 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/separator') return {Separator: () => null};
         if (specifier === '@/components/ui/sidebar') return {SidebarTrigger: () => null};
         if (specifier === '@/components/site-brand') return {SiteBrand: () => null};
+        if (specifier === '@/components/header-quick-scan-button') return {HeaderQuickScanButton: () => null};
         if (specifier === '@/lib/env') return {__esModule: true, default: {siteName: ''}};
         throw new Error(`Unexpected dependency: ${specifier}`);
     },

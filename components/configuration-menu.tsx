@@ -4,7 +4,7 @@ import {useSyncExternalStore} from "react"
 import {HugeiconsIcon} from "@hugeicons/react"
 import {SlidersHorizontalIcon} from "@hugeicons/core-free-icons"
 import {SidebarMenuButton, SidebarMenuItem} from "@/components/ui/sidebar"
-import {useAuditMarkImeiScans, useLabelAutoprint} from "@/hooks/use-local-configuration"
+import {useAuditMarkImeiScans, useLabelAutoprint, useScanSound, useScanVibration} from "@/hooks/use-local-configuration"
 import {
     Drawer,
     DrawerClose,
@@ -40,6 +40,8 @@ export function ConfigurationMenu() {
     const isMounted = useSyncExternalStore(subscribeToMount, getMountedSnapshot, getServerSnapshot)
     const [autoprintLabels, setAutoprintLabels] = useLabelAutoprint()
     const [markImeiScans, setMarkImeiScans] = useAuditMarkImeiScans()
+    const [scanVibration, setScanVibration] = useScanVibration()
+    const [scanSound, setScanSound] = useScanSound()
 
     return (
         <SidebarMenuItem>
@@ -90,6 +92,55 @@ export function ConfigurationMenu() {
                                         </Field>
                                     </FieldLabel>
                                     <LabelSizeField/>
+                                </FieldGroup>
+                            </FieldSet>
+                            <FieldSeparator/>
+                            <FieldSet>
+                                <FieldLegend variant="label">
+                                    Scanning
+                                </FieldLegend>
+                                <FieldGroup>
+                                    <FieldLabel htmlFor="scan-vibration">
+                                        <Field orientation="horizontal">
+                                            <FieldContent>
+                                                <FieldTitle>
+                                                    Vibrate on Scan
+                                                </FieldTitle>
+                                                <FieldDescription>
+                                                    Quick Scan and Audit Mode vibrate once for a successful scan and
+                                                    twice for one that needs attention, with a longer buzz for errors.
+                                                    Not every device can vibrate.
+                                                </FieldDescription>
+                                            </FieldContent>
+                                            <Switch
+                                                id="scan-vibration"
+                                                name="scan-vibration"
+                                                checked={isMounted && scanVibration}
+                                                disabled={!isMounted}
+                                                onCheckedChange={setScanVibration}
+                                            />
+                                        </Field>
+                                    </FieldLabel>
+                                    <FieldLabel htmlFor="scan-sound">
+                                        <Field orientation="horizontal">
+                                            <FieldContent>
+                                                <FieldTitle>
+                                                    Beep on Scan
+                                                </FieldTitle>
+                                                <FieldDescription>
+                                                    Plays a short high beep for a successful scan and a low tone for
+                                                    errors.
+                                                </FieldDescription>
+                                            </FieldContent>
+                                            <Switch
+                                                id="scan-sound"
+                                                name="scan-sound"
+                                                checked={isMounted && scanSound}
+                                                disabled={!isMounted}
+                                                onCheckedChange={setScanSound}
+                                            />
+                                        </Field>
+                                    </FieldLabel>
                                 </FieldGroup>
                             </FieldSet>
                             <FieldSeparator/>

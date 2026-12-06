@@ -55,6 +55,7 @@ let printCalls;
 let printHandler;
 let markImeiScans;
 let narrow;
+let feedbackCalls;
 const productLabelTemplate = {name: 'productLabelTemplate'};
 
 const AlertDialogContext = React.createContext(() => undefined);
@@ -85,6 +86,7 @@ const requireMock = (specifier) => {
             }],
         };
     }
+    if (specifier === '@/hooks/use-scan-feedback') return {useScanFeedback: () => (kind) => feedbackCalls.push(kind)};
     if (specifier === '@/components/query-error') {
         return {
             QueryError: ({
@@ -330,6 +332,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         printHandler = async (items) => ({success: items.length, failed: 0});
         markImeiScans = false;
         narrow = false;
+        feedbackCalls = [];
     });
 
     afterEach(() => cleanup());
@@ -413,6 +416,21 @@ describe('LocationAudit', {concurrency: false}, () => {
         queryResults.set(productsQuery, {loading: false, error: new Error('Network unavailable')});
         render(React.createElement(LocationAudit, {locationId: '20'}));
         assert.equal(screen.getByRole('alert').textContent, 'Unable to load this location: Network unavailable');
+    });
+
+    it('gives feedback for each scan: present or new, a duplicate or unknown IMEI, or a failure', async () => {
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        await scan('i.mpm.ax/pr/1');
+        await scan('i.mpm.ax/pr/3');
+        await scan('i.mpm.ax/pr/1');
+        assert.deepEqual(feedbackCalls, ['success', 'success', 'warning']);
+
+        await scan('i.mpm.ax/loc/30');
+        await scan('i.mpm.ax/pr/99');
+        assert.deepEqual(feedbackCalls.slice(-2), ['error', 'error']);
+
+        await scan('UNKNOWN-IMEI');
+        assert.equal(feedbackCalls.at(-1), 'warning');
     });
 
     it('marks listed products present by link or IMEI without looking them up', async () => {

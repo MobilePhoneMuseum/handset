@@ -173,17 +173,19 @@ function getSwitch(title) {
     return screen.getByRole('switch', {name: new RegExp(`^${title}`)});
 }
 
-test('groups the options into Appearance, Label Printing and Audit Mode sections', () => {
+test('groups the options into Appearance, Label Printing, Scanning and Audit Mode sections', () => {
     render(React.createElement(configurationMenu.ConfigurationMenu));
     openConfiguration();
 
     const sections = [...document.querySelectorAll('fieldset')];
     assert.deepEqual(sections.map((section) => section.querySelector('legend').textContent.trim()),
-        ['Appearance', 'Label Printing', 'Audit Mode']);
+        ['Appearance', 'Label Printing', 'Scanning', 'Audit Mode']);
     assert.match(sections[0].textContent, /Theme/);
     assert.ok(sections[1].contains(getSwitch('Autoprint on Creation')));
-    assert.ok(sections[2].contains(getSwitch('Mark IMEI Scans for Label Printing')));
-    assert.match(sections[2].textContent,
+    assert.ok(sections[2].contains(getSwitch('Vibrate on Scan')));
+    assert.ok(sections[2].contains(getSwitch('Beep on Scan')));
+    assert.ok(sections[3].contains(getSwitch('Mark IMEI Scans for Label Printing')));
+    assert.match(sections[3].textContent,
         /Scanning any IMEI or Serial in Audit Mode will automatically mark\s+the entry for batch label printing/);
 });
 
@@ -211,6 +213,19 @@ test('toggles Mark IMEI Scans for Label Printing and stores it in this browser',
     assert.equal(getSwitch('Mark IMEI Scans for Label Printing').getAttribute('aria-checked'), 'true');
     assert.equal(dom.window.localStorage.getItem('AUDIT_MARK_IMEI_SCANS'), 'true');
     assert.equal(dom.window.localStorage.getItem('LABEL_AUTOPRINT'), null);
+});
+
+test('vibrates by default and beeps only once turned on, storing both in this browser', () => {
+    render(React.createElement(configurationMenu.ConfigurationMenu));
+    openConfiguration();
+
+    assert.equal(getSwitch('Vibrate on Scan').getAttribute('aria-checked'), 'true');
+    assert.equal(getSwitch('Beep on Scan').getAttribute('aria-checked'), 'false');
+    fireEvent.click(getSwitch('Vibrate on Scan'));
+    fireEvent.click(getSwitch('Beep on Scan'));
+
+    assert.equal(dom.window.localStorage.getItem('SCAN_VIBRATION'), 'false');
+    assert.equal(dom.window.localStorage.getItem('SCAN_SOUND'), 'true');
 });
 
 test('hydrates without a mismatch when the stored values are true', async () => {

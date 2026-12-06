@@ -38,7 +38,8 @@ export function AppSidebar({...props}: React.ComponentProps<typeof Sidebar>) {
                 {/*<NavDocuments items={data.documents} />*/}
                 {/*<NavSecondary items={data.navSecondary} className="mt-auto" />*/}
             </SidebarContent>
-            <SidebarFooter>
+            {/* Clear of the home indicator when the sidebar is a full-height sheet in the installed app. */}
+            <SidebarFooter className="pb-[calc(var(--spacing)*2+env(safe-area-inset-bottom))]">
                 <NavSecondary/>
                 <Suspense fallback={<NavUserSkeleton/>}>
                     <NavUser/>

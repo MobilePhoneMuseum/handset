@@ -3,6 +3,7 @@ import {Separator} from "@/components/ui/separator"
 import {SidebarTrigger} from "@/components/ui/sidebar"
 import {useEffect, useSyncExternalStore} from "react";
 import {SiteBrand} from "@/components/site-brand";
+import {HeaderQuickScanButton} from "@/components/header-quick-scan-button";
 import env from "@/lib/env";
 
 // This is optional and can be omitted
@@ -66,6 +67,7 @@ export function SiteHeader() {
                     {/* Not a heading: each page supplies its own h1 (PageHeadbar or the home hero). */}
                     <span className="min-w-0 truncate text-base font-medium">{title}</span>
                 </div>
+                <HeaderQuickScanButton/>
             </div>
         </header>
     )

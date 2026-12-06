@@ -49,6 +49,7 @@ import {product_slug} from '@/lib/location-slug';
 import {isPermissionError} from '@/lib/product-location-errors';
 import type {ScanCode} from '@/lib/scan-code';
 import {useNavigationLock} from '@/hooks/use-navigation-lock';
+import {useScanFeedback} from '@/hooks/use-scan-feedback';
 import {useWidthBelow} from '@/hooks/use-width-below';
 import {usePrinter} from '@/hooks/use-printer';
 import {useAuditMarkImeiScansEnabled} from '@/hooks/use-local-configuration';
@@ -171,6 +172,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
     const lock = useNavigationLock(true, locationHref);
     const printer = usePrinter();
     const markImeiScans = useAuditMarkImeiScansEnabled();
+    const feedback = useScanFeedback();
     const [printIds, setPrintIds] = useState<ReadonlySet<string>>(() => new Set());
     const [printing, setPrinting] = useState(false);
     // Read from the rows, in table order, so products undone out of the audit drop out of the batch too.
@@ -236,20 +238,27 @@ function AuditSession({location, products}: { location: LocationDetails; product
         if (String(row.product.id) === lastScannedId) setLastScannedId(null);
     };
 
+    const fail = (message: string) => {
+        setError(message);
+        feedback('error');
+    };
+
     // Rows already listed are recorded straight away; anything else is looked up first.
     const recordListed = (row: AuditRow) => {
         setLastScannedId(String(row.product.id));
         if (row.status === 'missing') {
             setRows(markPresent(rows, row.product.id));
+            feedback('success');
             return;
         }
+        feedback('warning');
         toast.add({type: 'warning', description: `${getProductTitle(row.product)} has already been scanned.`});
     };
 
     const handleScan = async (code: ScanCode) => {
         if (submissionInProgress.current) return;
         if (code.kind === 'location' || code.kind === 'asset') {
-            setError('Only products can be scanned during an audit. Scan a product label or IMEI.');
+            fail('Only products can be scanned during an audit. Scan a product label or IMEI.');
             return;
         }
 
@@ -280,12 +289,16 @@ function AuditSession({location, products}: { location: LocationDetails; product
             try {
                 found = await lookupScannedProduct(client, lookup);
             } catch {
-                setError('Unable to look up this product. Check your connection and try again.');
+                fail('Unable to look up this product. Check your connection and try again.');
                 return;
             }
             if (!found) {
-                if ('imei' in lookup) setUnknownImei(lookup.imei);
-                else setError(`No product was found for ID ${lookup.id}.`);
+                if ('imei' in lookup) {
+                    setUnknownImei(lookup.imei);
+                    feedback('warning');
+                } else {
+                    fail(`No product was found for ID ${lookup.id}.`);
+                }
                 return;
             }
 
@@ -298,6 +311,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
             }
             setRows(addAuditProduct(rows, found, location.id));
             setLastScannedId(String(found.id));
+            feedback('success');
             markForPrinting(found);
         } finally {
             submissionInProgress.current = false;
@@ -547,7 +561,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 // Scans queued behind one that opened a dialog wait for it to be answered.
                 paused={confirmOpen || unknownImei !== null || lock.leavePending}
                 error={error}
-                onErrorChange={setError}
+                onErrorChange={(message) => (message ? fail(message) : setError(null))}
                 onScan={handleScan}
             />
 
