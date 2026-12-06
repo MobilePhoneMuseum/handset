@@ -4,11 +4,11 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Field, FieldError, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
-import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
 import {shortUrlHost} from '@/lib/location-slug';
 import {parseScanCode, type ScanCode, ScanCodeError} from '@/lib/scan-code';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Loading03Icon} from '@hugeicons/core-free-icons';
+import {cn} from '@/lib/utils';
 
 export type ScanAction = {
     code: string;
@@ -53,6 +53,9 @@ export function ScanActionBar({
     // Scans waiting for `onScan`, oldest first. Bumping the version renders again so the next one can be handed over.
     const queue = useRef<ScanCode[]>([]);
     const [queueVersion, setQueueVersion] = useState(0);
+    // Below sm the action list is folded away, so the bar leaves room for the scan results.
+    const [showActions, setShowActions] = useState(false);
+    const barRef = useRef<HTMLDivElement>(null);
     const descriptionId = `${inputId}-description`;
     const errorId = `${inputId}-error`;
 
@@ -83,38 +86,47 @@ export function ScanActionBar({
         void Promise.resolve(onScan(next)).finally(() => setQueueVersion((version) => version + 1));
     }, [pending, paused, onScan, queueVersion]);
 
+    // Publishes the bar's height so toasts (see app/globals.css) stack above it rather than over the input.
+    useEffect(() => {
+        const bar = barRef.current;
+        if (!bar || typeof ResizeObserver === 'undefined') return;
+        const root = document.documentElement;
+        const observer = new ResizeObserver(() => {
+            root.style.setProperty('--scan-bar-height', `${bar.offsetHeight}px`);
+        });
+        observer.observe(bar);
+        return () => {
+            observer.disconnect();
+            root.style.removeProperty('--scan-bar-height');
+        };
+    }, []);
+
     return (
         // Action bar: sits at the bottom of the window, and stays there when the content scrolls.
         <div
-            className="sticky bottom-0 z-10 -mx-2 -mb-4 mt-auto border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mb-6">
+            ref={barRef}
+            className="sticky bottom-0 z-10 -mx-2 -mb-4 mt-auto border-t bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mb-6">
             <form onSubmit={handleSubmit} className="mx-auto w-full max-w-4xl">
                 <Field data-invalid={Boolean(error)}>
                     <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
                     <div className="flex gap-2">
-                        <Tooltip>
-                            <TooltipTrigger className="flex-1">
-                                <Input
-                                    ref={inputRef}
-                                    id={inputId}
-                                    value={scanValue}
-                                    onChange={(event) => {
-                                        setScanValue(event.target.value);
-                                        onErrorChange(null);
-                                    }}
-                                    onFocus={(event) => event.target.select()}
-                                    placeholder={`${shortUrlHost}/* or IMEI/Serial`}
-                                    className="font-mono"
-                                    autoComplete="off"
-                                    aria-busy={pending}
-                                    aria-invalid={Boolean(error)}
-                                    aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
-                                    autoFocus
-                                />
-                            </TooltipTrigger>
-                            <TooltipContent side="top">
-                                <p>Tip: You can use a barcode scanner here!</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        <Input
+                            ref={inputRef}
+                            id={inputId}
+                            value={scanValue}
+                            onChange={(event) => {
+                                setScanValue(event.target.value);
+                                onErrorChange(null);
+                            }}
+                            onFocus={(event) => event.target.select()}
+                            placeholder={`${shortUrlHost}/* or IMEI/Serial`}
+                            className="flex-1 font-mono"
+                            autoComplete="off"
+                            aria-busy={pending}
+                            aria-invalid={Boolean(error)}
+                            aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
+                            autoFocus
+                        />
                         {/* Not disabled while pending: a disabled default button would stop Enter submitting the form. */}
                         <Button type="submit">
                             {pending &&
@@ -127,9 +139,18 @@ export function ScanActionBar({
                         ? <FieldError id={errorId} role="alert">{error}</FieldError>
                         : null}
                     <div id={descriptionId} className="text-xs text-muted-foreground">
-                        <p id={`${descriptionId}-heading`} className="font-medium">Scan Actions</p>
+                        <div className="flex items-center gap-2">
+                            <p id={`${descriptionId}-heading`} className="font-medium">Scan Actions</p>
+                            <span className="max-sm:hidden">· a barcode scanner works here too</span>
+                            <Button type="button" variant="link" size="xs" className="ml-auto px-0 sm:hidden"
+                                    aria-expanded={showActions}
+                                    onClick={() => setShowActions((show) => !show)}>
+                                {showActions ? 'Hide' : 'Show'}
+                            </Button>
+                        </div>
+                        {/* Folded with display:none, which aria-describedby still reads. */}
                         <ul aria-labelledby={`${descriptionId}-heading`}
-                            className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+                            className={cn('mt-1 flex flex-wrap gap-x-6 gap-y-1', !showActions && 'max-sm:hidden')}>
                             {actions.map(({code, action, available}) => (
                                 <li key={code} className={available ? undefined : 'opacity-60'}>
                                     <code className="font-mono text-foreground">{code}</code>

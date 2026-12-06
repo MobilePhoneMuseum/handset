@@ -19,11 +19,12 @@ export function AssetSummaryCard({asset}: { asset: AssetDetails }) {
                 <CardTitle>{getAssetTitle(asset)}</CardTitle>
             </CardHeader>
             <CardContent>
-                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <DetailField label="URI" className="font-mono text-xl">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                    <DetailField label="URI" className="min-w-0 font-mono text-base sm:text-xl">
                         {asset_slug + encodeURIComponent(asset.id)}
                     </DetailField>
-                    <DetailField label="Serial" className="font-mono text-xl">{asset.serial || '—'}</DetailField>
+                    <DetailField label="Serial"
+                                 className="min-w-0 font-mono text-base sm:text-xl">{asset.serial || '—'}</DetailField>
                     <DetailField label="Type">{asset.type || '—'}</DetailField>
                     <DetailField label="Lifecycle">
                         <AssetLifecycleBadge lifecycle={asset.lifecycle}/>

@@ -3,7 +3,10 @@ import "./globals.css";
 import {cn} from "@/lib/utils";
 import {TooltipProvider} from "@/components/ui/tooltip";
 import {AppSidebar} from "@/components/app-sidebar";
-import {SidebarInset, SidebarProvider} from "@/components/ui/sidebar";
+import {SidebarInset} from "@/components/ui/sidebar";
+import {AppSidebarProvider} from "@/components/app-sidebar-provider";
+import {SIDEBAR_COOKIE_NAME} from "@/lib/sidebar-state";
+import {cookies} from "next/headers";
 import {SiteHeader} from "@/components/site-header";
 import {ThemeProvider} from "@/components/theme-provider";
 import {Toaster} from "@/components/ui/toast";
@@ -38,6 +41,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+    // Lets the installed app reach the screen edges; fixed bars pad themselves with env(safe-area-inset-*).
+    viewportFit: "cover",
     themeColor: [
         {media: "(prefers-color-scheme: light)", color: "#ffffff"},
         {media: "(prefers-color-scheme: dark)", color: "#090b0c"},
@@ -45,6 +50,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({children}: LayoutProps<"/">) {
+    // Render the desktop sidebar in its saved state, so collapsing it doesn't flash open on every load.
+    const sidebarOpen = (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value !== "false"
+
     return (
 
         <html
@@ -52,7 +60,8 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
             className={cn("h-full", "antialiased", mono.variable, "font-sans", montserrat.variable, monoHeading.variable, nokiaFC22.variable, galanoGrotesque.variable)}
             suppressHydrationWarning
         >
-        <body className="min-h-full flex flex-col">
+        <body
+            className="min-h-full flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -61,7 +70,8 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
         >
             <ApolloWrapper>
                 <TooltipProvider>
-                    <SidebarProvider
+                    <AppSidebarProvider
+                        defaultOpen={sidebarOpen}
                         className="flex-col"
                         style={
                             {
@@ -74,7 +84,8 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
                             <SiteHeader/>
                             <div className="flex flex-1">
                                 <AppSidebar/>
-                                <SidebarInset>
+                                {/* min-w-0 lets a wide table scroll inside itself instead of widening the page. */}
+                                <SidebarInset className="min-w-0">
                                     <div className="flex flex-1 flex-col">
                                         <div className="@container/main flex flex-1 flex-col gap-2">
                                             <div className="flex flex-1 flex-col gap-4 py-4 px-2 md:gap-6 md:py-6">
@@ -86,7 +97,7 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
                                 </SidebarInset>
                             </div>
                         </PrinterProvider>
-                    </SidebarProvider>
+                    </AppSidebarProvider>
                 </TooltipProvider>
             </ApolloWrapper>
         </ThemeProvider>

@@ -15,6 +15,9 @@ import {
     AlertDialogMedia,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {Empty, EmptyDescription} from '@/components/ui/empty';
+import {Field, FieldLabel} from '@/components/ui/field';
+import {Item, ItemContent, ItemFooter, ItemGroup, ItemMedia, ItemSeparator, ItemTitle} from '@/components/ui/item';
 import {Switch} from '@/components/ui/switch';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
 import {toast} from '@/components/ui/toast';
@@ -45,6 +48,7 @@ import {product_slug} from '@/lib/location-slug';
 import {isPermissionError} from '@/lib/product-location-errors';
 import type {ScanCode} from '@/lib/scan-code';
 import {useNavigationLock} from '@/hooks/use-navigation-lock';
+import {useWidthBelow} from '@/hooks/use-width-below';
 import {usePrinter} from '@/hooks/use-printer';
 import {useAuditMarkImeiScansEnabled} from '@/hooks/use-local-configuration';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
@@ -83,6 +87,13 @@ function getPresentExplanation({product, status}: AuditRow) {
             return `This is currently marked ${product.location ? `as being located in ${getLocationTitle(product.location)}` : 'with no location'}. Completing the audit will move it here.`;
     }
 }
+
+const emptyMessage = 'No products are recorded here. Scan any that are present to add them.';
+
+const presentLegend: Record<'missing' | 'new', string> = {
+    missing: 'Completing the audit without scanning these will mark them as lost.',
+    new: 'Recorded somewhere else, or nowhere. Completing the audit will move them here.',
+};
 
 function getLocationHref(locationId: string) {
     return `/location/${encodeURIComponent(locationId)}`;
@@ -163,13 +174,15 @@ function AuditSession({location, products}: { location: LocationDetails; product
     const printDisabled = printing || printer.isPrinting;
     const summary = summariseAudit(rows);
     const expectedCount = products.length;
+    // Below @xl the rows become cards, as the table would hide too much to be useful.
+    const {ref: listRef, below: [narrow]} = useWidthBelow([576]);
 
     // Dialogs take focus from the scan input, so hand it back once they close and it is ready for the next scan.
     useEffect(() => {
         if (!pending && !confirmOpen && !unknownImei && !lock.leavePending) inputRef.current?.focus();
     }, [pending, confirmOpen, unknownImei, lock.leavePending, rows, printIds]);
 
-    const scrollToRow = useCallback((row: HTMLTableRowElement | null) => {
+    const scrollToRow = useCallback((row: HTMLElement | null) => {
         row?.scrollIntoView?.({block: 'nearest'});
     }, []);
 
@@ -344,7 +357,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 title={`Audit: ${(location.type ?? 'Location')} - ${location.name ?? ''}`}
                 icon={<HugeiconsIcon icon={TaskDone01Icon}/>}
             >
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {printRows.length > 0 && (
                         <Button type="button" variant="secondary" onClick={printLabels} disabled={printDisabled}>
                             <HugeiconsIcon icon={printing ? Loading03Icon : PrinterIcon} data-icon="inline-start"
@@ -374,76 +387,150 @@ function AuditSession({location, products}: { location: LocationDetails; product
                     {summary.present.length} of {expectedCount} confirmed present · {summary.new.length} new
                 </p>
 
-                <div className="overflow-hidden rounded-none border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="text-center">Audit</TableHead>
-                                <TableHead>ID</TableHead>
-                                <TableHead>IMEI</TableHead>
-                                <TableHead>Model Name</TableHead>
-                                <TableHead>Description</TableHead>
-                                <TableHead className="text-center">Print Labels</TableHead>
-                                <TableHead><span className="sr-only">Undo</span></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                                        No products are recorded here. Scan any that are present to add them.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                            {rows.map((row) => {
-                                const id = String(row.product.id);
-                                const isLastScanned = id === lastScannedId;
-                                return (
-                                    <TableRow key={id} ref={isLastScanned ? scrollToRow : undefined}
-                                              data-status={row.status}
-                                              data-last-scanned={isLastScanned || undefined}
-                                              className={isLastScanned ? 'bg-primary/10' : undefined}>
-                                        <TableCell className="text-center">
-                                            <PresentIcon row={row}/>
-                                        </TableCell>
-                                        <TableCell>
-                                            {/* Opens in a new tab, so checking a product does not leave the audit. */}
-                                            <Link href={`/product/${encodeURIComponent(id)}`} target="_blank"
-                                                  rel="noopener"
-                                                  className="font-medium underline-offset-4 hover:underline">
-                                                <span
-                                                    className="hidden font-mono text-xs text-muted-foreground lg:inline">
-                                                    {product_slug}
-                                                </span>
-                                                <span className="font-mono">{id}</span>
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell className="font-mono">{row.product.imei}</TableCell>
-                                        <TableCell>{getModelName(row.product)}</TableCell>
-                                        <TableCell>
-                                            <span className="block max-w-125 truncate">{row.product.description}</span>
-                                        </TableCell>
-                                        <TableCell className="text-center">
-                                            <Switch checked={printIds.has(id)}
-                                                    onCheckedChange={(checked) => togglePrint(id, checked)}
-                                                    disabled={printDisabled}
-                                                    aria-label={`Print label for ${id}`}/>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {/* Nothing to undo until a product is scanned, so unscanned rows grey it out. */}
-                                            <Button type="button" variant="ghost" size="xs"
-                                                    onClick={() => undoScan(row)}
-                                                    disabled={row.status === 'missing' || pending || completing}
-                                                    aria-label={`Undo scan of ${id}`}>
-                                                <HugeiconsIcon icon={Undo02Icon} data-icon="inline-start"/>
-                                                Undo
-                                            </Button>
-                                        </TableCell>
+                {/* Touch screens have no hover, so they get the tooltips' explanations up front. */}
+                {rows.length > 0 && (
+                    <dl className="hidden gap-x-4 gap-y-1 text-sm text-muted-foreground pointer-coarse:grid sm:grid-cols-[auto_1fr]">
+                        {(['missing', 'new'] as const).map((status) => (
+                            <div key={status} className="contents">
+                                <dt className={`flex items-center gap-1.5 font-medium ${presentStates[status].className}`}>
+                                    <HugeiconsIcon icon={presentStates[status].icon} className="size-4"
+                                                   aria-hidden="true"/>
+                                    {presentStates[status].label}
+                                </dt>
+                                <dd>{presentLegend[status]}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+
+                <div ref={listRef} className="@container/audit">
+                    {narrow ? (
+                        rows.length === 0 ? (
+                            <Empty className="border">
+                                <EmptyDescription>{emptyMessage}</EmptyDescription>
+                            </Empty>
+                        ) : (
+                            // One bordered list with dividers, matching DataTable's narrow layout.
+                            <ItemGroup aria-label="Products" className="gap-0 border has-data-[size=sm]:gap-0">
+                                {rows.map((row, index) => {
+                                    const id = String(row.product.id);
+                                    const isLastScanned = id === lastScannedId;
+                                    const modelName = getModelName(row.product);
+                                    return (
+                                        <React.Fragment key={id}>
+                                            {index > 0 && <ItemSeparator className="my-0"/>}
+                                            <Item role="listitem" size="sm"
+                                                  ref={isLastScanned ? scrollToRow : undefined}
+                                                  data-status={row.status}
+                                                  data-last-scanned={isLastScanned || undefined}
+                                                  className={isLastScanned ? 'bg-primary/10' : undefined}>
+                                                <ItemMedia className="self-start pt-0.5">
+                                                    <PresentIcon row={row}/>
+                                                </ItemMedia>
+                                                <ItemContent className="min-w-0">
+                                                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                                        <ItemTitle className="text-sm normal-case">
+                                                            <ProductLink id={id}/>
+                                                        </ItemTitle>
+                                                        {modelName && <span
+                                                            className="min-w-0 truncate text-sm">{modelName}</span>}
+                                                    </div>
+                                                    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                                                        <div className="flex min-w-0 gap-1">
+                                                            <dt className="text-muted-foreground">IMEI</dt>
+                                                            <dd className="font-mono">{row.product.imei || '-'}</dd>
+                                                        </div>
+                                                        {row.product.description && (
+                                                            <div className="min-w-0 basis-full">
+                                                                <dt className="sr-only">Description</dt>
+                                                                <dd className="line-clamp-2 text-muted-foreground">
+                                                                    {row.product.description}
+                                                                </dd>
+                                                            </div>
+                                                        )}
+                                                    </dl>
+                                                </ItemContent>
+                                                <ItemFooter>
+                                                    <Field orientation="horizontal" className="w-auto">
+                                                        <PrintSwitch id={id} inputId={`audit-print-${id}`}
+                                                                     checked={printIds.has(id)}
+                                                                     disabled={printDisabled}
+                                                                     onCheckedChange={togglePrint}/>
+                                                        <FieldLabel htmlFor={`audit-print-${id}`}>Print
+                                                            label</FieldLabel>
+                                                    </Field>
+                                                    <UndoButton row={row} disabled={pending || completing}
+                                                                onUndo={undoScan}/>
+                                                </ItemFooter>
+                                            </Item>
+                                        </React.Fragment>
+                                    );
+                                })}
+                            </ItemGroup>
+                        )
+                    ) : (
+                        // Model and description give way first on narrow screens; Print and Undo stay in reach.
+                        <div className="overflow-hidden rounded-none border">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="text-center">Audit</TableHead>
+                                        <TableHead>ID</TableHead>
+                                        <TableHead>IMEI</TableHead>
+                                        <TableHead className="hidden @2xl/audit:table-cell">Model Name</TableHead>
+                                        <TableHead className="hidden @3xl/audit:table-cell">Description</TableHead>
+                                        <TableHead className="text-center">Print Labels</TableHead>
+                                        <TableHead><span className="sr-only">Undo</span></TableHead>
                                     </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {rows.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                                {emptyMessage}
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    {rows.map((row) => {
+                                        const id = String(row.product.id);
+                                        const isLastScanned = id === lastScannedId;
+                                        return (
+                                            <TableRow key={id} ref={isLastScanned ? scrollToRow : undefined}
+                                                      data-status={row.status}
+                                                      data-last-scanned={isLastScanned || undefined}
+                                                      className={isLastScanned ? 'bg-primary/10' : undefined}>
+                                                <TableCell className="text-center">
+                                                    <PresentIcon row={row}/>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <ProductLink id={id}/>
+                                                </TableCell>
+                                                <TableCell className="font-mono">{row.product.imei}</TableCell>
+                                                <TableCell className="hidden @2xl/audit:table-cell">
+                                                    {getModelName(row.product)}
+                                                </TableCell>
+                                                <TableCell className="hidden @3xl/audit:table-cell">
+                                                    <span className="block max-w-60 truncate xl:max-w-125"
+                                                          title={row.product.description || undefined}>
+                                                        {row.product.description}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell className="text-center">
+                                                    <PrintSwitch id={id} checked={printIds.has(id)}
+                                                                 disabled={printDisabled}
+                                                                 onCheckedChange={togglePrint}/>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <UndoButton row={row} disabled={pending || completing}
+                                                                onUndo={undoScan}/>
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    )}
                 </div>
             </main>
 
@@ -554,6 +641,44 @@ function PresentIcon({row}: { row: AuditRow }) {
                 <p><strong>{state.label}.</strong> {getPresentExplanation(row)}</p>
             </TooltipContent>
         </Tooltip>
+    );
+}
+
+function ProductLink({id}: { id: string }) {
+    return (
+        // Opens in a new tab, so checking a product does not leave the audit.
+        <Link href={`/product/${encodeURIComponent(id)}`} target="_blank" rel="noopener"
+              className="font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
+            <span className="hidden font-mono text-xs text-muted-foreground lg:inline">{product_slug}</span>
+            <span className="font-mono">{id}</span>
+        </Link>
+    );
+}
+
+function PrintSwitch({id, inputId, checked, disabled, onCheckedChange}: {
+    id: string;
+    inputId?: string;
+    checked: boolean;
+    disabled: boolean;
+    onCheckedChange: (productId: string, checked: boolean) => void;
+}) {
+    return (
+        <Switch id={inputId} checked={checked} onCheckedChange={(next) => onCheckedChange(id, next)}
+                disabled={disabled} aria-label={`Print label for ${id}`}/>
+    );
+}
+
+function UndoButton({row, disabled, onUndo}: { row: AuditRow; disabled: boolean; onUndo: (row: AuditRow) => void }) {
+    const id = String(row.product.id);
+    return (
+        // Nothing to undo until a product is scanned, so unscanned rows grey it out.
+        <Button type="button" variant="ghost" size="xs" className="pointer-coarse:h-10"
+                onClick={() => onUndo(row)}
+                disabled={row.status === 'missing' || disabled}
+                aria-label={`Undo scan of ${id}`}>
+            <HugeiconsIcon icon={Undo02Icon} data-icon="inline-start"/>
+            Undo
+        </Button>
     );
 }
 

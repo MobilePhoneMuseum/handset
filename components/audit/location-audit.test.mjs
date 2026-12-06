@@ -54,6 +54,7 @@ let printerConnected;
 let printCalls;
 let printHandler;
 let markImeiScans;
+let narrow;
 const productLabelTemplate = {name: 'productLabelTemplate'};
 
 const AlertDialogContext = React.createContext(() => undefined);
@@ -136,6 +137,43 @@ const requireMock = (specifier) => {
             TableHead: element('th'),
             TableCell: element('td'),
         };
+    }
+    if (specifier === '@/components/ui/item') {
+        const element = (tag, slot) => {
+            const Element = ({children, variant, size, ...props}) => React.createElement(tag, {
+                ...props,
+                'data-slot': slot,
+                'data-variant': variant,
+                'data-size': size,
+            }, children);
+            Element.displayName = slot;
+            return Element;
+        };
+        return {
+            ItemGroup: ({children, ...props}) => React.createElement('div', {role: 'list', ...props}, children),
+            Item: element('div', 'item'),
+            ItemMedia: element('div', 'item-media'),
+            ItemContent: element('div', 'item-content'),
+            ItemTitle: element('div', 'item-title'),
+            ItemDescription: element('p', 'item-description'),
+            ItemSeparator: element('hr', 'item-separator'),
+            ItemFooter: element('div', 'item-footer'),
+        };
+    }
+    if (specifier === '@/components/ui/empty') {
+        return {
+            Empty: ({children, ...props}) => React.createElement('div', props, children),
+            EmptyDescription: ({children, ...props}) => React.createElement('p', props, children),
+        };
+    }
+    if (specifier === '@/components/detail-field') {
+        return {
+            DetailField: ({label, children}) => React.createElement('div', null,
+                React.createElement('dt', null, label), React.createElement('dd', null, children)),
+        };
+    }
+    if (specifier === '@/hooks/use-width-below') {
+        return {useWidthBelow: () => ({ref: {current: null}, below: [narrow]})};
     }
     if (specifier === '@/components/ui/field') {
         return {
@@ -227,6 +265,7 @@ const requireMock = (specifier) => {
     }
     if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
     if (specifier === '@hugeicons/core-free-icons') return {};
+    if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
     throw new Error(`Unexpected dependency: ${specifier}`);
 };
 
@@ -282,6 +321,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         printCalls = [];
         printHandler = async (items) => ({success: items.length, failed: 0});
         markImeiScans = false;
+        narrow = false;
     });
 
     afterEach(() => cleanup());
@@ -295,6 +335,42 @@ describe('LocationAudit', {concurrency: false}, () => {
         ]);
         assert.equal(screen.getByRole('link', {name: 'i.mpm.ax/pr/1'}).getAttribute('target'), '_blank');
         assert.equal(screen.getByRole('status').textContent, '0 of 2 confirmed present · 0 new');
+    });
+
+    it('lists products as cards when the list is narrow', async () => {
+        narrow = true;
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        assert.equal(document.querySelector('table'), null);
+        const cards = within(screen.getByRole('list', {name: 'Products'})).getAllByRole('listitem');
+        assert.equal(cards.length, 2);
+        const first = within(cards[0]);
+        assert.ok(first.getByRole('link', {name: 'i.mpm.ax/pr/1'}));
+        assert.ok(first.getByRole('img', {name: 'Not Scanned'}));
+        assert.ok(first.getByText('Model 1'));
+        assert.ok(first.getByText('356938035643809'));
+        assert.ok(first.getByText('Description 1'));
+        assert.equal(first.getByText('Print label').getAttribute('for'), 'audit-print-1');
+        assert.ok(first.getByRole('button', {name: 'Undo scan of 1'}).disabled);
+
+        await scan('i.mpm.ax/pr/1');
+        assert.equal(cards[0].getAttribute('data-status'), 'present');
+        assert.equal(first.getByRole('button', {name: 'Undo scan of 1'}).disabled, false);
+        await togglePrint('1');
+        assert.equal(first.getByRole('switch', {name: 'Print label for 1'}).getAttribute('aria-checked'), 'true');
+        assert.ok(screen.getByRole('button', {name: 'Print 1 Label'}));
+        await clickAndFlush('Undo scan of 1');
+        assert.equal(cards[0].getAttribute('data-status'), 'missing');
+    });
+
+    it('shows an empty state in the card list when nothing is recorded here', () => {
+        narrow = true;
+        queryResults.set(productsQuery, {
+            loading: false,
+            data: {archive_location_by_id: {id: '20', contains_products: []}}
+        });
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        assert.equal(screen.queryByRole('list', {name: 'Products'}), null);
+        assert.ok(screen.getByText(/No products are recorded here/));
     });
 
     it('explains each Present icon in a tooltip', async () => {

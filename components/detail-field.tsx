@@ -12,7 +12,7 @@ export function DetailField({
     return (
         <div className={className}>
             <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-            <dd className="mt-1 break-words">{children}</dd>
+            <dd className="mt-1 min-w-0 wrap-anywhere">{children}</dd>
         </div>
     );
 }

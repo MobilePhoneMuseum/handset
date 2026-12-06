@@ -19,8 +19,8 @@ export function LocationSummaryCard({location}: { location: LocationDetails }) {
                 <CardTitle>{location.name || 'Unnamed location'}</CardTitle>
             </CardHeader>
             <CardContent>
-                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <DetailField label="URI" className="font-mono text-xl">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                    <DetailField label="URI" className="min-w-0 font-mono text-base sm:text-xl">
                         {location_slug + encodeURIComponent(location.id)}
                     </DetailField>
                     <DetailField label="Status">

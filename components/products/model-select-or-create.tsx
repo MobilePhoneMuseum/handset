@@ -130,11 +130,12 @@ export function ModelSelectOrCreate({
     return (
         <div className={cn("relative w-full space-y-2", isOpen ? "z-50" : "z-auto")} ref={dropdownRef}>
             {selectedModel ? (
-                <div className="flex items-center justify-between rounded border border-border bg-card p-3 shadow-xs">
-                    <div className="flex items-center gap-3">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-medium text-foreground">
+                <div
+                    className="flex items-center justify-between gap-2 rounded border border-border bg-card p-3 shadow-xs">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="min-w-0 wrap-anywhere font-medium text-foreground">
                                     <b>{selectedModel.brand_id?.name ? `${selectedModel.brand_id.name} ` : ''}</b>
                                     {selectedModel.name || selectedModel.display_name}
                                 </span>
@@ -155,7 +156,7 @@ export function ModelSelectOrCreate({
                         </div>
                     </div>
                     {!disabled && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -172,47 +173,49 @@ export function ModelSelectOrCreate({
                 </div>
             ) : (
                 <div className="relative">
-                    <div className="relative flex items-center">
-                        <HugeiconsIcon
-                            icon={Search01Icon}
-                            className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-                        />
-                        <Input
-                            placeholder="Search existing models..."
-                            aria-label="Search models"
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setIsOpen(true);
-                            }}
-                            onFocus={() => setIsOpen(true)}
-                            disabled={disabled}
-                            className="h-10 pl-9 pr-24"
-                            aria-invalid={!!error}
-                        />
-                        <div className="absolute right-1 flex items-center gap-1">
+                    {/* The New Model button sits beside the input so it can't cover the typed text. */}
+                    <div className="flex items-center gap-2">
+                        <div className="relative flex min-w-0 flex-1 items-center">
+                            <HugeiconsIcon
+                                icon={Search01Icon}
+                                className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
+                            />
+                            <Input
+                                placeholder="Search existing models..."
+                                aria-label="Search models"
+                                value={searchTerm}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setIsOpen(true);
+                                }}
+                                onFocus={() => setIsOpen(true)}
+                                disabled={disabled}
+                                className={cn("h-10 pl-9", searchTerm && "pr-10")}
+                                aria-invalid={!!error}
+                            />
                             {searchTerm && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon-xs"
                                     onClick={() => setSearchTerm('')}
+                                    aria-label="Clear search"
+                                    className="absolute right-1.5"
                                 >
                                     <HugeiconsIcon icon={Cancel01Icon} className="size-3.5"/>
                                 </Button>
                             )}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                onClick={() => setIsCreateOpen(true)}
-                                disabled={disabled}
-                                className="h-7 text-xs gap-1"
-                            >
-                                <HugeiconsIcon icon={Add01Icon} className="size-3"/>
-                                New Model
-                            </Button>
                         </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsCreateOpen(true)}
+                            disabled={disabled}
+                            className="h-10 shrink-0 gap-1"
+                        >
+                            <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
+                            New Model
+                        </Button>
                     </div>
 
                     {isOpen && (
@@ -230,12 +233,12 @@ export function ModelSelectOrCreate({
                                             key={m.id}
                                             type="button"
                                             onClick={() => handleSelect(m)}
-                                            className="flex w-full items-center justify-between rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                                            className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                         >
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex min-w-0 flex-wrap items-center gap-x-2">
                                                 <HugeiconsIcon icon={FlipPhoneIcon}
-                                                               className="size-3.5 text-muted-foreground"/>
-                                                <span className="font-medium">
+                                                               className="size-3.5 shrink-0 text-muted-foreground"/>
+                                                <span className="min-w-0 font-medium">
                                                     {m.brand_id?.name ? `${m.brand_id.name} ` : ''}
                                                     {m.name || m.display_name}
                                                 </span>
@@ -245,7 +248,7 @@ export function ModelSelectOrCreate({
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="flex items-center gap-1.5">
+                                            <div className="flex shrink-0 items-center gap-1.5">
                                                 {m.form_factor_id?.name && (
                                                     <span className="text-[10px] text-muted-foreground">
                                                         {m.form_factor_id.name}
@@ -263,7 +266,7 @@ export function ModelSelectOrCreate({
                                         <button
                                             type="button"
                                             onClick={() => setIsCreateOpen(true)}
-                                            className="flex w-full items-center justify-center gap-1.5 rounded p-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+                                            className="flex w-full items-center justify-center gap-1.5 rounded p-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                         >
                                             <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
                                             Don&apos;t see the model? Create new
@@ -503,13 +506,15 @@ export function CreateModelDialog({
                             <div className="relative w-full" ref={brandDropdownRef}>
                                 {selectedBrand ? (
                                     <div
-                                        className="flex items-center justify-between rounded border border-border bg-card px-3 py-2 text-sm shadow-xs">
-                                        <span className="font-medium text-foreground">{selectedBrand.name}</span>
+                                        className="flex items-center justify-between gap-2 rounded border border-border bg-card px-3 py-2 text-sm shadow-xs">
+                                        <span
+                                            className="min-w-0 wrap-anywhere font-medium text-foreground">{selectedBrand.name}</span>
                                         {!isSubmitting && (
                                             <Button
                                                 type="button"
                                                 variant="ghost"
                                                 size="xs"
+                                                className="shrink-0"
                                                 onClick={() => {
                                                     handleBrandClear();
                                                     setIsBrandOpen(true);
@@ -536,7 +541,7 @@ export function CreateModelDialog({
                                                 }}
                                                 onFocus={() => setIsBrandOpen(true)}
                                                 disabled={isSubmitting}
-                                                className="h-9 pl-9 pr-8 text-sm"
+                                                className="h-9 pl-9 pr-8 text-base md:text-sm"
                                                 aria-invalid={!!form.formState.errors.brand_id}
                                             />
                                             {brandSearch && (
@@ -553,9 +558,10 @@ export function CreateModelDialog({
                                             )}
                                         </div>
 
+                                        {/* In-flow rather than absolute so the scrolling dialog doesn't clip it. */}
                                         {isBrandOpen && (
                                             <div
-                                                className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded border border-border bg-popover p-1 shadow-lg">
+                                                className="mt-1 max-h-48 w-full overflow-y-auto rounded border border-border bg-popover p-1 shadow-lg">
                                                 {brandsLoading ? (
                                                     <div
                                                         className="flex items-center justify-center p-3 text-xs text-muted-foreground">
@@ -570,7 +576,7 @@ export function CreateModelDialog({
                                                                 key={b.id}
                                                                 type="button"
                                                                 onClick={() => handleBrandSelect(b)}
-                                                                className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                                                                className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                                             >
                                                                 <span className="font-medium">{b.name}</span>
                                                             </button>

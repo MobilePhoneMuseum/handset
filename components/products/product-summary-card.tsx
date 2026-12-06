@@ -21,11 +21,12 @@ export function ProductSummaryCard({product}: { product: QuickScanProduct }) {
                 <CardTitle>{title}</CardTitle>
             </CardHeader>
             <CardContent>
-                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <DetailField label="URI" className="font-mono text-xl">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                    <DetailField label="URI" className="min-w-0 font-mono text-base sm:text-xl">
                         {product_slug + encodeURIComponent(product.id)}
                     </DetailField>
-                    <DetailField label="IMEI/Serial" className="font-mono text-xl">{product.imei || '—'}</DetailField>
+                    <DetailField label="IMEI/Serial"
+                                 className="min-w-0 font-mono text-base sm:text-xl">{product.imei || '—'}</DetailField>
                     <DetailField label="Status">
                         {product.status ? <StatusBadge status={product.status}/> : '—'}
                     </DetailField>

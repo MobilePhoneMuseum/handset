@@ -267,7 +267,7 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                         type="button"
                                         variant="ghost"
                                         size="icon-xs"
-                                        className="shrink-0"
+                                        className="shrink-0 pointer-coarse:size-10"
                                         aria-label={`${childBranch?.expanded ? 'Collapse' : 'Expand'} ${locationName}`}
                                         aria-expanded={childBranch?.expanded ?? false}
                                         aria-controls={childBranchId}
@@ -276,7 +276,8 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                         <span aria-hidden="true">{childBranch?.expanded ? '−' : '+'}</span>
                                     </Button>
                                 )}
-                                <Link href={`/location/${encodeURIComponent(location.id)}`}>
+                                <Link href={`/location/${encodeURIComponent(location.id)}`}
+                                      className="min-w-0 break-words text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
                                     {locationName}
                                 </Link>
                                 {location.status && (
@@ -288,7 +289,7 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                             </div>
                             {!isCycle && hasNoChildren && (
                                 <div id={childBranchId} hidden={!childBranch?.expanded}>
-                                    <Empty className="ml-8 gap-1 border-0 p-3 text-left">
+                                    <Empty className="ml-5 gap-1 border-0 p-3 text-left sm:ml-8">
                                         <EmptyHeader className="items-start gap-1">
                                             <EmptyTitle>No contained locations</EmptyTitle>
                                             <EmptyDescription>
@@ -303,7 +304,7 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                                     id={childBranchId}
                                     hidden={!childBranch?.expanded}
                                     aria-busy={childBranch?.loading ?? false}
-                                    className="ml-6 flex flex-col gap-2 border-l pl-4"
+                                    className="ml-3 flex flex-col gap-2 border-l pl-2 sm:ml-6 sm:pl-4"
                                 >
                                     {childBranch && renderBranchRows(
                                         location.id,
@@ -368,10 +369,12 @@ export function LocationTree({active = true}: { active?: boolean } = {}) {
                 )}
                 {branch.hasMore && !branch.error && (
                     <li>
+                        {/* Long parent names wrap rather than push the button off narrow screens. */}
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
+                            className="h-auto min-h-9 py-2 text-left whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-10"
                             disabled={branch.loading}
                             onClick={() => void loadBranchPage(parentId, branch.nextPage)}
                         >

@@ -127,15 +127,13 @@ export default function Page() {
     return (
         <>
             <PageHeadbar title="Archive Locations" icon={<HugeiconsIcon icon={LandPlotIcon}/>}>
-                <span className="ml-3">
-                    <Button nativeButton={false} render={<Link href="/locations/new"/>}>
-                        <HugeiconsIcon icon={WandSparkles}/>
-                        Create New
-                    </Button>
-                </span>
+                <Button nativeButton={false} render={<Link href="/locations/new"/>}>
+                    <HugeiconsIcon icon={WandSparkles} data-icon="inline-start"/>
+                    Create New
+                </Button>
             </PageHeadbar>
 
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-medium">View</span>
                     <ToggleGroup

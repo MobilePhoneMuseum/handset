@@ -48,7 +48,6 @@ import {
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {ButtonGroup, ButtonGroupText} from '@/components/ui/button-group';
 import {Label} from '@/components/ui/label';
-import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
 import {toast} from '@/components/ui/toast';
 import {ProductImageCapture} from '@/components/products/product-image-capture';
 import {ProductSelect} from '@/components/assets/product-select';
@@ -277,35 +276,33 @@ export function AssetCreateForm() {
                             <div className="space-y-4">
                                 <Field>
                                     <FieldLabel htmlFor="serial-scan">Serial Number</FieldLabel>
-                                    <Tooltip>
-                                        <TooltipTrigger>
-                                            <Input
-                                                ref={serialInputRef}
-                                                id="serial-scan"
-                                                value={checkedSerial === null ? scanSerial : checkedSerial}
-                                                onChange={(event) => {
-                                                    setScanSerial(event.target.value);
-                                                    setSerialLookupError(null);
-                                                }}
-                                                onFocus={(event) => {
-                                                    if (checkedSerial === null) event.currentTarget.select();
-                                                }}
-                                                readOnly={checkedSerial !== null}
-                                                maxLength={64}
-                                                className="font-mono"
-                                                disabled={checkedSerial !== null || isCheckingSerial || isSubmitting}
-                                                aria-invalid={!!serialLookupError}
-                                                aria-describedby={serialLookupError ? 'serial-scan-error' : undefined}
-                                                autoFocus
-                                            />
-                                            {serialLookupError && (
-                                                <FieldError id="serial-scan-error">{serialLookupError}</FieldError>
-                                            )}
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>Tip: You can use a barcode scanner here!</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    <Input
+                                        ref={serialInputRef}
+                                        id="serial-scan"
+                                        value={checkedSerial === null ? scanSerial : checkedSerial}
+                                        onChange={(event) => {
+                                            setScanSerial(event.target.value);
+                                            setSerialLookupError(null);
+                                        }}
+                                        onFocus={(event) => {
+                                            if (checkedSerial === null) event.currentTarget.select();
+                                        }}
+                                        readOnly={checkedSerial !== null}
+                                        maxLength={64}
+                                        className="font-mono"
+                                        disabled={checkedSerial !== null || isCheckingSerial || isSubmitting}
+                                        aria-invalid={!!serialLookupError}
+                                        aria-describedby={serialLookupError
+                                            ? 'serial-scan-hint serial-scan-error'
+                                            : 'serial-scan-hint'}
+                                        autoFocus
+                                    />
+                                    <FieldDescription id="serial-scan-hint">
+                                        Tip: You can use a barcode scanner here!
+                                    </FieldDescription>
+                                    {serialLookupError && (
+                                        <FieldError id="serial-scan-error">{serialLookupError}</FieldError>
+                                    )}
                                 </Field>
                                 {checkedSerial === null ? (
                                     <div className="flex gap-2">
@@ -625,12 +622,14 @@ export function AssetCreateForm() {
                             Set Location
                         </Button>
                         {createdAsset && (
-                            <Link href={`/asset/${encodeURIComponent(createdAsset.id)}`}>
-                                <Button type="button" variant="outline">
-                                    <HugeiconsIcon icon={PackageIcon}/>
-                                    Open Asset
-                                </Button>
-                            </Link>
+                            <Button
+                                variant="outline"
+                                nativeButton={false}
+                                render={<Link href={`/asset/${encodeURIComponent(createdAsset.id)}`}/>}
+                            >
+                                <HugeiconsIcon icon={PackageIcon}/>
+                                Open Asset
+                            </Button>
                         )}
                     </div>
                     <DialogFooter>

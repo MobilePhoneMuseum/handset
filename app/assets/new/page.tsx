@@ -18,12 +18,16 @@ export default function NewAssetPage() {
                 icon={<HugeiconsIcon icon={PackageIcon}/>}
             >
                 <div className="flex items-center gap-2">
-                    <Link href="/assets">
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
-                            Back to Assets
-                        </Button>
-                    </Link>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        nativeButton={false}
+                        render={<Link href="/assets"/>}
+                    >
+                        <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
+                        Back to Assets
+                    </Button>
                 </div>
             </PageHeadbar>
 

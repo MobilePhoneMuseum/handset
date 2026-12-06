@@ -42,25 +42,26 @@ export function DataTableToolbar<TData extends RowData>({
     );
 
     return (
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
+        <div className="flex items-start gap-2.5 sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 {onSearchChange && (
                     <div className="relative w-full max-w-sm">
                         <HugeiconsIcon
                             icon={Search01Icon}
-                            className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none"
+                            className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none"
                         />
                         <Input
                             placeholder={searchPlaceholder}
                             value={searchValue}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            className="h-8 pl-8 pr-8"
+                            className="h-8 pl-8 pr-8 pointer-coarse:h-10 pointer-coarse:pr-10"
                         />
                         {searchValue && (
+                            // Fills the input's height so the tap target is bigger than the icon.
                             <button
                                 type="button"
                                 onClick={() => onSearchChange('')}
-                                className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+                                className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:w-10"
                                 aria-label="Clear search"
                             >
                                 <HugeiconsIcon icon={Cancel01Icon} className="size-4"/>
@@ -78,7 +79,7 @@ export function DataTableToolbar<TData extends RowData>({
                             }
                         }}
                     >
-                        <SelectTrigger className="h-8 w-[140px] text-xs">
+                        <SelectTrigger className="h-8 min-w-[140px] text-xs">
                             <HugeiconsIcon icon={FilterIcon} className="mr-1 size-3.5"/>
                             <SelectValue placeholder="Status"/>
                         </SelectTrigger>
@@ -97,7 +98,7 @@ export function DataTableToolbar<TData extends RowData>({
                         variant="ghost"
                         onClick={onReset}
                         size="sm"
-                        className="h-8 px-2 lg:px-3 text-xs gap-1"
+                        className="h-8 px-2 lg:px-3 text-xs gap-1 pointer-coarse:h-10"
                     >
                         Reset
                         <HugeiconsIcon icon={Cancel01Icon} className="size-3.5"/>

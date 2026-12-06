@@ -113,7 +113,11 @@ const {AssetCreateForm} = loadModule(compiled, (specifier) => {
     if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => React.createElement('span')};
     if (specifier === '@hugeicons/core-free-icons') return new Proxy({}, {get: () => ({})});
     if (specifier === '@/components/ui/button') {
-        return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+        return {
+            Button: ({children, render, nativeButton, ...props}) => render
+                ? React.cloneElement(render, {...props, 'data-native-button': String(nativeButton)}, children)
+                : React.createElement('button', props, children),
+        };
     }
     if (specifier === '@/components/ui/input') return {Input: MockInput};
     if (specifier === '@/components/ui/textarea') return {Textarea: MockTextarea};

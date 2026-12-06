@@ -286,14 +286,15 @@ function BrowserPrintConnectField({open}: { open: boolean }) {
                         )}
                     </FieldDescription>
                 </FieldContent>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                     <Select
                         value={selectedDevice?.id ?? null}
                         items={items}
                         disabled={!items.length || isConnecting}
                         onValueChange={(value) => setChosenId(value as string | null)}
                     >
-                        <SelectTrigger id={selectId} className="min-w-0 flex-1" aria-label="Browser Print printer">
+                        <SelectTrigger id={selectId} className="w-full min-w-0 sm:flex-1"
+                                       aria-label="Browser Print printer">
                             <SelectValue placeholder={isChecking ? 'Searching…' : 'No printers found'}/>
                         </SelectTrigger>
                         <SelectContent>
@@ -302,28 +303,30 @@ function BrowserPrintConnectField({open}: { open: boolean }) {
                             ))}
                         </SelectContent>
                     </Select>
-                    <Button
-                        variant="outline"
-                        size="icon-sm"
-                        onClick={handleRefresh}
-                        disabled={isChecking || isConnecting}
-                        aria-label="Look for printers again"
-                    >
-                        <HugeiconsIcon icon={RefreshIcon} className={`size-4 ${isChecking ? 'animate-spin' : ''}`}/>
-                    </Button>
-                    <Button
-                        size="sm"
-                        className="h-9 gap-1.5"
-                        onClick={() => selectedDevice && connectWithToast(connect('browserprint', selectedDevice))}
-                        disabled={!selectedDevice || isConnecting}
-                    >
-                        {isConnecting ? (
-                            <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                        ) : (
-                            <HugeiconsIcon icon={ComputerIcon} className="size-4"/>
-                        )}
-                        Connect
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            onClick={handleRefresh}
+                            disabled={isChecking || isConnecting}
+                            aria-label="Look for printers again"
+                        >
+                            <HugeiconsIcon icon={RefreshIcon} className={`size-4 ${isChecking ? 'animate-spin' : ''}`}/>
+                        </Button>
+                        <Button
+                            size="sm"
+                            className="h-9 flex-1 gap-1.5 sm:flex-none pointer-coarse:h-10"
+                            onClick={() => selectedDevice && connectWithToast(connect('browserprint', selectedDevice))}
+                            disabled={!selectedDevice || isConnecting}
+                        >
+                            {isConnecting ? (
+                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                            ) : (
+                                <HugeiconsIcon icon={ComputerIcon} className="size-4"/>
+                            )}
+                            Connect
+                        </Button>
+                    </div>
                 </div>
             </Field>
         </ConnectionSection>

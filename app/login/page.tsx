@@ -12,7 +12,8 @@ export default async function Page({searchParams}: { searchParams: Promise<{ err
     const [{providers, disableDefault}, {error}] = await Promise.all([getSsoConfig(), searchParams]);
 
     return (
-        <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+        // Fills the layout's content area rather than the viewport, which would always scroll under the site header.
+        <div className="flex w-full flex-1 items-center justify-center p-2 sm:p-6 md:p-10">
             <div className="w-full max-w-sm">
                 <LoginForm
                     providers={providers}

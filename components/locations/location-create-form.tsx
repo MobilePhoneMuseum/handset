@@ -252,9 +252,10 @@ export function LocationCreateForm() {
                             </Field>
                         </FieldGroup>
                     </CardContent>
-                    <CardFooter className="justify-end gap-2 border-t">
+                    <CardFooter
+                        className="flex-col items-stretch gap-2 border-t sm:flex-row sm:items-center sm:justify-end">
                         {isLabelAutoprintEnabled && (
-                            <Alert className="flex-1 sm:max-w-64 py-2">
+                            <Alert className="py-2 sm:max-w-64 sm:flex-1">
                                 <HugeiconsIcon icon={InformationCircleIcon} className="size-4"/>
                                 <AlertTitle>Label Autoprint is on</AlertTitle>
                             </Alert>
@@ -325,13 +326,11 @@ export function LocationCreateForm() {
                             </Button>
                         </div>
                     </div>
-                    <DialogFooter className="flex flex-col flex-wrap gap-2 sm:flex-row sm:justify-between">
-                        <div className="flex items-center gap-2">
-                            <Button type="button" onClick={handleCreateAnother}>
-                                Create Another
-                            </Button>
-                        </div>
-                        <div className="flex items-center gap-2">
+                    <DialogFooter className="sm:justify-between">
+                        <Button type="button" onClick={handleCreateAnother}>
+                            Create Another
+                        </Button>
+                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
                             {createdLocation && (
                                 <Button
                                     type="button"

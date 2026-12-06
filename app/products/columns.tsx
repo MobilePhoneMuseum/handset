@@ -33,7 +33,16 @@ export type Product = QueryProductsQuery['product'][number];
 
 const columnHelper = createColumnHelper<DataTableFeatures, Product>();
 
+// Brand and model, as on the product page; many models have no display name, only a name.
+function getModelTitle(product: Product) {
+    const model = product.model_id;
+    return [model?.brand_id?.name, model?.display_name || model?.name].filter(Boolean).join(' ');
+}
+
 const notify: Notify = (notification) => toast.add(notification);
+
+// Underlined at rest as well as on hover, so links read as links on touch screens.
+const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
 
 function ProductRowActions({product}: { product: Product }) {
     const printer = usePrinter();
@@ -48,7 +57,7 @@ function ProductRowActions({product}: { product: Product }) {
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0 pointer-coarse:h-10 pointer-coarse:w-10">
                             <span className="sr-only">Open menu</span>
                             <HugeiconsIcon icon={MoreHorizontalIcon} className="h-4 w-4"/>
                         </Button>
@@ -117,6 +126,7 @@ export const columns = columnHelper.columns([
         ),
         enableSorting: false,
         enableHiding: false,
+        meta: {card: 'select'},
     }),
     columnHelper.accessor('id', {
         header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
@@ -125,9 +135,9 @@ export const columns = columnHelper.columns([
                 <div className="flex items-center">
                     <Link
                         href={`/product/${encodeURIComponent(row.original.id)}`}
-                        className="font-medium  underline-offset-4 hover:underline"
+                        className={`font-medium ${linkClassName}`}
                     >
-                        <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                        <span className="font-mono text-xs text-muted-foreground hidden 2xl:inline">
                             {product_slug}
                         </span>
                         <span className="font-mono">
@@ -137,34 +147,39 @@ export const columns = columnHelper.columns([
                 </div>
             );
         },
+        meta: {label: 'ID', card: 'subtitle'},
     }),
-    columnHelper.accessor((row) => row.model_id?.display_name, {
+    columnHelper.accessor(getModelTitle, {
         id: 'model',
         header: 'Model',
+        cell: ({getValue}) => (
+            <span className="block max-w-40 truncate sm:max-w-60" title={getValue() || undefined}>
+                {getValue()}
+            </span>
+        ),
+        // Not a field the products query can sort by.
+        enableSorting: false,
+        meta: {label: 'Model', card: 'title'},
     }),
     columnHelper.accessor('imei', {
         header: 'IMEI',
-        cell: ({row}) => {
-            return (
-                <div className="flex gap-2">
-          <span className="font-mono">
-            {row.original.imei}
-          </span>
-                </div>
-            );
-        },
+        enableSorting: false,
+        cell: ({row}) => (
+            <span className="block max-w-48 truncate font-mono" title={row.original.imei || undefined}>
+                {row.original.imei}
+            </span>
+        ),
+        meta: {hidePriority: 2, label: 'IMEI', card: 'field'},
     }),
     columnHelper.accessor('description', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Description"/>,
-        cell: ({row}) => {
-            return (
-                <div className="flex gap-2">
-          <span className="max-w-125 truncate font-medium">
-            {row.original.description}
-          </span>
-                </div>
-            );
-        },
+        cell: ({row}) => (
+            <span className="block max-w-75 truncate font-medium xl:max-w-125"
+                  title={row.original.description || undefined}>
+                {row.original.description}
+            </span>
+        ),
+        meta: {hidePriority: 1, label: 'Description', card: 'detail'},
     }),
     columnHelper.accessor((row) => row.location?.name, {
         id: 'location',
@@ -175,19 +190,23 @@ export const columns = columnHelper.columns([
             return (
                 <Link
                     href={`/location/${encodeURIComponent(parent.id)}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className={`block max-w-32 truncate sm:max-w-48 ${linkClassName}`}
+                    title={parent.name || undefined}
                 >
                     {parent.name || 'Unnamed parent'}
                 </Link>
             );
         },
+        meta: {hidePriority: 3, label: 'Location', card: 'field'},
     }),
     columnHelper.accessor('status', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Status"/>,
         cell: ({row}) => <StatusBadge status={row.original.status}/>,
+        meta: {label: 'Status', card: 'badge'},
     }),
     {
         id: 'actions',
         cell: ({row}) => <ProductRowActions product={row.original}/>,
+        meta: {card: 'actions'},
     },
 ]);

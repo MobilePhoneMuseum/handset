@@ -35,7 +35,7 @@ export function LocationActions({location, onParentChanged}: LocationActionsProp
 
     return (
         <>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Location actions">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Location actions">
                 <Button type="button" variant="outline" onClick={handleCopyUri}>
                     <HugeiconsIcon icon={ClipboardCopy} data-icon="inline-start"/> Copy URI
                 </Button>

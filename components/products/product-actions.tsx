@@ -31,7 +31,7 @@ export function ProductActions({product, onLocationChanged}: ProductActionsProps
 
     return (
         <>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Product actions">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Product actions">
                 <Button type="button" variant="outline" onClick={handleCopyUri}>
                     <HugeiconsIcon icon={ClipboardCopy} data-icon="inline-start"/> Copy URI
                 </Button>

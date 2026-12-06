@@ -36,7 +36,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
-import {Field, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
+import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {toast} from '@/components/ui/toast';
 import {usePrinter} from '@/hooks/use-printer';
 import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
@@ -51,7 +51,6 @@ import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 export interface CreatedProductItem {
     id: string;
@@ -358,36 +357,34 @@ export function ProductCreateForm() {
                             <div className="space-y-4">
                                 <Field>
                                     <FieldLabel htmlFor="imei-scan">IMEI / Serial Number</FieldLabel>
-                                    <Tooltip>
-                                        <TooltipTrigger>
-                                            <Input
-                                                ref={imeiInputRef}
-                                                id="imei-scan"
-                                                value={checkedImei === null ? scanImei : checkedImei}
-                                                onChange={(event) => {
-                                                    setScanImei(event.target.value);
-                                                    setImeiLookupError(null);
-                                                }}
-                                                onFocus={(event) => {
-                                                    if (checkedImei === null) event.currentTarget.select();
-                                                }}
-                                                readOnly={checkedImei !== null}
-                                                placeholder="e.g. 352093008355021"
-                                                maxLength={64}
-                                                className="font-mono"
-                                                disabled={checkedImei !== null || isCheckingImei || isSubmitting}
-                                                aria-invalid={!!imeiLookupError}
-                                                aria-describedby={imeiLookupError ? 'imei-scan-error' : undefined}
-                                                autoFocus
-                                            />
-                                            {imeiLookupError && (
-                                                <FieldError id="imei-scan-error">{imeiLookupError}</FieldError>
-                                            )}
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>Tip: You can use a barcode scanner here!</p>
-                                        </TooltipContent>
-                                    </Tooltip>
+                                    <Input
+                                        ref={imeiInputRef}
+                                        id="imei-scan"
+                                        value={checkedImei === null ? scanImei : checkedImei}
+                                        onChange={(event) => {
+                                            setScanImei(event.target.value);
+                                            setImeiLookupError(null);
+                                        }}
+                                        onFocus={(event) => {
+                                            if (checkedImei === null) event.currentTarget.select();
+                                        }}
+                                        readOnly={checkedImei !== null}
+                                        placeholder="e.g. 352093008355021"
+                                        maxLength={64}
+                                        className="font-mono"
+                                        disabled={checkedImei !== null || isCheckingImei || isSubmitting}
+                                        aria-invalid={!!imeiLookupError}
+                                        aria-describedby={imeiLookupError
+                                            ? 'imei-scan-hint imei-scan-error'
+                                            : 'imei-scan-hint'}
+                                        autoFocus
+                                    />
+                                    <FieldDescription id="imei-scan-hint">
+                                        Tip: You can use a barcode scanner here!
+                                    </FieldDescription>
+                                    {imeiLookupError && (
+                                        <FieldError id="imei-scan-error">{imeiLookupError}</FieldError>
+                                    )}
                                 </Field>
                                 {checkedImei === null ? (
                                     <div className="flex gap-2">
@@ -726,68 +723,64 @@ export function ProductCreateForm() {
                     {/*        )}*/}
                     {/*    </div>*/}
                     {/*)}*/}
-                    <div className="flex flex-col flex-wrap sm:justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <ButtonGroup>
-                                <ButtonGroupText render={<Label/>}
-                                                 className="border-input">{isPrinting ? (
-                                    <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                                ) : (
-                                    <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
-                                )}
-                                    Print Labels:
-                                </ButtonGroupText>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => handlePrintCreatedLabel(1)}
-                                    disabled={isPrinting || !isConnected}
-                                    className="px-3 bg-primary-foreground"
-                                >
-
-                                    1x
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => handlePrintCreatedLabel(2)}
-                                    disabled={isPrinting || !isConnected}
-                                    className="px-3 bg-primary-foreground"
-                                >
-                                    2x
-                                </Button>
-                            </ButtonGroup>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <ButtonGroup>
+                            <ButtonGroupText render={<Label/>}
+                                             className="border-input">{isPrinting ? (
+                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                            ) : (
+                                <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
+                            )}
+                                Print Labels:
+                            </ButtonGroupText>
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="bg-primary-foreground"
-                                onClick={() => setIsLocationDialogOpen(true)}
-                                disabled={!createdProduct}
+                                onClick={() => handlePrintCreatedLabel(1)}
+                                disabled={isPrinting || !isConnected}
+                                className="px-3 bg-primary-foreground"
                             >
-                                <HugeiconsIcon icon={Location08Icon}/>
-                                Set Location
+
+                                1x
                             </Button>
-                        </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => handlePrintCreatedLabel(2)}
+                                disabled={isPrinting || !isConnected}
+                                className="px-3 bg-primary-foreground"
+                            >
+                                2x
+                            </Button>
+                        </ButtonGroup>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="bg-primary-foreground"
+                            onClick={() => setIsLocationDialogOpen(true)}
+                            disabled={!createdProduct}
+                        >
+                            <HugeiconsIcon icon={Location08Icon}/>
+                            Set Location
+                        </Button>
                     </div>
-                    <DialogFooter className="flex flex-col flex-wrap sm:justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <Button
-                                type="button"
-                                onClick={handleCreateAnother}
-                                className="gap-1"
-                            >
-                                <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
-                                Add Another
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                onClick={() => router.push('/products')}
-                            >
-                                <HugeiconsIcon icon={HoldPhoneIcon} className="size-3.5"/>
-                                Products List
-                            </Button>
-                        </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            onClick={handleCreateAnother}
+                            className="gap-1"
+                        >
+                            <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
+                            Add Another
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => router.push('/products')}
+                        >
+                            <HugeiconsIcon icon={HoldPhoneIcon} className="size-3.5"/>
+                            Products List
+                        </Button>
                     </DialogFooter>
                     {createdProduct && <ChangeProductLocationDialog
                         productId={createdProduct.id}

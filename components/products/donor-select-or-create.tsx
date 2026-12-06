@@ -120,26 +120,28 @@ export function DonorSelectOrCreate({
     return (
         <div className={cn("relative w-full space-y-2", isOpen ? "z-50" : "z-auto")} ref={dropdownRef}>
             {selectedDonor ? (
-                <div className="flex items-center justify-between rounded border border-border bg-card p-3 shadow-xs">
-                    <div className="flex items-center gap-3">
-                        <div className="flex size-9 items-center justify-center rounded bg-primary/10 text-primary">
+                <div
+                    className="flex items-center justify-between gap-2 rounded border border-border bg-card p-3 shadow-xs">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div
+                            className="flex size-9 shrink-0 items-center justify-center rounded bg-primary/10 text-primary">
                             <HugeiconsIcon icon={UserIcon} className="size-5"/>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-medium text-foreground">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="min-w-0 wrap-anywhere font-medium text-foreground">
                                     {selectedDonor.name}
                                 </span>
                             </div>
                             {selectedDonor.linkedin_url && (
-                                <p className="text-xs text-muted-foreground font-mono">
+                                <p className="wrap-anywhere text-xs text-muted-foreground font-mono">
                                     {selectedDonor.linkedin_url}
                                 </p>
                             )}
                         </div>
                     </div>
                     {!disabled && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -156,47 +158,49 @@ export function DonorSelectOrCreate({
                 </div>
             ) : (
                 <div className="relative">
-                    <div className="relative flex items-center">
-                        <HugeiconsIcon
-                            icon={Search01Icon}
-                            className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-                        />
-                        <Input
-                            placeholder="Search existing donors or organizations..."
-                            aria-label="Search donors"
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setIsOpen(true);
-                            }}
-                            onFocus={() => setIsOpen(true)}
-                            disabled={disabled}
-                            className="h-10 pl-9 pr-24"
-                            aria-invalid={!!error}
-                        />
-                        <div className="absolute right-1 flex items-center gap-1">
+                    {/* The New Donor button sits beside the input so it can't cover the typed text. */}
+                    <div className="flex items-center gap-2">
+                        <div className="relative flex min-w-0 flex-1 items-center">
+                            <HugeiconsIcon
+                                icon={Search01Icon}
+                                className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
+                            />
+                            <Input
+                                placeholder="Search existing donors or organizations..."
+                                aria-label="Search donors"
+                                value={searchTerm}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setIsOpen(true);
+                                }}
+                                onFocus={() => setIsOpen(true)}
+                                disabled={disabled}
+                                className={cn("h-10 pl-9", searchTerm && "pr-10")}
+                                aria-invalid={!!error}
+                            />
                             {searchTerm && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon-xs"
                                     onClick={() => setSearchTerm('')}
+                                    aria-label="Clear search"
+                                    className="absolute right-1.5"
                                 >
                                     <HugeiconsIcon icon={Cancel01Icon} className="size-3.5"/>
                                 </Button>
                             )}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                onClick={() => setIsCreateOpen(true)}
-                                disabled={disabled}
-                                className="h-7 text-xs gap-1"
-                            >
-                                <HugeiconsIcon icon={Add01Icon} className="size-3"/>
-                                New Donor
-                            </Button>
                         </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsCreateOpen(true)}
+                            disabled={disabled}
+                            className="h-10 shrink-0 gap-1"
+                        >
+                            <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
+                            New Donor
+                        </Button>
                     </div>
 
                     {isOpen && (
@@ -214,15 +218,16 @@ export function DonorSelectOrCreate({
                                             key={d.id}
                                             type="button"
                                             onClick={() => handleSelect(d)}
-                                            className="flex w-full items-center justify-between rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                                            className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                         >
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex min-w-0 items-center gap-2">
                                                 <HugeiconsIcon icon={UserIcon}
-                                                               className="size-3.5 text-muted-foreground"/>
-                                                <span className="font-medium">{d.name}</span>
+                                                               className="size-3.5 shrink-0 text-muted-foreground"/>
+                                                <span className="min-w-0 font-medium">{d.name}</span>
                                             </div>
                                             {d.linkedin_url && (
-                                                <span className="text-[10px] text-muted-foreground font-mono">
+                                                <span
+                                                    className="min-w-0 truncate text-[10px] text-muted-foreground font-mono max-sm:hidden">
                                                     {d.linkedin_url}
                                                 </span>
                                             )}
@@ -232,7 +237,7 @@ export function DonorSelectOrCreate({
                                         <button
                                             type="button"
                                             onClick={() => setIsCreateOpen(true)}
-                                            className="flex w-full items-center justify-center gap-1.5 rounded p-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+                                            className="flex w-full items-center justify-center gap-1.5 rounded p-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                         >
                                             <HugeiconsIcon icon={Add01Icon} className="size-3.5"/>
                                             Don&apos;t see the donor? Create new

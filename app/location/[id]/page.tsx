@@ -309,21 +309,24 @@ function LocationPageActions({location}: {
 }
 
 function LocationSectionSkeleton({label, columnCount}: { label: string; columnCount: number }) {
-    const gridTemplateColumns = `repeat(${Math.max(columnCount, 1)}, minmax(0, 1fr))`;
+    // Phones only get the first two columns; the rest appear from sm.
+    const style = {'--skeleton-cols': `repeat(${Math.max(columnCount, 1)}, minmax(0, 1fr))`} as React.CSSProperties;
+    const gridClassName = 'grid grid-cols-2 gap-3 border-b p-3 sm:grid-cols-(--skeleton-cols)';
+    const hiddenOnPhones = (index: number) => (index >= 2 ? ' max-sm:hidden' : '');
 
     return (
         <div role="status" aria-label={label} className="overflow-hidden rounded-none border">
             <div aria-hidden="true">
-                <div className="grid gap-3 border-b p-3" style={{gridTemplateColumns}}>
+                <div className={gridClassName} style={style}>
                     {Array.from({length: columnCount}, (_, index) => (
-                        <Skeleton key={`header-${index}`} className="h-4 w-3/4 rounded-none"/>
+                        <Skeleton key={`header-${index}`} className={`h-4 w-3/4 rounded-none${hiddenOnPhones(index)}`}/>
                     ))}
                 </div>
                 {Array.from({length: 4}, (_, rowIndex) => (
-                    <div key={`row-${rowIndex}`} className="grid gap-3 border-b p-3 last:border-b-0"
-                         style={{gridTemplateColumns}}>
+                    <div key={`row-${rowIndex}`} className={`${gridClassName} last:border-b-0`} style={style}>
                         {Array.from({length: columnCount}, (_, columnIndex) => (
-                            <Skeleton key={`cell-${columnIndex}`} className="h-5 w-full rounded-none"/>
+                            <Skeleton key={`cell-${columnIndex}`}
+                                      className={`h-5 w-full rounded-none${hiddenOnPhones(columnIndex)}`}/>
                         ))}
                     </div>
                 ))}

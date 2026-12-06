@@ -183,7 +183,7 @@ export function ChangeLocationParentDialog({
                             {error && <FieldError id={errorId} role="alert">{error}</FieldError>}
                         </Field>
                     </FieldGroup>
-                    <DialogFooter className="mt-4">
+                    <DialogFooter className="mt-4 sm:flex-wrap">
                         <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}
                                 disabled={pending}>
                             Cancel

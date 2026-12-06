@@ -67,10 +67,12 @@ export function ProductSelect({selectedProduct, onChange, disabled = false, erro
     return (
         <div className={cn('relative w-full space-y-2', isOpen ? 'z-50' : 'z-auto')} ref={dropdownRef}>
             {selectedProduct ? (
-                <div className="flex items-center justify-between rounded border border-border bg-card p-3 shadow-xs">
-                    <div>
-                        <span className="font-medium text-foreground">{getLinkedProductTitle(selectedProduct)}</span>
-                        <p className="text-xs text-muted-foreground font-mono">
+                <div
+                    className="flex items-center justify-between gap-2 rounded border border-border bg-card p-3 shadow-xs">
+                    <div className="min-w-0">
+                        <span
+                            className="wrap-anywhere font-medium text-foreground">{getLinkedProductTitle(selectedProduct)}</span>
+                        <p className="wrap-anywhere text-xs text-muted-foreground font-mono">
                             {product_slug}{selectedProduct.id}
                             {selectedProduct.imei ? ` · ${selectedProduct.imei}` : ''}
                         </p>
@@ -80,6 +82,7 @@ export function ProductSelect({selectedProduct, onChange, disabled = false, erro
                             type="button"
                             variant="ghost"
                             size="sm"
+                            className="shrink-0"
                             onClick={() => {
                                 onChange(null);
                                 setIsOpen(true);
@@ -139,14 +142,16 @@ export function ProductSelect({selectedProduct, onChange, disabled = false, erro
                                             key={product.id}
                                             type="button"
                                             onClick={() => handleSelect(product)}
-                                            className="flex w-full items-center justify-between rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                                            className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11 pointer-coarse:text-sm"
                                         >
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex min-w-0 items-center gap-2">
                                                 <HugeiconsIcon icon={FlipPhoneIcon}
-                                                               className="size-3.5 text-muted-foreground"/>
-                                                <span className="font-medium">{getLinkedProductTitle(product)}</span>
+                                                               className="size-3.5 shrink-0 text-muted-foreground"/>
+                                                <span
+                                                    className="min-w-0 font-medium">{getLinkedProductTitle(product)}</span>
                                             </div>
-                                            <span className="font-mono text-[10px] text-muted-foreground">
+                                            <span
+                                                className="min-w-0 wrap-anywhere text-right font-mono text-[10px] text-muted-foreground">
                                                 #{product.id}{product.imei ? ` · ${product.imei}` : ''}
                                             </span>
                                         </button>

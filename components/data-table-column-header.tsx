@@ -32,21 +32,21 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         <div className={cn("flex items-center gap-2", className)}>
             <DropdownMenu>
                 <DropdownMenuTrigger render={
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 data-[state=open]:bg-accent"
-                    >
-                        <span>{title}</span>
-                        {column.getIsSorted() === "desc" ? (
-                            <HugeiconsIcon icon={ArrowDownIcon}/>
-                        ) : column.getIsSorted() === "asc" ? (
-                            <HugeiconsIcon icon={ArrowUpIcon}/>
-                        ) : (
-                            <HugeiconsIcon icon={ChevronsUpIcon}/>
-                        )}
-                    </Button>
-                }/>
+                                          <Button
+                                             variant="ghost"
+                                             size="sm"
+                                             className="-ml-3 h-8 pointer-coarse:h-10 data-[state=open]:bg-accent"
+                                         >
+                                             <span>{title}</span>
+                                             {column.getIsSorted() === "desc" ? (
+                                                 <HugeiconsIcon icon={ArrowDownIcon}/>
+                                             ) : column.getIsSorted() === "asc" ? (
+                                                 <HugeiconsIcon icon={ArrowUpIcon}/>
+                                             ) : (
+                                                 <HugeiconsIcon icon={ChevronsUpIcon}/>
+                                             )}
+                                         </Button>
+                                     }/>
                 <DropdownMenuContent align="start">
                     <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
                         <HugeiconsIcon icon={ArrowUpIcon}/>

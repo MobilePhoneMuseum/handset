@@ -36,6 +36,9 @@ const columnHelper = createColumnHelper<DataTableFeatures, Asset>();
 
 const notify: Notify = (notification) => toast.add(notification);
 
+// Underlined at rest as well as on hover, so links read as links on touch screens.
+const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
+
 function AssetRowActions({asset}: { asset: Asset }) {
     const printer = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -49,7 +52,7 @@ function AssetRowActions({asset}: { asset: Asset }) {
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0 pointer-coarse:h-10 pointer-coarse:w-10">
                             <span className="sr-only">Open menu</span>
                             <HugeiconsIcon icon={MoreHorizontalIcon} className="h-4 w-4"/>
                         </Button>
@@ -116,6 +119,7 @@ export const columns = columnHelper.columns([
         ),
         enableSorting: false,
         enableHiding: false,
+        meta: {card: 'select'},
     }),
     columnHelper.accessor('id', {
         header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
@@ -123,9 +127,9 @@ export const columns = columnHelper.columns([
             <div className="flex items-center">
                 <Link
                     href={`/asset/${encodeURIComponent(row.original.id)}`}
-                    className="font-medium underline-offset-4 hover:underline"
+                    className={`font-medium ${linkClassName}`}
                 >
-                    <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                    <span className="font-mono text-xs text-muted-foreground hidden 2xl:inline">
                         {asset_slug}
                     </span>
                     <span className="font-mono">
@@ -134,18 +138,32 @@ export const columns = columnHelper.columns([
                 </Link>
             </div>
         ),
+        meta: {label: 'ID', card: 'subtitle'},
     }),
     columnHelper.accessor('name', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Name"/>,
-        cell: ({row}) => <span className="max-w-75 truncate font-medium">{row.original.name || '—'}</span>,
+        cell: ({row}) => (
+            <span className="block max-w-40 truncate font-medium sm:max-w-60 lg:max-w-75"
+                  title={row.original.name || undefined}>
+                {row.original.name || '—'}
+            </span>
+        ),
+        meta: {label: 'Name', card: 'title'},
     }),
     columnHelper.accessor('type', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Type"/>,
         cell: ({row}) => row.original.type || '—',
+        meta: {hidePriority: 1, label: 'Type', card: 'field'},
     }),
     columnHelper.accessor('serial', {
         header: 'Serial',
-        cell: ({row}) => <span className="font-mono">{row.original.serial}</span>,
+        enableSorting: false,
+        cell: ({row}) => (
+            <span className="block max-w-48 truncate font-mono" title={row.original.serial || undefined}>
+                {row.original.serial}
+            </span>
+        ),
+        meta: {hidePriority: 2, label: 'Serial', card: 'field'},
     }),
     columnHelper.accessor((row) => row.location?.name, {
         id: 'location',
@@ -156,12 +174,14 @@ export const columns = columnHelper.columns([
             return (
                 <Link
                     href={`/location/${encodeURIComponent(location.id)}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className={`block max-w-32 truncate sm:max-w-48 ${linkClassName}`}
+                    title={location.name || undefined}
                 >
                     {location.name || 'Unnamed location'}
                 </Link>
             );
         },
+        meta: {hidePriority: 4, label: 'Location', card: 'field'},
     }),
     columnHelper.accessor((row) => row.product?.id, {
         id: 'product',
@@ -170,22 +190,27 @@ export const columns = columnHelper.columns([
         cell: ({row}) => {
             const product = row.original.product;
             if (!product) return <span>—</span>;
+            const title = getLinkedProductTitle(product);
             return (
                 <Link
                     href={`/product/${encodeURIComponent(product.id)}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className={`block max-w-48 truncate ${linkClassName}`}
+                    title={title}
                 >
-                    {getLinkedProductTitle(product)}
+                    {title}
                 </Link>
             );
         },
+        meta: {hidePriority: 3, label: 'Product', card: 'field'},
     }),
     columnHelper.accessor('lifecycle', {
         header: ({column}) => <DataTableColumnHeader column={column} title="Lifecycle"/>,
         cell: ({row}) => <AssetLifecycleBadge lifecycle={row.original.lifecycle}/>,
+        meta: {label: 'Lifecycle', card: 'badge'},
     }),
     {
         id: 'actions',
         cell: ({row}) => <AssetRowActions asset={row.original}/>,
+        meta: {card: 'actions'},
     },
 ]);

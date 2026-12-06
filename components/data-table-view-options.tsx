@@ -29,34 +29,35 @@ export function DataTableViewOptions<TData extends RowData>({
                     <Button
                         variant="outline"
                         size="sm"
-                        className="ml-auto hidden h-8 gap-1.5 lg:flex"
+                        aria-label="View"
+                        className="ml-auto h-8 shrink-0 gap-1.5 pointer-coarse:h-10 max-sm:aspect-square max-sm:px-0"
                     >
                         <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-4"/>
-                        View
+                        <span className="hidden sm:inline">View</span>
                     </Button>
                 }
             />
             <DropdownMenuContent align="end" className="w-[150px]">
                 <DropdownMenuGroup>
-                <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+                    <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
                     <DropdownMenuSeparator/>
-                {table
-                    .getAllColumns()
-                    .filter(
-                        (column: Column<DataTableFeatures, TData, unknown>) =>
-                            typeof column.accessorFn !== "undefined" && column.getCanHide()
-                    )
-                    .map((column: Column<DataTableFeatures, TData, unknown>) => {
-                        return (
-                            <DropdownMenuCheckboxItem
-                                key={column.id}
-                                checked={column.getIsVisible()}
-                                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                            >
-                                {column.id}
-                            </DropdownMenuCheckboxItem>
+                    {table
+                        .getAllColumns()
+                        .filter(
+                            (column: Column<DataTableFeatures, TData, unknown>) =>
+                                typeof column.accessorFn !== "undefined" && column.getCanHide()
                         )
-                    })}
+                        .map((column: Column<DataTableFeatures, TData, unknown>) => {
+                            return (
+                                <DropdownMenuCheckboxItem
+                                    key={column.id}
+                                    checked={column.getIsVisible()}
+                                    onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                                >
+                                    {column.columnDef.meta?.label ?? column.id}
+                                </DropdownMenuCheckboxItem>
+                            )
+                        })}
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

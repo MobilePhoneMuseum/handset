@@ -37,6 +37,9 @@ const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 
 const notify: Notify = (notification) => toast.add(notification);
 
+// Underlined at rest as well as on hover, so links read as links on touch screens.
+const linkClassName = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary';
+
 export function LocationRowActions({location}: { location: Location }) {
     const printer = usePrinter();
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -50,7 +53,7 @@ export function LocationRowActions({location}: { location: Location }) {
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0 pointer-coarse:h-10 pointer-coarse:w-10">
                             <span className="sr-only">Open menu</span>
                             <HugeiconsIcon icon={MoreHorizontalIcon} className="h-4 w-4"/>
                         </Button>
@@ -121,6 +124,7 @@ export function createLocationColumns(onNavigate: () => void) {
             ),
             enableSorting: false,
             enableHiding: false,
+            meta: {card: 'select'},
         }),
         columnHelper.accessor('id', {
             header: ({column}) => <DataTableColumnHeader column={column} title="ID"/>,
@@ -130,9 +134,9 @@ export function createLocationColumns(onNavigate: () => void) {
                         <Link
                             href={`/location/${encodeURIComponent(row.original.id)}`}
                             onClick={onNavigate}
-                            className="font-medium  underline-offset-4 hover:underline"
+                            className={`font-medium ${linkClassName}`}
                         >
-                            <span className="font-mono text-xs text-muted-foreground hidden lg:inline">
+                            <span className="font-mono text-xs text-muted-foreground hidden 2xl:inline">
                                 {location_slug}
                             </span>
                             <span className="font-mono">
@@ -142,6 +146,7 @@ export function createLocationColumns(onNavigate: () => void) {
                     </div>
                 );
             },
+            meta: {label: 'ID', card: 'subtitle'},
         }),
         columnHelper.accessor('name', {
             id: 'name',
@@ -150,11 +155,13 @@ export function createLocationColumns(onNavigate: () => void) {
                 <Link
                     href={`/location/${encodeURIComponent(row.original.id)}`}
                     onClick={onNavigate}
-                    className="font-medium underline-offset-4 hover:underline"
+                    className={`block max-w-40 truncate font-medium sm:max-w-60 lg:max-w-75 ${linkClassName}`}
+                    title={row.original.name || undefined}
                 >
                     {row.original.name || 'Unnamed location'}
                 </Link>
             ),
+            meta: {label: 'Name', card: 'title'},
         }),
         columnHelper.accessor((row) => row.location?.name, {
             id: 'parent',
@@ -166,18 +173,21 @@ export function createLocationColumns(onNavigate: () => void) {
                     <Link
                         href={`/location/${encodeURIComponent(parent.id)}`}
                         onClick={onNavigate}
-                        className="text-primary underline-offset-4 hover:underline"
+                        className={`block max-w-32 truncate sm:max-w-48 ${linkClassName}`}
+                        title={parent.name || undefined}
                     >
                         {parent.name || 'Unnamed parent'}
                     </Link>
                 );
             },
             enableSorting: false,
+            meta: {hidePriority: 2, label: 'Parent', card: 'field'},
         }),
         columnHelper.accessor('type', {
             header: 'Type',
             cell: ({row}) => getLocationTypeLabel(row.original.type) || '—',
             enableSorting: false,
+            meta: {hidePriority: 1, label: 'Type', card: 'field'},
         }),
         columnHelper.accessor('status', {
             header: ({column}) => <DataTableColumnHeader column={column} title="Status"/>,
@@ -186,10 +196,12 @@ export function createLocationColumns(onNavigate: () => void) {
                 const label = getLocationStatusLabel(status);
                 return <StatusBadge status={status} label={label}/>;
             },
+            meta: {label: 'Status', card: 'badge'},
         }),
         {
             id: 'actions',
             cell: ({row}) => <LocationRowActions location={row.original}/>,
+            meta: {card: 'actions'},
         },
     ]);
 }

@@ -18,12 +18,16 @@ export default function NewProductPage() {
                 icon={<HugeiconsIcon icon={HoldPhoneIcon}/>}
             >
                 <div className="flex items-center gap-2">
-                    <Link href="/products">
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
-                            Back to Products
-                        </Button>
-                    </Link>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        nativeButton={false}
+                        render={<Link href="/products"/>}
+                    >
+                        <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
+                        Back to Products
+                    </Button>
                 </div>
             </PageHeadbar>
 

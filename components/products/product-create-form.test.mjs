@@ -128,6 +128,7 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/ui/field') {
             return {
                 Field: wrapper('div'),
+                FieldDescription: wrapper('p'),
                 FieldError: wrapper('div'),
                 FieldGroup: wrapper('div'),
                 FieldLabel: wrapper('label'),

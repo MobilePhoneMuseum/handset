@@ -183,14 +183,10 @@ export default function Page() {
     return (
         <>
             <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={FlipPhoneIcon}/>}>
-                <span className="ml-3">
-                  <Link href="/products/new">
-                    <Button>
-                      <HugeiconsIcon icon={WandSparkles}/>
-                      Create New
-                    </Button>
-                  </Link>
-                </span>
+                <Button nativeButton={false} render={<Link href="/products/new"/>}>
+                    <HugeiconsIcon icon={WandSparkles} data-icon="inline-start"/>
+                    Create New
+                </Button>
             </PageHeadbar>
 
             <div>

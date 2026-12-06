@@ -144,14 +144,10 @@ export default function Page() {
     return (
         <>
             <PageHeadbar title="Assets" icon={<HugeiconsIcon icon={PackageIcon}/>}>
-                <span className="ml-3">
-                  <Link href="/assets/new">
-                    <Button>
-                      <HugeiconsIcon icon={WandSparkles}/>
-                      Create New
-                    </Button>
-                  </Link>
-                </span>
+                <Button nativeButton={false} render={<Link href="/assets/new"/>}>
+                    <HugeiconsIcon icon={WandSparkles} data-icon="inline-start"/>
+                    Create New
+                </Button>
             </PageHeadbar>
 
             <div>

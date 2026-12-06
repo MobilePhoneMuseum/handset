@@ -145,6 +145,7 @@ const requireMock = (specifier) => {
             FieldLabel: ({children, ...props}) => React.createElement('label', props, children),
         };
     }
+    if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
     if (specifier === '@/components/ui/input') {
         return {Input: (props) => React.createElement('input', props)};
     }

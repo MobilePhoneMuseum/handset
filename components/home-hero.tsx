@@ -71,11 +71,11 @@ export default function HomeHero() {
                     <SiteLogo className="size-[1em] -mr-2"/>
                     Handset
                 </h1>
-                <p className="mt-8 text-2xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">
+                <p className="mt-8 text-xl font-semibold font-mono tracking-tight text-balance sm:text-2xl">
                     A suite of tools for the <span
                     className={galanoGrotesque.className}>Mobile Phone Museum</span> librarian.
                 </p>
-                <div className="mt-6 flex justify-center gap-2">
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
                     <AppEnvBadge/>
                     <AppDbBadge/>
                 </div>

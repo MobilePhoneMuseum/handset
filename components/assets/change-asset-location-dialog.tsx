@@ -15,7 +15,6 @@ import {LocationUriPathError, parseLocationLink} from '@/lib/validations/locatio
 import {getActionableError} from '@/lib/product-location-errors';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {ArrowDown02Icon, Loading03Icon, Location08Icon} from '@hugeicons/core-free-icons';
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 type ChangeAssetLocationDialogProps = {
     open: boolean;
@@ -172,29 +171,23 @@ export function ChangeAssetLocationDialog({
                         )}
                         <Field data-invalid={Boolean(error)} data-disabled={pending}>
                             <FieldLabel htmlFor={inputId}>New Location</FieldLabel>
-                            <Tooltip>
-                                <TooltipTrigger>
-                                    <Input
-                                        ref={inputRef}
-                                        id={inputId}
-                                        value={locationLink}
-                                        onChange={(event) => {
-                                            setLocationLink(event.target.value);
-                                            setError(null);
-                                        }}
-                                        placeholder="/loc/ URI or Location ID"
-                                        disabled={pending}
-                                        aria-invalid={Boolean(error)}
-                                        aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
-                                        autoFocus
-                                    />
-                                </TooltipTrigger>
-                                <TooltipContent side="left">
-                                    <p>Tip: You can use a barcode scanner here!</p>
-                                </TooltipContent>
-                            </Tooltip>
+                            <Input
+                                ref={inputRef}
+                                id={inputId}
+                                value={locationLink}
+                                onChange={(event) => {
+                                    setLocationLink(event.target.value);
+                                    setError(null);
+                                }}
+                                placeholder="/loc/ URI or Location ID"
+                                disabled={pending}
+                                aria-invalid={Boolean(error)}
+                                aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
+                                autoFocus
+                            />
                             <FieldDescription id={descriptionId}>
-                                Accepts either {location_slug}[ID] or a numeric Location ID.
+                                Accepts either {location_slug}[ID] or a numeric Location ID. Tip: You can use a
+                                barcode scanner here!
                             </FieldDescription>
                             {error && <FieldError id={errorId} role="alert">{error}</FieldError>}
                         </Field>

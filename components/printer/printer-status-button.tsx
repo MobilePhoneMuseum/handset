@@ -14,11 +14,12 @@ export function PrinterStatusButton() {
     return (
         <>
             <SidebarMenuItem key="printer">
-                <SidebarMenuButton onClick={() => setOpen(true)}>
+                <SidebarMenuButton onClick={() => setOpen(true)} tooltip="Label Printing" className="relative">
                     <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
                     <span className="inline">Label Printing</span>
                     <span
-                        className={`size-2 rounded-full ${
+                        // In the icon-only sidebar the dot sits on the printer icon's corner.
+                        className={`size-2 rounded-full group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1 ${
                             !isSupported
                                 ? 'bg-amber-500'
                                 : isConnected

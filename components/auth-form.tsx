@@ -120,6 +120,8 @@ export default function AuthForm({
                                     name="email"
                                     type="email"
                                     placeholder="me@example.com"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
                                     value={formData.email}
                                     onChange={handleInputChange}
                                     required
@@ -129,7 +131,8 @@ export default function AuthForm({
                                 <div className="flex items-center">
                                     <FieldLabel htmlFor="password">Password</FieldLabel>
                                 </div>
-                                <Input id="password" name="password" type="password" value={formData.password}
+                                <Input id="password" name="password" type="password" autoComplete="current-password"
+                                       value={formData.password}
                                        onChange={handleInputChange} required/>
                             </Field>
                             {isOtpVisible ? (

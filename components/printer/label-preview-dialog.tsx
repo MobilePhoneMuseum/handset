@@ -141,14 +141,14 @@ export function LabelPreviewDialog<T, Content>({
                 <div className="space-y-4 py-2">
                     {/* Label SVG Preview */}
                     <div
-                        className="flex items-center justify-center rounded-none border bg-zinc-100 p-4 dark:bg-zinc-900/50 min-h-[160px] overflow-hidden">
+                        className="flex items-center justify-center rounded-none border bg-zinc-100 p-4 dark:bg-zinc-900/50 min-h-28 sm:min-h-[160px] overflow-hidden">
                         {previewError ? (
                             <p className="text-sm text-destructive" role="alert">{previewError}</p>
                         ) : previewIsLoading ? (
                             <p className="text-sm text-muted-foreground" role="status">Loading label preview…</p>
                         ) : previewSvg ? (
                             <div
-                                className="max-h-56 max-w-full shadow-md transition-all"
+                                className="max-h-40 sm:max-h-56 max-w-full shadow-md transition-all"
                                 dangerouslySetInnerHTML={{__html: previewSvg}}
                             />
                         ) : null}
@@ -164,7 +164,7 @@ export function LabelPreviewDialog<T, Content>({
                                 id="label-size"
                                 value={selectedLabelSize}
                                 onChange={(e) => setLabelSizeOverride(e.target.value as LabelSize)}
-                                className="flex h-9 w-full rounded-none border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                className="flex h-9 w-full rounded-none border border-input bg-transparent px-3 py-1 text-base md:text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             >
                                 {template.supportedSizes.map((size) => (
                                     <option key={size} value={size}>{LABEL_SIZE_LABELS[size]}</option>
@@ -212,7 +212,7 @@ export function LabelPreviewDialog<T, Content>({
                     )}
                 </div>
 
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter className="gap-2">
                     <Button
                         variant="outline"
                         onClick={() => onOpenChange(false)}

@@ -44,7 +44,7 @@ export function ConfigurationMenu() {
     return (
         <SidebarMenuItem>
             <Drawer swipeDirection="left">
-                <DrawerTrigger render={<SidebarMenuButton/>}><HugeiconsIcon
+                <DrawerTrigger render={<SidebarMenuButton tooltip="Configure Handset"/>}><HugeiconsIcon
                     icon={SlidersHorizontalIcon}
                     className="size-4"/>
                     <span>Configure Handset...</span></DrawerTrigger>
@@ -122,7 +122,7 @@ export function ConfigurationMenu() {
                             </FieldSet>
                         </FieldGroup>
                     </div>
-                    <DrawerFooter>
+                    <DrawerFooter className="pb-[calc(1rem+env(safe-area-inset-bottom))]">
                         <DrawerClose render={<Button variant="outline"/>}>Close</DrawerClose>
                     </DrawerFooter>
                 </DrawerContent>
