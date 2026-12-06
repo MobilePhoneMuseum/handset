@@ -26,6 +26,7 @@ Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, con
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const documentTitles = [];
 const ASSET_BY_ID = {name: 'asset-by-id'};
 const assetLabelTemplate = {displayName: (item) => item.name || item.id};
 const queryCalls = [];
@@ -145,6 +146,23 @@ new Function('require', 'module', 'exports', compiled)(
             };
         }
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
+        if (specifier === '@/components/query-error') {
+            return {
+                QueryError: ({
+                                 subject,
+                                 error
+                             }) => React.createElement('div', {role: 'alert'}, `Unable to load ${subject}: ${error.message}`),
+            };
+        }
+        if (specifier === '@/components/summary-card-skeleton') {
+            return {
+                SummaryCardSkeleton: ({label}) => React.createElement('div', {
+                    role: 'status',
+                    'aria-label': label
+                })
+            };
+        }
+        if (specifier === '@/hooks/use-document-title') return {useDocumentTitle: (title) => documentTitles.push(title)};
         throw new Error(`Unexpected asset page dependency: ${specifier}`);
     },
     pageModule,

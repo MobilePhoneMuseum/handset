@@ -6,6 +6,7 @@ import type {PaginationState, SortingState} from '@tanstack/react-table';
 import {DataTable} from '@/components/data-table';
 import {type Asset, columns as assetColumns} from '@/app/assets/columns';
 import {ASSETS_QUERY, LOCATION_ASSETS_QUERY} from '@/app/assets/queries';
+import {QueryError} from '@/components/query-error';
 
 function useAssetTableState() {
     const [pagination, setPagination] = React.useState<PaginationState>({pageIndex: 0, pageSize: 20});
@@ -30,11 +31,12 @@ type AssetSectionProps = {
     count: number;
     loading: boolean;
     error?: Error;
+    onRetry: () => Promise<unknown>;
     table: ReturnType<typeof useAssetTableState>;
 };
 
 // Hidden until there is something to show, like the location page's product section.
-function AssetSection({headingId, heading, assets, count, loading, error, table}: AssetSectionProps) {
+function AssetSection({headingId, heading, assets, count, loading, error, onRetry, table}: AssetSectionProps) {
     if (!loading && !error && count === 0 && assets.length === 0) return null;
 
     return (
@@ -43,9 +45,7 @@ function AssetSection({headingId, heading, assets, count, loading, error, table}
                 <h2 id={headingId} className="text-lg font-semibold">{heading}</h2>
             </div>
             {error ? (
-                <p role="alert" className="text-sm text-destructive">
-                    Unable to load assets: {error.message}
-                </p>
+                <QueryError subject="assets" error={error} onRetry={onRetry}/>
             ) : (
                 <DataTable
                     columns={assetColumns}
@@ -68,7 +68,7 @@ function AssetSection({headingId, heading, assets, count, loading, error, table}
 /** Assets recorded at a location. Key it by location ID so paging resets when the location changes. */
 export function LocationAssetsSection({locationId}: { locationId: string }) {
     const table = useAssetTableState();
-    const {data, loading, error} = useQuery(LOCATION_ASSETS_QUERY, {
+    const {data, loading, error, refetch} = useQuery(LOCATION_ASSETS_QUERY, {
         variables: {
             id: locationId,
             limit: table.pagination.pageSize,
@@ -88,6 +88,7 @@ export function LocationAssetsSection({locationId}: { locationId: string }) {
             count={location?.assets_func?.count ?? 0}
             loading={loading}
             error={error}
+            onRetry={() => refetch()}
             table={table}
         />
     );
@@ -96,7 +97,7 @@ export function LocationAssetsSection({locationId}: { locationId: string }) {
 /** Assets linked to a product. Key it by product ID so paging resets when the product changes. */
 export function ProductAssetsSection({productId}: { productId: string }) {
     const table = useAssetTableState();
-    const {data, loading, error} = useQuery(ASSETS_QUERY, {
+    const {data, loading, error, refetch} = useQuery(ASSETS_QUERY, {
         variables: {
             limit: table.pagination.pageSize,
             page: table.pagination.pageIndex + 1,
@@ -114,6 +115,7 @@ export function ProductAssetsSection({productId}: { productId: string }) {
             count={data?.asset_aggregated?.[0]?.count?.id ?? 0}
             loading={loading}
             error={error}
+            onRetry={() => refetch()}
             table={table}
         />
     );

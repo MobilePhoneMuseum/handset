@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {afterEach, describe, it} from 'node:test';
 import typescript from 'typescript';
+import {loadListUrlState} from '../../hooks/list-url-state-test-support.mjs';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -26,6 +27,7 @@ Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, con
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const listUrlState = await loadListUrlState();
 const queryCalls = [];
 const treeActiveStates = [];
 const printerCalls = [];
@@ -162,6 +164,10 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === 'next/navigation') return {useSearchParams: listUrlState.useSearchParams};
+        if (specifier === '@/hooks/use-list-url-state') return {useListUrlState: listUrlState.useListUrlState};
+        if (specifier === '@/lib/list-url-state') return {};
+        if (specifier === '@/components/query-error') return {QueryError: ({subject}) => React.createElement('p', {role: 'alert'}, `Unable to load ${subject}`)};
         if (specifier === 'next/link') return MockNextLink;
         if (specifier === '@apollo/client/react') {
             return {
@@ -236,6 +242,7 @@ const {default: Page} = pageModule.exports;
 
 afterEach(() => {
     cleanup();
+    listUrlState.setUrl('/');
     queryCalls.length = 0;
     treeActiveStates.length = 0;
     printerCalls.length = 0;
@@ -317,7 +324,7 @@ describe('Locations list and tree modes', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Select locations'}));
 
         assert.equal(screen.getByRole('button', {name: 'Print 2 Labels'}).disabled, true);
-        assert.equal(screen.getByRole('button', {name: 'Clear'}).disabled, true);
+        assert.equal(screen.getByRole('button', {name: 'Deselect All'}).disabled, true);
     });
 
     it('retains list filters, sorting, and pagination across tree switches and ignores empty selection', async () => {

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {afterEach, describe, it} from 'node:test';
 import typescript from 'typescript';
+import {loadListUrlState} from '../../hooks/list-url-state-test-support.mjs';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -26,8 +27,11 @@ Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, con
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const listUrlState = await loadListUrlState();
 const initialProducts = [{id: 'product-1'}, {id: 'product-2'}];
 const replacementProducts = [{id: 'product-3'}];
+const emptyResult = {data: {product: [], product_aggregated: []}, loading: false};
+let queryResult = emptyResult;
 let clearSelectionCalls = 0;
 let dialogProps;
 let dataTableProps;
@@ -86,11 +90,15 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === 'next/navigation') return {useSearchParams: listUrlState.useSearchParams};
+        if (specifier === '@/hooks/use-list-url-state') return {useListUrlState: listUrlState.useListUrlState};
+        if (specifier === '@/lib/list-url-state') return {};
+        if (specifier === '@/components/query-error') return {QueryError: ({subject}) => React.createElement('p', {role: 'alert'}, `Unable to load ${subject}`)};
         if (specifier === 'next/link') return ({children}) => children;
         if (specifier === '@/components/data-table') return {DataTable: MockDataTable};
         if (specifier === '@/components/data-table-toolbar') return {DataTableToolbar: MockDataTableToolbar};
         if (specifier === '@apollo/client/react') {
-            return {useQuery: () => ({data: {product: [], product_aggregated: []}, loading: false})};
+            return {useQuery: () => queryResult};
         }
         if (specifier === '@/components/page-headbar') return function MockPageHeadbar({children}) {
             return React.createElement('div', null, children);
@@ -131,10 +139,31 @@ const {default: Page} = pageModule.exports;
 
 afterEach(() => {
     cleanup();
+    listUrlState.setUrl('/');
+    queryResult = emptyResult;
     clearSelectionCalls = 0;
     dialogProps = undefined;
     dataTableProps = undefined;
     resetRowSelectionCalls = 0;
+});
+
+describe('Products list', () => {
+    it('shows when the products cannot be loaded', () => {
+        queryResult = {
+            data: undefined,
+            loading: false,
+            error: new Error('Response not successful'),
+            refetch: () => undefined
+        };
+        render(React.createElement(Page));
+        assert.equal(screen.getByRole('alert').textContent, 'Unable to load products');
+    });
+
+    it('restores the status filter and page from the URL', () => {
+        listUrlState.setUrl('/products?status=draft&page=3');
+        render(React.createElement(Page));
+        assert.deepEqual(dataTableProps.pagination, {pageIndex: 2, pageSize: 20});
+    });
 });
 
 describe('Products table selection', () => {

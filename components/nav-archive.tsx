@@ -13,6 +13,7 @@ import {FlipPhoneIcon, LandPlotIcon, PackageIcon} from "@hugeicons/core-free-ico
 import Link from "next/link"
 import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
+import {NavMenuSkeleton} from "@/components/nav-menu-skeleton"
 import * as React from "react";
 
 // A section is active on its list page and on its pages, including the singular detail routes (e.g. /product/123).
@@ -22,8 +23,12 @@ export function isSectionActive(pathname: string | null, sections: string[]) {
 }
 
 export function NavArchive({...props}) {
-    const {data: session} = useSession()
+    const {data: session, isPending} = useSession()
     const pathname = usePathname()
+
+    if (isPending) {
+        return <NavMenuSkeleton count={3} label="Archive Management" {...props}/>
+    }
 
     if (!session?.user) {
         return null

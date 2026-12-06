@@ -26,6 +26,7 @@ Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, con
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const documentTitles = [];
 const PRODUCT_BY_ID = {name: 'product-by-id'};
 const productLabelTemplate = {displayName: (item) => item.model_id?.display_name || item.id};
 const queryCalls = [];
@@ -138,6 +139,23 @@ new Function('require', 'module', 'exports', compiled)(
         }
         if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
+        if (specifier === '@/components/query-error') {
+            return {
+                QueryError: ({
+                                 subject,
+                                 error
+                             }) => React.createElement('div', {role: 'alert'}, `Unable to load ${subject}: ${error.message}`),
+            };
+        }
+        if (specifier === '@/components/summary-card-skeleton') {
+            return {
+                SummaryCardSkeleton: ({label}) => React.createElement('div', {
+                    role: 'status',
+                    'aria-label': label
+                })
+            };
+        }
+        if (specifier === '@/hooks/use-document-title') return {useDocumentTitle: (title) => documentTitles.push(title)};
         if (specifier === '@/components/assets/asset-sections') {
             return {
                 ProductAssetsSection: ({productId: linkedProductId}) => React.createElement('section', {
@@ -173,6 +191,7 @@ function setLoadedResponse() {
 
 afterEach(() => {
     cleanup();
+    documentTitles.length = 0;
     queryCalls.length = 0;
     printLabelCalls.length = 0;
     toastMessages.length = 0;
@@ -205,11 +224,23 @@ describe('Product detail page', () => {
         assert.equal(screen.queryByRole('region', {name: 'Linked assets'}), null);
     });
 
+    it('titles the page after the product once it loads', () => {
+        const loaded = productResponse;
+        productResponse = {data: undefined, loading: true, error: null};
+        const view = render(React.createElement(ProductPage));
+        assert.equal(screen.getByRole('heading', {level: 1}).textContent, 'Product');
+        assert.deepEqual(documentTitles, [undefined]);
+
+        productResponse = loaded;
+        view.rerender(React.createElement(ProductPage));
+        assert.equal(documentTitles.at(-1), 'Nokia 3310');
+    });
+
     it('does not show Actions until a product is loaded', () => {
         productResponse = {data: undefined, loading: true, error: null};
         const view = render(React.createElement(ProductPage));
         assert.equal(screen.queryByRole('button', {name: 'Actions...'}), null);
-        assert.ok(screen.getByRole('status'));
+        assert.ok(screen.getByRole('status', {name: 'Loading product'}));
 
         productResponse = {data: {product_by_id: null}, loading: false, error: null};
         view.rerender(React.createElement(ProductPage));

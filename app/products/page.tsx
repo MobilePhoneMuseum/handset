@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {PaginationState, ReactTable, SortingState} from '@tanstack/react-table';
+import type {ReactTable} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -19,6 +19,9 @@ import {ChangeProductLocationDialog} from '@/components/products/change-product-
 import {buildProductFilter} from '@/app/products/product-filter';
 import {shortUrlHost} from '@/lib/location-slug';
 import type {DataTableFeatures} from '@/components/data-table-features';
+import {QueryError} from '@/components/query-error';
+import {useListUrlState} from '@/hooks/use-list-url-state';
+import type {ListStateDefaults} from '@/lib/list-url-state';
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
@@ -79,15 +82,21 @@ function SelectionReset({table, resetKey}: {
 
 const getProductRowId = (product: Product) => product.id;
 
+const listDefaults: ListStateDefaults = {filterParam: 'status', filter: 'all', pageSize: 20, sorting: []};
+
 export default function Page() {
-    const [pagination, setPagination] = React.useState<PaginationState>({
-        pageIndex: 0,
-        pageSize: 20,
-    });
-    const [sorting, setSorting] = React.useState<SortingState>([]);
-    const [searchInput, setSearchInput] = React.useState<string>('');
-    const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
-    const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const {
+        search,
+        searchInput,
+        setSearchInput,
+        filter: statusFilter,
+        setFilter: setStatusFilter,
+        pagination,
+        onPaginationChange,
+        sorting,
+        onSortingChange,
+        reset,
+    } = useListUrlState(listDefaults);
     const [locationBatch, setLocationBatch] = React.useState<{
         productIds: string[];
         clearSelection: () => void;
@@ -95,41 +104,17 @@ export default function Page() {
 
     const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
-    React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchInput);
-        }, 350);
-        return () => clearTimeout(timer);
-    }, [searchInput]);
-
-    const handleSearchChange = (value: string) => {
-        setSearchInput(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleStatusChange = (value: string) => {
-        setStatusFilter(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleReset = () => {
-        setSearchInput('');
-        setDebouncedSearch('');
-        setStatusFilter('all');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
     const sortVariables = React.useMemo(() => {
-        if (!sorting || !Array.isArray(sorting) || sorting.length === 0) return undefined;
+        if (sorting.length === 0) return undefined;
         return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
     }, [sorting]);
 
     const filterVariables = React.useMemo(
-        () => buildProductFilter(debouncedSearch, statusFilter, shortUrlHost),
-        [debouncedSearch, statusFilter]
+        () => buildProductFilter(search, statusFilter, shortUrlHost),
+        [search, statusFilter]
     );
 
-    const {data, loading} = useQuery(GET_PRODUCTS, {
+    const {data, loading, error, refetch} = useQuery(GET_PRODUCTS, {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
@@ -143,7 +128,7 @@ export default function Page() {
     const selectionResetKey = JSON.stringify([
         pagination.pageIndex,
         pagination.pageSize,
-        debouncedSearch,
+        search,
         statusFilter,
         sortVariables,
     ]);
@@ -189,18 +174,19 @@ export default function Page() {
                 </Button>
             </PageHeadbar>
 
-            <div>
+            <div className="flex flex-col gap-4">
+                {error && <QueryError subject="products" error={error} onRetry={() => refetch()}/>}
                 <DataTable
                     columns={columns}
                     data={products}
                     getRowId={getProductRowId}
                     isLoading={loading}
                     pagination={pagination}
-                    onPaginationChange={setPagination}
+                    onPaginationChange={onPaginationChange}
                     rowCount={totalCount}
                     manualPagination
                     sorting={sorting}
-                    onSortingChange={setSorting}
+                    onSortingChange={onSortingChange}
                     manualSorting
                     toolbar={(table) => (
                         <>
@@ -209,10 +195,10 @@ export default function Page() {
                                 table={table}
                                 searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
                                 searchValue={searchInput}
-                                onSearchChange={handleSearchChange}
+                                onSearchChange={setSearchInput}
                                 statusValue={statusFilter}
-                                onStatusChange={handleStatusChange}
-                                onReset={handleReset}
+                                onStatusChange={setStatusFilter}
+                                onReset={reset}
                             />
                         </>
                     )}

@@ -76,6 +76,7 @@ new Function('require', 'module', 'exports', compiledCountCard)(
     countCardModule.exports,
 );
 const {CountCard} = countCardModule.exports;
+let sessionPending = false;
 let currentSession;
 let queryResults;
 let queryCalls;
@@ -96,7 +97,12 @@ new Function('require', 'module', 'exports', compiled)(
             };
         }
         if (specifier === '@/app/fonts') return {galanoGrotesque: {className: 'galano'}};
-        if (specifier === '@/lib/auth/auth-client') return {useSession: () => ({data: currentSession})};
+        if (specifier === '@/lib/auth/auth-client') return {
+            useSession: () => ({
+                data: currentSession,
+                isPending: sessionPending
+            })
+        };
         if (specifier === '@/components/count-card') return {CountCard};
         if (specifier === '@/components/ui/button') {
             // Mirrors Base UI: a render element replaces the <button>, keeping the button's props and children.
@@ -134,8 +140,9 @@ new Function('require', 'module', 'exports', compiled)(
 
 const {default: HomeHero} = componentModule.exports;
 
-function renderHomeHero(session, productResult, modelResult = productResult) {
+function renderHomeHero(session, productResult, modelResult = productResult, pending = false) {
     currentSession = session;
+    sessionPending = pending;
     queryResults = [productResult, modelResult];
     queryCalls = [];
     return render(React.createElement(HomeHero));
@@ -260,5 +267,12 @@ test('renders the log in call to action as one link, not a button nested in a li
     assert.equal(link.getAttribute('data-native-button'), 'false');
     assert.equal(link.querySelector('button'), null);
     assert.equal(screen.queryByRole('button'), null);
+    cleanup();
+});
+
+test('offers no log in until the session is known', () => {
+    renderHomeHero(null, {data: undefined, loading: false}, undefined, true);
+
+    assert.equal(screen.queryByRole('link', {name: 'Librarian Log In'}), null);
     cleanup();
 });

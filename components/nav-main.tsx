@@ -12,11 +12,16 @@ import {PlusSignCircleIcon, QrCodeScanIcon} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
+import {NavMenuSkeleton} from "@/components/nav-menu-skeleton"
 import * as React from "react";
 
 export function NavMain({...props}) {
-    const {data: session} = useSession()
+    const {data: session, isPending} = useSession()
     const pathname = usePathname()
+
+    if (isPending) {
+        return <NavMenuSkeleton count={2}/>
+    }
 
     if (!session?.user) {
         return null

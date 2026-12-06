@@ -31,6 +31,7 @@ function loadSummaryCard() {
     new Function('require', 'module', 'exports', summaryCardCompiled)(resolveDependency, summaryCardModule, summaryCardModule.exports);
     return summaryCardModule.exports;
 }
+
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -41,6 +42,7 @@ Object.defineProperty(globalThis, 'navigator', {value: dom.window.navigator, con
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
+const documentTitles = [];
 const queryCalls = [];
 const productColumns = ['product-columns'];
 const locationColumns = ['location-columns'];
@@ -220,6 +222,23 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/locations/location-summary-card') return loadSummaryCard();
         if (specifier === '@/lib/clipboard') return require('../../../lib/clipboard.ts');
         if (specifier === '@/lib/printer/quick-print') return require('../../../lib/printer/quick-print.ts');
+        if (specifier === '@/components/query-error') {
+            return {
+                QueryError: ({
+                                 subject,
+                                 error
+                             }) => React.createElement('div', {role: 'alert'}, `Unable to load ${subject}: ${error.message}`),
+            };
+        }
+        if (specifier === '@/components/summary-card-skeleton') {
+            return {
+                SummaryCardSkeleton: ({label}) => React.createElement('div', {
+                    role: 'status',
+                    'aria-label': label
+                })
+            };
+        }
+        if (specifier === '@/hooks/use-document-title') return {useDocumentTitle: (title) => documentTitles.push(title)};
         if (specifier === '@/components/assets/asset-sections') {
             return {
                 LocationAssetsSection: ({locationId: assetLocationId}) => React.createElement('section', {

@@ -23,6 +23,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {toast} from '@/components/ui/toast';
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip';
 import {getProductTitle} from '@/components/products/product-summary-card';
+import {QueryError} from '@/components/query-error';
 import {getLocationTitle} from '@/components/locations/location-summary-card';
 import {type ScanAction, ScanActionBar} from '@/components/scan/scan-action-bar';
 import {
@@ -134,13 +135,15 @@ export function LocationAudit({locationId}: { locationId: string }) {
             <PageHeadbar title="Audit Location" icon={<HugeiconsIcon icon={TaskDone01Icon}/>}/>
             <main className="space-y-2 p-4">
                 {loading && <p role="status">Loading location...</p>}
-                {!loading && (
+                {!loading && error && (
+                    <QueryError subject="this location" error={error} onRetry={() => Promise.all([
+                        locationQuery.refetch(),
+                        productsQuery.refetch(),
+                    ])}/>
+                )}
+                {!loading && !error && (
                     <div role="alert" className="space-y-2 text-sm text-destructive">
-                        <p>
-                            {error
-                                ? `Unable to load this location: ${error.message}`
-                                : 'This location is missing or you do not have permission to view it.'}
-                        </p>
+                        <p>This location is missing or you do not have permission to view it.</p>
                         <Link href="/locations" className="text-primary underline">Return to locations</Link>
                     </div>
                 )}

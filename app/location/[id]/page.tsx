@@ -47,6 +47,9 @@ import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {LocationAssetsSection} from '@/components/assets/asset-sections';
+import {QueryError} from '@/components/query-error';
+import {SummaryCardSkeleton} from '@/components/summary-card-skeleton';
+import {useDocumentTitle} from '@/hooks/use-document-title';
 
 const notify: Notify = (notification) => toast.add(notification);
 
@@ -142,11 +145,12 @@ export default function LocationPage() {
     const showChildrenSection = childrenQuery.loading || Boolean(childrenQuery.error) || childCount > 0 || children.length > 0;
     const showProductsSection = productsQuery.loading || Boolean(productsQuery.error) || productCount > 0 || products.length > 0;
     const locationMissing = Boolean(locationId && !locationQuery.loading && !locationQuery.error && !location);
+    useDocumentTitle(location ? getLocationTitle(location) : undefined);
 
     return (
         <>
             <PageHeadbar
-                title={(location?.type ?? 'Location') + ' - ' + (location?.name ?? '')}
+                title={location ? `${location.type ?? 'Location'} - ${getLocationTitle(location)}` : 'Location'}
                 icon={<HugeiconsIcon icon={Location08Icon}/>}
             >
                 {location && <LocationPageActions key={location.id} location={location}/>}
@@ -160,11 +164,10 @@ export default function LocationPage() {
                     onNavigate={handleLocationNavigate}
                 />
 
-                {locationQuery.loading && !location && <p role="status">Loading location...</p>}
+                {locationQuery.loading && !location && <SummaryCardSkeleton label="Loading location"/>}
                 {locationQuery.error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        Unable to load this location: {locationQuery.error.message}
-                    </p>
+                    <QueryError subject="this location" error={locationQuery.error}
+                                onRetry={() => locationQuery.refetch()}/>
                 )}
                 {locationMissing && (
                     <div role="alert" className="space-y-2 text-sm text-destructive">
@@ -185,9 +188,8 @@ export default function LocationPage() {
                                 </p>
                             </div>
                             {childrenQuery.error ? (
-                                <p role="alert" className="text-sm text-destructive">
-                                    Unable to load contained locations: {childrenQuery.error.message}
-                                </p>
+                                <QueryError subject="contained locations" error={childrenQuery.error}
+                                            onRetry={() => childrenQuery.refetch()}/>
                             ) : childrenQuery.loading ? (
                                 <LocationSectionSkeleton label="Loading contained locations"
                                                          columnCount={columns.length}/>
@@ -211,9 +213,8 @@ export default function LocationPage() {
                                 <h2 id="products-heading" className="text-lg font-semibold">Has Products...</h2>
                             </div>
                             {productsQuery.error ? (
-                                <p role="alert" className="text-sm text-destructive">
-                                    Unable to load contained products: {productsQuery.error.message}
-                                </p>
+                                <QueryError subject="contained products" error={productsQuery.error}
+                                            onRetry={() => productsQuery.refetch()}/>
                             ) : productsQuery.loading ? (
                                 <LocationSectionSkeleton label="Loading contained products"
                                                          columnCount={productColumns.length}/>

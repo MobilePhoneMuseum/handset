@@ -35,6 +35,9 @@ import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
+import {QueryError} from '@/components/query-error';
+import {SummaryCardSkeleton} from '@/components/summary-card-skeleton';
+import {useDocumentTitle} from '@/hooks/use-document-title';
 import {ProductAssetsSection} from '@/components/assets/asset-sections';
 
 const notify: Notify = (notification) => toast.add(notification);
@@ -48,11 +51,13 @@ export default function ProductPage() {
     });
     const product = productQuery.data?.product_by_id;
     const productMissing = Boolean(productId && !productQuery.loading && !productQuery.error && !product);
+    const productTitle = product ? getProductTitle(product) : undefined;
+    useDocumentTitle(productTitle);
 
     return (
         <>
             <PageHeadbar
-                title={'Product - ' + (product ? getProductTitle(product) : '')}
+                title={productTitle ? `Product - ${productTitle}` : 'Product'}
                 icon={<HugeiconsIcon icon={FlipPhoneIcon}/>}
             >
                 {product && <ProductPageActions key={product.id} product={product}/>}
@@ -67,19 +72,16 @@ export default function ProductPage() {
                         <BreadcrumbSeparator/>
                         <BreadcrumbItem>
                             <BreadcrumbPage>
-                                {product
-                                    ? getProductTitle(product)
-                                    : productQuery.loading ? 'Loading product...' : 'Product unavailable'}
+                                {productTitle ?? (productQuery.loading ? 'Loading product...' : 'Product unavailable')}
                             </BreadcrumbPage>
                         </BreadcrumbItem>
                     </BreadcrumbList>
                 </Breadcrumb>
 
-                {productQuery.loading && !product && <p role="status">Loading product...</p>}
+                {productQuery.loading && !product && <SummaryCardSkeleton label="Loading product"/>}
                 {productQuery.error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        Unable to load this product: {productQuery.error.message}
-                    </p>
+                    <QueryError subject="this product" error={productQuery.error}
+                                onRetry={() => productQuery.refetch()}/>
                 )}
                 {productMissing && (
                     <div role="alert" className="space-y-2 text-sm text-destructive">

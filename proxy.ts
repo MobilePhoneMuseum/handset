@@ -8,6 +8,7 @@ import {
     tokenCookieOptions,
     unsealTokens,
 } from "@/lib/auth/tokens";
+import {loginPath} from "@/lib/auth/redirect";
 
 // Specify protected and public routes
 const publicRoutes = ['/login', '/signup', '/'];
@@ -23,8 +24,18 @@ function clearAuthCookies(req: NextRequest, res: NextResponse) {
     return res;
 }
 
+// Comes back to the requested page after logging in.
+function loginUrl(req: NextRequest, reason?: 'expired') {
+    const params = new URLSearchParams(req.nextUrl.search);
+    // Client navigations add Next.js's cache-busting parameter, which isn't part of the page's address.
+    params.delete('_rsc');
+    const query = params.toString();
+    return new URL(loginPath(req.nextUrl.pathname + (query ? `?${query}` : ''), reason), req.nextUrl);
+}
+
+// The session had Directus tokens that no longer work, so it has expired.
 function redirectToLogin(req: NextRequest) {
-    return clearAuthCookies(req, NextResponse.redirect(new URL('/login', req.nextUrl)));
+    return clearAuthCookies(req, NextResponse.redirect(loginUrl(req, 'expired')));
 }
 
 export default async function proxy(req: NextRequest) {
@@ -34,7 +45,7 @@ export default async function proxy(req: NextRequest) {
     const session = await auth.api.getSession({headers: req.headers});
 
     if (!session?.user) {
-        return isPublicRoute ? NextResponse.next() : NextResponse.redirect(new URL('/login', req.nextUrl));
+        return isPublicRoute ? NextResponse.next() : NextResponse.redirect(loginUrl(req));
     }
 
     // Refresh the Directus token here, as server components can't set cookies.

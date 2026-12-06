@@ -52,7 +52,7 @@ const MODEL_COUNT_QUERY = parse(/* GraphQL */ `
 `) as TypedDocumentNode<ModelCountQueryResult, Record<string, never>>;
 
 export default function HomeHero() {
-    const {data: session} = useSession();
+    const {data: session, isPending} = useSession();
     const {data, loading, error} = useQuery(PRODUCT_COUNT_QUERY, {
         skip: !session?.user,
         fetchPolicy: "network-only",
@@ -87,7 +87,9 @@ export default function HomeHero() {
                                    loading={modelLoading} name="model"/>
                     </div>
                 )}
-                {!session?.user && (
+                {/* Holds the button's space until the session is known, rather than offering a log in to librarians already logged in. */}
+                {isPending && <div aria-hidden="true" className="mt-10 h-10"/>}
+                {!isPending && !session?.user && (
                     <div className="mt-10 flex items-center justify-center gap-x-6">
                         <Button render={<Link href="/login"/>} nativeButton={false} size="lg" className="gap-2">
                             <HugeiconsIcon icon={UserIcon} className="size-4"/>

@@ -85,6 +85,14 @@ const requireMock = (specifier) => {
             }],
         };
     }
+    if (specifier === '@/components/query-error') {
+        return {
+            QueryError: ({
+                             subject,
+                             error
+                         }) => React.createElement('div', {role: 'alert'}, `Unable to load ${subject}: ${error.message}`),
+        };
+    }
     if (specifier === '@/components/page-headbar') {
         return {
             __esModule: true,
@@ -399,6 +407,12 @@ describe('LocationAudit', {concurrency: false}, () => {
         rerender(React.createElement(LocationAudit, {locationId: '20'}));
         assert.equal(screen.getByRole('status').textContent, '1 of 2 confirmed present · 0 new');
         assert.ok(screen.getByRole('textbox'));
+    });
+
+    it('shows why the location could not be loaded', () => {
+        queryResults.set(productsQuery, {loading: false, error: new Error('Network unavailable')});
+        render(React.createElement(LocationAudit, {locationId: '20'}));
+        assert.equal(screen.getByRole('alert').textContent, 'Unable to load this location: Network unavailable');
     });
 
     it('marks listed products present by link or IMEI without looking them up', async () => {

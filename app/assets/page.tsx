@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {PaginationState, ReactTable, SortingState} from '@tanstack/react-table';
+import type {ReactTable} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -20,6 +20,9 @@ import {ChangeAssetLocationDialog} from '@/components/assets/change-asset-locati
 import {shortUrlHost} from '@/lib/location-slug';
 import {ASSET_LIFECYCLE_LABELS, ASSET_LIFECYCLES} from '@/lib/asset-lifecycle';
 import type {DataTableFeatures} from '@/components/data-table-features';
+import {QueryError} from '@/components/query-error';
+import {useListUrlState} from '@/hooks/use-list-url-state';
+import type {ListStateDefaults} from '@/lib/list-url-state';
 
 const lifecycleOptions = [
     {label: 'All Lifecycles', value: 'all'},
@@ -43,15 +46,21 @@ function SelectionReset({table, resetKey}: {
 
 const getAssetRowId = (asset: Asset) => asset.id;
 
+const listDefaults: ListStateDefaults = {filterParam: 'lifecycle', filter: 'all', pageSize: 20, sorting: []};
+
 export default function Page() {
-    const [pagination, setPagination] = React.useState<PaginationState>({
-        pageIndex: 0,
-        pageSize: 20,
-    });
-    const [sorting, setSorting] = React.useState<SortingState>([]);
-    const [searchInput, setSearchInput] = React.useState<string>('');
-    const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
-    const [lifecycleFilter, setLifecycleFilter] = React.useState<string>('all');
+    const {
+        search,
+        searchInput,
+        setSearchInput,
+        filter: lifecycleFilter,
+        setFilter: setLifecycleFilter,
+        pagination,
+        onPaginationChange,
+        sorting,
+        onSortingChange,
+        reset,
+    } = useListUrlState(listDefaults);
     const [locationBatch, setLocationBatch] = React.useState<{
         assetIds: string[];
         clearSelection: () => void;
@@ -59,41 +68,17 @@ export default function Page() {
 
     const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
-    React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchInput);
-        }, 350);
-        return () => clearTimeout(timer);
-    }, [searchInput]);
-
-    const handleSearchChange = (value: string) => {
-        setSearchInput(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleLifecycleChange = (value: string) => {
-        setLifecycleFilter(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleReset = () => {
-        setSearchInput('');
-        setDebouncedSearch('');
-        setLifecycleFilter('all');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
     const sortVariables = React.useMemo(() => {
         if (sorting.length === 0) return undefined;
         return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
     }, [sorting]);
 
     const filterVariables = React.useMemo(
-        () => buildAssetFilter(debouncedSearch, lifecycleFilter, shortUrlHost),
-        [debouncedSearch, lifecycleFilter]
+        () => buildAssetFilter(search, lifecycleFilter, shortUrlHost),
+        [search, lifecycleFilter]
     );
 
-    const {data, loading, error} = useQuery(ASSETS_QUERY, {
+    const {data, loading, error, refetch} = useQuery(ASSETS_QUERY, {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
@@ -107,7 +92,7 @@ export default function Page() {
     const selectionResetKey = JSON.stringify([
         pagination.pageIndex,
         pagination.pageSize,
-        debouncedSearch,
+        search,
         lifecycleFilter,
         sortVariables,
     ]);
@@ -150,23 +135,19 @@ export default function Page() {
                 </Button>
             </PageHeadbar>
 
-            <div>
-                {error && (
-                    <p role="alert" className="p-4 text-sm text-destructive">
-                        Unable to load assets: {error.message}
-                    </p>
-                )}
+            <div className="flex flex-col gap-4">
+                {error && <QueryError subject="assets" error={error} onRetry={() => refetch()}/>}
                 <DataTable
                     columns={columns}
                     data={assets}
                     getRowId={getAssetRowId}
                     isLoading={loading}
                     pagination={pagination}
-                    onPaginationChange={setPagination}
+                    onPaginationChange={onPaginationChange}
                     rowCount={totalCount}
                     manualPagination
                     sorting={sorting}
-                    onSortingChange={setSorting}
+                    onSortingChange={onSortingChange}
                     manualSorting
                     toolbar={(table) => (
                         <>
@@ -175,11 +156,11 @@ export default function Page() {
                                 table={table}
                                 searchPlaceholder="Search by ID, URI, name, type or serial..."
                                 searchValue={searchInput}
-                                onSearchChange={handleSearchChange}
+                                onSearchChange={setSearchInput}
                                 statusValue={lifecycleFilter}
-                                onStatusChange={handleLifecycleChange}
+                                onStatusChange={setLifecycleFilter}
                                 statusOptions={lifecycleOptions}
-                                onReset={handleReset}
+                                onReset={reset}
                             />
                         </>
                     )}

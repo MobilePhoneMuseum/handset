@@ -6,7 +6,7 @@ import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import {Alert, AlertTitle} from "./ui/alert";
-import {Login01Icon, UserWarning01Icon} from "@hugeicons/core-free-icons";
+import {Loading03Icon, Login01Icon, UserWarning01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {InputOTP, InputOTPGroup, InputOTPSlot} from "./ui/input-otp";
 import {AppDbBadge} from "@/components/app-db-badge";
@@ -24,6 +24,9 @@ interface AuthFormProps {
     error?: string;
     buttonText: string;
     onSubmit: (data: Data) => void;
+    /** A submission is in progress: the button shows it and further submits are ignored. */
+    pending?: boolean;
+    pendingText?: string;
     className?: string;
     showOtp?: boolean;
     providers?: SsoProvider[];
@@ -36,6 +39,8 @@ export default function AuthForm({
                                      error,
                                      buttonText,
                                      onSubmit,
+                                     pending = false,
+                                     pendingText = "Logging In...",
                                      className,
                                      showOtp,
                                      providers = [],
@@ -52,6 +57,7 @@ export default function AuthForm({
 
     const handleFormSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (pending) return;
         onSubmit(formData);
     };
 
@@ -66,9 +72,9 @@ export default function AuthForm({
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>
                 <CardHeader>
-                    <CardTitle><h1>{title || "Login to MPM Directus"}</h1></CardTitle>
+                    <CardTitle><h1>{title || "Log In"}</h1></CardTitle>
                     <CardDescription>
-                        Use <b>Directus</b> credentials, please.
+                        Use your <b>Directus</b> credentials.
                         <AppDbBadge size="sm"/>
                     </CardDescription>
                 </CardHeader>
@@ -156,7 +162,11 @@ export default function AuthForm({
                                 </Field>
                             ) : null}
                             <Field>
-                                <Button type="submit">{buttonText || "Login"}</Button>
+                                <Button type="submit" disabled={pending} aria-busy={pending}>
+                                    {pending && <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start"
+                                                               className="animate-spin"/>}
+                                    {pending ? pendingText : buttonText || "Log In"}
+                                </Button>
                             </Field>
                         </FieldGroup>
                     </form>

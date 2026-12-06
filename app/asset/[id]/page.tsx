@@ -35,6 +35,9 @@ import {LabelPreviewDialog} from '@/components/printer/label-preview-dialog';
 import {copyToClipboard} from '@/lib/clipboard';
 import type {Notify} from '@/lib/notify';
 import {quickPrintLabel} from '@/lib/printer/quick-print';
+import {QueryError} from '@/components/query-error';
+import {SummaryCardSkeleton} from '@/components/summary-card-skeleton';
+import {useDocumentTitle} from '@/hooks/use-document-title';
 
 const notify: Notify = (notification) => toast.add(notification);
 
@@ -47,11 +50,13 @@ export default function AssetPage() {
     });
     const asset = assetQuery.data?.asset_by_id;
     const assetMissing = Boolean(assetId && !assetQuery.loading && !assetQuery.error && !asset);
+    const assetTitle = asset ? getAssetTitle(asset) : undefined;
+    useDocumentTitle(assetTitle);
 
     return (
         <>
             <PageHeadbar
-                title={'Asset - ' + (asset ? getAssetTitle(asset) : '')}
+                title={assetTitle ? `Asset - ${assetTitle}` : 'Asset'}
                 icon={<HugeiconsIcon icon={PackageIcon}/>}
             >
                 {asset && <AssetPageActions key={asset.id} asset={asset}/>}
@@ -66,19 +71,15 @@ export default function AssetPage() {
                         <BreadcrumbSeparator/>
                         <BreadcrumbItem>
                             <BreadcrumbPage>
-                                {asset
-                                    ? getAssetTitle(asset)
-                                    : assetQuery.loading ? 'Loading asset...' : 'Asset unavailable'}
+                                {assetTitle ?? (assetQuery.loading ? 'Loading asset...' : 'Asset unavailable')}
                             </BreadcrumbPage>
                         </BreadcrumbItem>
                     </BreadcrumbList>
                 </Breadcrumb>
 
-                {assetQuery.loading && !asset && <p role="status">Loading asset...</p>}
+                {assetQuery.loading && !asset && <SummaryCardSkeleton label="Loading asset"/>}
                 {assetQuery.error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        Unable to load this asset: {assetQuery.error.message}
-                    </p>
+                    <QueryError subject="this asset" error={assetQuery.error} onRetry={() => assetQuery.refetch()}/>
                 )}
                 {assetMissing && (
                     <div role="alert" className="space-y-2 text-sm text-destructive">

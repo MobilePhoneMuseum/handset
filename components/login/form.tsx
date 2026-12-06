@@ -18,72 +18,63 @@ interface LoginFormProps {
     providers?: SsoProvider[];
     disableDefault?: boolean;
     initialError?: string;
+    /** A path on this site to go to after logging in. */
+    redirectTo?: string;
 }
 
-export default function LoginForm({providers = [], disableDefault, initialError = ''}: LoginFormProps) {
+export default function LoginForm({
+                                      providers = [],
+                                      disableDefault,
+                                      initialError = '',
+                                      redirectTo = '/'
+                                  }: LoginFormProps) {
     const router = useRouter();
     const apolloClient = useApolloClient();
     const [error, setError] = useState(initialError);
     const [showOtp, setShowOtp] = useState(false);
+    const [pending, setPending] = useState(false);
 
     const handleFormSubmit = async (data: Data) => {
         setError('');
-        await toast.promise(
-            new Promise<{ name: string }>(async (resolve, reject) => {
-                try {
-                    const result = await authClient.signIn.credentials({
-                        email: data.email || '',
-                        password: data.password || '',
-                        otp: data.otp,
-                    });
-
-                    if (result?.error) {
-                        const err = result.error;
-                        const errMsg = err.message || 'Unknown error occurred; please try again';
-                        const errCode = err.code;
-
-                        if (errCode === 'INVALID_OTP') {
-                            setShowOtp(true);
-                        } else {
-                            setError(errMsg);
-                        }
-                        reject(errMsg);
-                        return;
-                    }
-
-                    // Soft navigation keeps the Apollo cache; drop anything cached for the previous user.
-                    clearAccessToken();
-                    await apolloClient.clearStore();
-                    resolve({name: "Log in"});
-                    router.push('/');
-                    router.refresh();
-                } catch (err) {
-                    const {message, code} = (err ?? {}) as { message?: string; code?: string };
-                    const errMsg = message || 'Unknown error occurred; please try again';
-                    const errCode = code;
-                    if (errCode === 'INVALID_OTP') {
-                        setShowOtp(true);
-                    } else {
-                        setError(errMsg);
-                    }
-                    reject(errMsg);
-                }
-            }),
-            {
-                loading: "Logging in...",
-                success: "Logged in",
-                error: (err: string) => `Log in failed: ${err}`,
+        setPending(true);
+        try {
+            const result = await authClient.signIn.credentials({
+                email: data.email || '',
+                password: data.password || '',
+                otp: data.otp,
+            });
+            if (result?.error) {
+                handleError(result.error);
+                return;
             }
-        );
+
+            // Soft navigation keeps the Apollo cache; drop anything cached for the previous user.
+            clearAccessToken();
+            await apolloClient.clearStore();
+            toast.add({type: 'success', description: 'Logged in'});
+            router.push(redirectTo);
+            router.refresh();
+        } catch (err) {
+            handleError((err ?? {}) as { message?: string; code?: string });
+        }
+    };
+
+    // Errors show once, in the form; an OTP request just reveals the OTP field. On success the button stays busy
+    // until the next page replaces this one.
+    const handleError = ({message, code}: { message?: string; code?: string }) => {
+        setPending(false);
+        if (code === 'INVALID_OTP') setShowOtp(true);
+        else setError(message || 'Unknown error occurred; please try again');
     };
 
     return (
         <AuthForm
-            title="Log In to MPM Directus"
+            title="Log In"
             error={error}
             showOtp={showOtp}
             onSubmit={handleFormSubmit}
-            buttonText={showOtp ? "Verify & Login" : "Login"}
+            pending={pending}
+            buttonText={showOtp ? "Verify & Log In" : "Log In"}
             providers={providers}
             disableDefault={disableDefault}
         />

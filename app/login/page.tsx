@@ -2,14 +2,18 @@ import LoginForm from "@/components/login/form";
 import type {Metadata} from "next";
 import {getSsoConfig} from "@/lib/auth/sso-providers";
 import {ssoErrorMessage} from "@/lib/auth/sso";
+import {safeRedirectPath} from "@/lib/auth/redirect";
 
 export const metadata: Metadata = {
-    title: "Directus Login",
+    title: "Log In",
     description: "Log in to Handset.",
 };
 
-export default async function Page({searchParams}: { searchParams: Promise<{ error?: string }> }) {
-    const [{providers, disableDefault}, {error}] = await Promise.all([getSsoConfig(), searchParams]);
+export default async function Page({searchParams}: {
+    searchParams: Promise<{ error?: string; next?: string; reason?: string }>
+}) {
+    const [{providers, disableDefault}, {error, next, reason}] = await Promise.all([getSsoConfig(), searchParams]);
+    const initialError = reason === 'expired' ? 'Your session has expired. Log in again to carry on.' : ssoErrorMessage(error);
 
     return (
         // Fills the layout's content area rather than the viewport, which would always scroll under the site header.
@@ -18,7 +22,8 @@ export default async function Page({searchParams}: { searchParams: Promise<{ err
                 <LoginForm
                     providers={providers}
                     disableDefault={disableDefault}
-                    initialError={ssoErrorMessage(error)}
+                    initialError={initialError}
+                    redirectTo={safeRedirectPath(next)}
                 />
             </div>
         </div>

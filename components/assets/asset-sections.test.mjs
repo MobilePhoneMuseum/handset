@@ -67,6 +67,14 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/components/data-table') return {DataTable: MockDataTable};
         if (specifier === '@/app/assets/columns') return {columns: assetColumns};
         if (specifier === '@/app/assets/queries') return {ASSETS_QUERY, LOCATION_ASSETS_QUERY};
+        if (specifier === '@/components/query-error') {
+            return {
+                QueryError: ({
+                                 subject,
+                                 error
+                             }) => React.createElement('div', {role: 'alert'}, `Unable to load ${subject}: ${error.message}`),
+            };
+        }
         throw new Error(`Unexpected asset sections dependency: ${specifier}`);
     },
     componentModule,

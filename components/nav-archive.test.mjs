@@ -28,6 +28,7 @@ const SidebarMenuButton = ({render, isActive, tooltip, children}) => React.clone
     'data-active': isActive ? '' : undefined,
     'data-tooltip': tooltip,
 }, children);
+let sessionState = {data: {user: {id: 'librarian'}}, isPending: false};
 const componentModule = {exports: {}};
 
 new Function('require', 'module', 'exports', compiled)(
@@ -49,7 +50,10 @@ new Function('require', 'module', 'exports', compiled)(
             default: ({href, children, ...props}) => React.createElement('a', {href, ...props}, children),
         };
         if (specifier === 'next/navigation') return {usePathname: () => currentPathname};
-        if (specifier === '@/lib/auth/auth-client') return {useSession: () => ({data: {user: {id: 'librarian'}}})};
+        if (specifier === '@/lib/auth/auth-client') return {useSession: () => sessionState};
+        if (specifier === '@/components/nav-menu-skeleton') {
+            return {NavMenuSkeleton: ({count, label}) => React.createElement('div', {'data-skeleton': count}, label)};
+        }
         throw new Error(`Unexpected dependency: ${specifier}`);
     },
     componentModule,
@@ -84,4 +88,12 @@ test('links to Assets and marks it active on asset pages', () => {
 
     assert.match(markup, /<a href="\/assets\/" data-active="" data-tooltip="Assets">/);
     assert.match(markup, /<a href="\/products\/" data-tooltip="Products">/);
+});
+
+test('shows placeholders while the session loads', () => {
+    sessionState = {data: null, isPending: true};
+    const markup = renderToStaticMarkup(React.createElement(NavArchive));
+    sessionState = {data: {user: {id: 'librarian'}}, isPending: false};
+
+    assert.equal(markup, '<div data-skeleton="3">Archive Management</div>');
 });

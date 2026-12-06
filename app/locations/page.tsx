@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {OnChangeFn, PaginationState, SortingState} from '@tanstack/react-table';
+import {useSearchParams} from 'next/navigation';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
@@ -17,54 +17,47 @@ import {LocationTree} from './location-tree';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
+import {QueryError} from '@/components/query-error';
+import {useListUrlState} from '@/hooks/use-list-url-state';
+import type {ListStateDefaults} from '@/lib/list-url-state';
 
 type LocationView = 'list' | 'tree';
 
+const listDefaults: ListStateDefaults = {
+    filterParam: 'status',
+    filter: 'all',
+    pageSize: 20,
+    sorting: [{id: 'name', desc: false}],
+};
+
 export default function Page() {
-    const [viewMode, setViewMode] = React.useState<LocationView>('list');
-    const [pagination, setPagination] = React.useState<PaginationState>({
-        pageIndex: 0,
-        pageSize: 20,
-    });
-    const [sorting, setSorting] = React.useState<SortingState>([{id: 'name', desc: false}]);
-    const [searchInput, setSearchInput] = React.useState<string>('');
-    const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
-    const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const searchParams = useSearchParams();
+    const viewMode: LocationView = searchParams.get('view') === 'tree' ? 'tree' : 'list';
+    const {
+        search,
+        searchInput,
+        setSearchInput,
+        filter: statusFilter,
+        setFilter: setStatusFilter,
+        pagination,
+        onPaginationChange,
+        sorting,
+        onSortingChange,
+        reset,
+    } = useListUrlState(listDefaults);
     const {isConnected, isPrinting, printBatchLabels} = usePrinter();
 
-    React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchInput);
-        }, 350);
-        return () => clearTimeout(timer);
-    }, [searchInput]);
-
-    const handleSearchChange = (value: string) => {
-        setSearchInput(value);
-        if (!value) setDebouncedSearch('');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleStatusChange = (value: string) => {
-        setStatusFilter(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleReset = () => {
-        setSearchInput('');
-        setDebouncedSearch('');
-        setStatusFilter('all');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
-        setSorting(updater);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
+    const setViewMode = (view: LocationView) => {
+        const params = new URLSearchParams(window.location.search);
+        if (view === 'list') params.delete('view');
+        else params.set('view', view);
+        const query = params.toString();
+        window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname);
     };
 
     const filterVariables = React.useMemo(
-        () => buildLocationFilterVariables(null, debouncedSearch, statusFilter),
-        [debouncedSearch, statusFilter],
+        () => buildLocationFilterVariables(null, search, statusFilter),
+        [search, statusFilter],
     );
 
     const sortVariables = React.useMemo(() => {
@@ -78,7 +71,7 @@ export default function Page() {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
-            search: debouncedSearch.trim() || undefined,
+            search: search.trim() || undefined,
             filter: filterVariables,
             sort: sortVariables,
         },
@@ -86,13 +79,7 @@ export default function Page() {
         notifyOnNetworkStatusChange: true,
     });
 
-    const resetFilters = React.useCallback(() => {
-        setSearchInput('');
-        setDebouncedSearch('');
-        setStatusFilter('all');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    }, []);
-    const columns = React.useMemo(() => createLocationColumns(resetFilters), [resetFilters]);
+    const columns = React.useMemo(() => createLocationColumns(reset), [reset]);
 
     const locations = locationsQuery.data?.archive_location ?? [];
     const totalCount = locationsQuery.data?.archive_location_aggregated?.[0]?.count?.id ?? 0;
@@ -166,69 +153,66 @@ export default function Page() {
                 <div id="locations-list-view" hidden={viewMode !== 'list'}>
                     <div className="flex flex-col gap-4">
                         {locationsQuery.error && (
-                            <p role="alert" className="text-sm text-destructive">
-                                Unable to load locations: {locationsQuery.error.message}
-                            </p>
+                            <QueryError subject="locations" error={locationsQuery.error}
+                                        onRetry={() => locationsQuery.refetch()}/>
                         )}
 
-                        {!locationsQuery.error && (
-                            <DataTable
-                                columns={columns}
-                                data={locations}
-                                getRowId={(location) => location.id}
-                                isLoading={locationsQuery.loading}
-                                pagination={pagination}
-                                onPaginationChange={setPagination}
-                                rowCount={totalCount}
-                                manualPagination
-                                sorting={sorting}
-                                onSortingChange={handleSortingChange}
-                                manualSorting
-                                toolbar={(table) => (
-                                    <DataTableToolbar
-                                        table={table}
-                                        searchPlaceholder="Search locations..."
-                                        searchValue={searchInput}
-                                        onSearchChange={handleSearchChange}
-                                        statusValue={statusFilter}
-                                        onStatusChange={handleStatusChange}
-                                        statusOptions={[
-                                            {label: 'All Statuses', value: 'all'},
-                                            {label: 'Published', value: 'published'},
-                                            {label: 'Draft', value: 'draft'},
-                                            {label: 'Deleted', value: 'deleted'},
-                                        ]}
-                                        onReset={handleReset}
-                                    />
-                                )}
-                                renderBatchActions={(selectedLocations, clearSelection) => (
-                                    <>
-                                        <Button
-                                            size="sm"
-                                            onClick={() => handleBatchPrint(selectedLocations, clearSelection)}
-                                            disabled={isPrinting}
-                                            className="gap-1.5"
-                                        >
-                                            {isPrinting ? (
-                                                <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
-                                            ) : (
-                                                <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
-                                            )}
-                                            Print {selectedLocations.length} Label
-                                            {selectedLocations.length > 1 ? 's' : ''}
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={clearSelection}
-                                            disabled={isPrinting}
-                                        >
-                                            Clear
-                                        </Button>
-                                    </>
-                                )}
-                            />
-                        )}
+                        <DataTable
+                            columns={columns}
+                            data={locations}
+                            getRowId={(location) => location.id}
+                            isLoading={locationsQuery.loading}
+                            pagination={pagination}
+                            onPaginationChange={onPaginationChange}
+                            rowCount={totalCount}
+                            manualPagination
+                            sorting={sorting}
+                            onSortingChange={onSortingChange}
+                            manualSorting
+                            toolbar={(table) => (
+                                <DataTableToolbar
+                                    table={table}
+                                    searchPlaceholder="Search locations..."
+                                    searchValue={searchInput}
+                                    onSearchChange={setSearchInput}
+                                    statusValue={statusFilter}
+                                    onStatusChange={setStatusFilter}
+                                    statusOptions={[
+                                        {label: 'All Statuses', value: 'all'},
+                                        {label: 'Published', value: 'published'},
+                                        {label: 'Draft', value: 'draft'},
+                                        {label: 'Deleted', value: 'deleted'},
+                                    ]}
+                                    onReset={reset}
+                                />
+                            )}
+                            renderBatchActions={(selectedLocations, clearSelection) => (
+                                <>
+                                    <Button
+                                        size="sm"
+                                        onClick={() => handleBatchPrint(selectedLocations, clearSelection)}
+                                        disabled={isPrinting}
+                                        className="gap-1.5"
+                                    >
+                                        {isPrinting ? (
+                                            <HugeiconsIcon icon={Loading03Icon} className="size-4 animate-spin"/>
+                                        ) : (
+                                            <HugeiconsIcon icon={PrinterIcon} className="size-4"/>
+                                        )}
+                                        Print {selectedLocations.length} Label
+                                        {selectedLocations.length > 1 ? 's' : ''}
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={clearSelection}
+                                        disabled={isPrinting}
+                                    >
+                                        Deselect All
+                                    </Button>
+                                </>
+                            )}
+                        />
                     </div>
                 </div>
             </div>
