@@ -153,3 +153,23 @@ const savedPrinter = createLocalConfigurationOption<SavedPrinter | null>(
 /** The printer this browser last connected to, reconnected automatically on the next visit. */
 export const getSavedPrinter = savedPrinter.get
 export const setSavedPrinter = savedPrinter.set
+
+export type RememberedLocation = { id: string; name: string | null; slug: string | null; type: string | null }
+
+const lastLocation = createLocalConfigurationOption<RememberedLocation | null>(
+    "LAST_LOCATION",
+    null,
+    (value): value is RememberedLocation | null => value === null || (
+        typeof value === "object"
+        && typeof (value as RememberedLocation).id === "string"
+        && (value as RememberedLocation).id !== ""
+    ),
+    "LAST_LOCATION must be null or a location",
+)
+
+/**
+ * The location of the last Product or Asset registered on this device, suggested for the next one. Read with the
+ * getter after mount rather than a hook: each read parses a fresh object, which useSyncExternalStore can't snapshot.
+ */
+export const getLastLocation = lastLocation.get
+export const setLastLocation = lastLocation.set

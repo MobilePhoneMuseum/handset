@@ -311,3 +311,28 @@ export async function lookupLocationById(client: ApolloClient, id: LocationId) {
 
     return result.data?.archive_location_by_id ?? null;
 }
+
+export type LocationSelectItem = {
+    id: LocationId;
+    name: string | null;
+    slug: string | null;
+    type: string | null;
+    status?: string | null;
+    location?: { id: LocationId; name: string | null } | null;
+};
+
+export const SEARCH_LOCATIONS = parse(/* GraphQL */ `
+    query SearchLocations($search: String, $limit: Int) {
+        archive_location(search: $search, limit: $limit, sort: ["name"]) {
+            id
+            name
+            slug
+            type
+            status
+            location {
+                id
+                name
+            }
+        }
+    }
+`) as TypedDocumentNode<{ archive_location: LocationSelectItem[] }, { search?: string; limit?: number }>;

@@ -217,7 +217,7 @@ describe('ChangeAssetLocationDialog', {concurrency: false}, () => {
             }
         }]);
         assert.deepEqual(invalidationCalls, [[assetClient, ['asset-1', 'asset-2']]]);
-        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location', slug: undefined, type: undefined}]);
         assert.equal(screen.queryByRole('dialog'), null);
     });
 
@@ -402,7 +402,7 @@ describe('ChangeAssetLocationDialog', {concurrency: false}, () => {
             data: {location: {id: 'loc-1'}},
         });
         assert.deepEqual(invalidationCalls, [[assetClient, 'asset-1']]);
-        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location', slug: undefined, type: undefined}]);
         assert.equal(toastCalls[0].type, 'success');
         assert.match(toastCalls[0].description, /New Location/);
     });

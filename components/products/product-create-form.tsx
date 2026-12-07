@@ -40,7 +40,15 @@ import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/com
 import {toast} from '@/components/ui/toast';
 import {printerNotConnected} from '@/lib/printer/quick-print';
 import {usePrinter} from '@/hooks/use-printer';
-import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
+import {
+    getLabelAutoprint,
+    getLastLocation,
+    type RememberedLocation,
+    setLastLocation,
+    useLabelAutoprintEnabled,
+} from '@/hooks/use-local-configuration';
+import {type LocationSelectItem, lookupLocationById} from '@/app/locations/location-queries';
+import {getLocationTitle, LocationSelect} from '@/components/locations/location-select';
 import {CREATE_PRODUCT, LOOKUP_PRODUCT_BY_IMEI} from '@/app/products/new/queries';
 import {productFormSchema, type ProductFormValues, productImeiSchema,} from '@/lib/validations/product';
 import {type ModelItem, ModelSelectOrCreate,} from '@/components/products/model-select-or-create';
@@ -78,6 +86,25 @@ export interface CreatedProductItem {
         name?: string | null;
         slug?: string | null;
     } | null;
+    location?: {
+        id: string;
+        name?: string | null;
+        slug?: string | null;
+        type?: string | null;
+    } | null;
+}
+
+function emptyFormValues(location: RememberedLocation | null): ProductFormValues {
+    return {
+        model: null,
+        donor_id: null,
+        location,
+        imei: '',
+        description: '',
+        note: '',
+        status: 'published',
+        image_reference: null,
+    };
 }
 
 const statusItems = {
@@ -125,21 +152,43 @@ export function ProductCreateForm() {
         create_product_item: CreatedProductItem;
     }>(CREATE_PRODUCT);
 
+    // True while the selected location is the one remembered from the last Product or Asset, not picked for this one.
+    const [isLocationSuggested, setIsLocationSuggested] = React.useState(false);
+
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues: {
-            model: null,
-            donor_id: null,
-            imei: '',
-            description: '',
-            note: '',
-            status: 'published',
-            image_reference: null,
-        },
+        defaultValues: emptyFormValues(null),
     });
 
     const selectedModel = form.watch('model') as ModelItem | null;
     const selectedDonor = form.watch('donor_id') as DonorItem | null;
+    const selectedLocation = form.watch('location') as LocationSelectItem | null;
+
+    // localStorage isn't readable while rendering on the server, so the suggestion is applied after mount. It goes in
+    // as the form's defaults, so a suggested location doesn't count as an unsaved change.
+    React.useEffect(() => {
+        const remembered = getLastLocation();
+        if (!remembered) return;
+
+        form.reset(emptyFormValues(remembered));
+        setIsLocationSuggested(true);
+
+        // The location may have been deleted or hidden since; drop the suggestion if so.
+        let active = true;
+        void lookupLocationById(apolloClient, remembered.id).then((location) => {
+            if (!active || location) return;
+            if (getLastLocation()?.id === remembered.id) setLastLocation(null);
+            if ((form.getValues('location') as LocationSelectItem | null)?.id === remembered.id) {
+                form.reset({...form.getValues(), location: null});
+                setIsLocationSuggested(false);
+            }
+        }).catch(() => {
+            // Offline or a server error says nothing about the location, so keep suggesting it.
+        });
+        return () => {
+            active = false;
+        };
+    }, [apolloClient, form]);
 
     const continueWithImei = (imei: string) => {
         setCheckedImei(imei);
@@ -201,12 +250,17 @@ export function ProductCreateForm() {
         window.scrollTo(0, 0);
     };
 
-    const handleModelChange = (_modelId: string, model?: ModelItem | null) => {
-        form.setValue('model', model || null, {shouldValidate: true});
+    const handleModelChange = (model: ModelItem | null) => {
+        form.setValue('model', model, {shouldValidate: true});
     };
 
-    const handleDonorChange = (_donorId: string, donor?: DonorItem | null) => {
-        form.setValue('donor_id', donor || null, {shouldValidate: true});
+    const handleDonorChange = (donor: DonorItem | null) => {
+        form.setValue('donor_id', donor, {shouldValidate: true});
+    };
+
+    const handleLocationChange = (location: LocationSelectItem | null) => {
+        form.setValue('location', location, {shouldValidate: true, shouldDirty: true});
+        setIsLocationSuggested(false);
     };
 
     const onSubmit = async (values: ProductFormValues) => {
@@ -221,6 +275,9 @@ export function ProductCreateForm() {
                         // This can be removed if (when) we change to the REST API instead.
                         model_id: {id: values.model.id, slug: values.model.slug},
                         donor_id: values.donor_id ? {id: values.donor_id.id} : undefined,
+                        location: values.location
+                            ? {id: values.location.id, slug: (values.location as LocationSelectItem).slug ?? undefined}
+                            : undefined,
                         imei: checkedImei || undefined,
                         description: values.description?.trim() || undefined,
                         note: values.note?.trim() || undefined,
@@ -243,7 +300,18 @@ export function ProductCreateForm() {
                     description: `Product #${created.id} registered successfully`,
                 });
                 setCreatedProduct(created);
-                setCreatedProductLocation(null);
+                setCreatedProductLocation(created.location ? {
+                    id: created.location.id,
+                    name: created.location.name ?? null,
+                } : null);
+                // The next product starts where this one went, or with no suggestion if it had no location.
+                const chosen = values.location as LocationSelectItem | null | undefined;
+                setLastLocation(chosen ? {
+                    id: chosen.id,
+                    name: chosen.name ?? null,
+                    slug: chosen.slug ?? null,
+                    type: chosen.type ?? null,
+                } : null);
                 setIsLocationDialogOpen(false);
                 setIsSuccessDialogOpen(true);
                 if (getLabelAutoprint()) {
@@ -314,15 +382,9 @@ export function ProductCreateForm() {
         setDuplicateProduct(null);
         setIsDuplicateDialogOpen(false);
         isCheckingImeiRef.current = false;
-        form.reset({
-            model: null,
-            donor_id: null,
-            imei: '',
-            description: '',
-            note: '',
-            status: 'published',
-            image_reference: null,
-        });
+        const remembered = getLastLocation();
+        form.reset(emptyFormValues(remembered));
+        setIsLocationSuggested(remembered !== null);
         // Scroll back to the top of the form, ready for the next one.
         window.scrollTo(0, 0);
     };
@@ -427,7 +489,7 @@ export function ProductCreateForm() {
                         className={`min-w-0 border-0 p-0 transition-opacity xl:flex-1 ${checkedImei === null ? 'opacity-50' : 'opacity-100'}`}
                     >
                         {/* Section 1: Model */}
-                        <Card className="rounded-none border-border shadow-xs overflow-visible relative z-30 xl:h-full">
+                        <Card className="rounded-none border-border shadow-xs xl:h-full">
                             <CardHeader className="pb-3">
                                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                     <HugeiconsIcon icon={FlipPhoneIcon} className="size-4 text-primary"/>
@@ -441,7 +503,6 @@ export function ProductCreateForm() {
                             <CardContent>
                                 <Field>
                                     <ModelSelectOrCreate
-                                        value={selectedModel?.id}
                                         onChange={handleModelChange}
                                         selectedModel={selectedModel}
                                         disabled={checkedImei === null || isSubmitting}
@@ -458,7 +519,7 @@ export function ProductCreateForm() {
                     className={`min-w-0 space-y-6 border-0 p-0 transition-opacity ${checkedImei === null ? 'opacity-50' : 'opacity-100'}`}
                 >
                     {/* Section 2: Donor */}
-                    <Card className="rounded-none border-border shadow-xs overflow-visible relative z-20">
+                    <Card className="rounded-none border-border shadow-xs">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                 <HugeiconsIcon icon={UserIcon} className="size-4 text-primary"/>
@@ -472,7 +533,6 @@ export function ProductCreateForm() {
                             <FieldGroup className="gap-4">
                                 <Field>
                                     <DonorSelectOrCreate
-                                        value={selectedDonor?.id}
                                         onChange={handleDonorChange}
                                         selectedDonor={selectedDonor}
                                         disabled={checkedImei === null || isSubmitting}
@@ -484,14 +544,15 @@ export function ProductCreateForm() {
                     </Card>
 
                     {/* Section 3: Product */}
-                    <Card className="rounded-none border-border shadow-xs overflow-visible relative z-10">
+                    <Card className="rounded-none border-border shadow-xs">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                 <HugeiconsIcon icon={BadgeInfoIcon} className="size-4 text-primary"/>
                                 Physical Inventory Details
                             </CardTitle>
                             <CardDescription>
-                                Set the publication status and record the product’s physical condition.
+                                Set the publication status, record the product’s physical condition, and where it is
+                                stored.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -549,12 +610,42 @@ export function ProductCreateForm() {
                                         <FieldError>{form.formState.errors.note.message}</FieldError>
                                     )}
                                 </Field>
+
+                                {/* Sub-card: Location */}
+                                <Card
+                                    className="rounded-none border-border bg-muted/30 shadow-none">
+                                    <CardHeader className="pb-3">
+                                        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                                            <HugeiconsIcon icon={Location08Icon} className="size-4 text-primary"/>
+                                            Location
+                                        </CardTitle>
+                                        <CardDescription>
+                                            Where this product will be stored. Optional - you can also set it after
+                                            registering.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <Field>
+                                            <LocationSelect
+                                                selectedLocation={selectedLocation}
+                                                onChange={handleLocationChange}
+                                                disabled={checkedImei === null || isSubmitting}
+                                                error={form.formState.errors.location?.message as string | undefined}
+                                            />
+                                            {isLocationSuggested && selectedLocation && (
+                                                <FieldDescription>
+                                                    Remembered from last time - <b>you might want to change this!</b>
+                                                </FieldDescription>
+                                            )}
+                                        </Field>
+                                    </CardContent>
+                                </Card>
                             </FieldGroup>
                         </CardContent>
                     </Card>
 
                     {/* Section 4: Specimen Photography */}
-                    <Card className="rounded-none border-border shadow-xs overflow-visible relative z-0">
+                    <Card className="rounded-none border-border shadow-xs">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                 <HugeiconsIcon icon={Camera01Icon} className="size-4 text-primary"/>
@@ -690,6 +781,16 @@ export function ProductCreateForm() {
                         <DialogDescription>
                             What would you like to do next?
                         </DialogDescription>
+                        <p className="flex items-center gap-1.5 text-sm" data-testid="created-location">
+                            <HugeiconsIcon icon={Location08Icon} className="size-4 shrink-0 text-muted-foreground"/>
+                            {createdProductLocation ? (
+                                <span>
+                                    Recorded to <strong>{getLocationTitle(createdProductLocation)}</strong>
+                                </span>
+                            ) : (
+                                <span className="text-muted-foreground">No location recorded yet.</span>
+                            )}
+                        </p>
                     </DialogHeader>
 
                     {/*{createdProduct && (*/}
@@ -767,7 +868,7 @@ export function ProductCreateForm() {
                             disabled={!createdProduct}
                         >
                             <HugeiconsIcon icon={Location08Icon}/>
-                            Set Location
+                            {createdProductLocation ? 'Change Location' : 'Set Location'}
                         </Button>
                     </div>
                     <DialogFooter>
@@ -793,7 +894,11 @@ export function ProductCreateForm() {
                         currentLocation={createdProductLocation}
                         open={isLocationDialogOpen}
                         onOpenChange={setIsLocationDialogOpen}
-                        onLocationChanged={setCreatedProductLocation}
+                        onLocationChanged={(location) => {
+                            setCreatedProductLocation({id: location.id, name: location.name});
+                            // Where it was moved to is where the next one probably goes.
+                            setLastLocation(location);
+                        }}
                     />}
                 </DialogContent>
             </Dialog>

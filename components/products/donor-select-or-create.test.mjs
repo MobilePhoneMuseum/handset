@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {afterEach, beforeEach, describe, it} from 'node:test';
 import typescript from 'typescript';
+import {createFakeEntityCombobox} from '../entity-combobox-test-support.mjs';
 import * as productValidation from '../../lib/validations/product.ts';
 
 const require = createRequire(import.meta.url);
@@ -32,6 +33,8 @@ const client = {};
 const mutationCalls = [];
 const invalidatedClients = [];
 const createdDonors = [];
+const queryCalls = [];
+let donorResults = [];
 
 function wrapper(tag) {
     function MockWrapper({children, ...props}) {
@@ -57,7 +60,13 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@apollo/client/react') {
             return {
                 useApolloClient: () => client,
-                useQuery: () => ({data: undefined, loading: false}),
+                useQuery: (query, options) => {
+                    queryCalls.push({query, options});
+                    return options.skip ? {data: undefined, loading: false} : {
+                        data: {donor: donorResults},
+                        loading: false
+                    };
+                },
                 useMutation: () => [async (options) => {
                     mutationCalls.push(options);
                     return {data: {create_donor_item: {id: 'donor-1', ...options.variables.data}}};
@@ -93,6 +102,7 @@ new Function('require', 'module', 'exports', compiled)(
                 FieldLabel: wrapper('label'),
             };
         }
+        if (specifier === '@/components/entity-combobox') return {EntityCombobox: createFakeEntityCombobox(React)};
         if (specifier === '@/components/ui/toast') return {toast: {add: () => undefined}};
         if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
         if (specifier === '@/app/products/new/queries') return {CREATE_DONOR: {}, SEARCH_DONORS: {}};
@@ -187,13 +197,84 @@ describe('CreateDonorDialog', {concurrency: false}, () => {
     });
 });
 
-describe('DonorSelectOrCreate', () => {
+describe('DonorSelectOrCreate', {concurrency: false}, () => {
+    const ada = {id: 'donor-9', name: 'Ada Lovelace', linkedin_url: 'https://linkedin.com/in/ada'};
+    let changes;
+
+    function renderPicker(props = {}) {
+        render(React.createElement(DonorSelectOrCreate, {
+            selectedDonor: null,
+            onChange: (donor) => changes.push(donor),
+            ...props,
+        }));
+    }
+
+    beforeEach(() => {
+        changes = [];
+        donorResults = [ada];
+        mutationCalls.length = 0;
+        queryCalls.length = 0;
+    });
+
     afterEach(() => {
         cleanup();
     });
 
     it('labels the donor search input', () => {
-        render(React.createElement(DonorSelectOrCreate, {onChange: () => undefined}));
+        renderPicker();
         assert.ok(screen.getByRole('textbox', {name: 'Search donors'}));
+    });
+
+    it('searches donors that are not deleted, only once opened', () => {
+        renderPicker();
+        assert.equal(queryCalls.at(-1).options.skip, true);
+
+        fireEvent.focus(screen.getByRole('textbox', {name: 'Search donors'}));
+        assert.deepEqual(queryCalls.at(-1).options.variables, {
+            search: undefined,
+            limit: 20,
+            filter: {status: {_neq: 'deleted'}},
+        });
+    });
+
+    it('selects an existing donor', () => {
+        renderPicker();
+        fireEvent.focus(screen.getByRole('textbox', {name: 'Search donors'}));
+        fireEvent.click(screen.getByRole('button', {name: /Ada Lovelace/}));
+
+        assert.deepEqual(changes, [ada]);
+    });
+
+    it('shows the selected donor and clears it with Change', () => {
+        renderPicker({selectedDonor: ada});
+        assert.match(document.body.textContent, /Ada Lovelace/);
+        assert.match(document.body.textContent, /linkedin\.com\/in\/ada/);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Change'}));
+        assert.deepEqual(changes, [null]);
+    });
+
+    it('opens the create dialog with the typed name, then selects the donor it creates', async () => {
+        renderPicker();
+        fireEvent.change(screen.getByRole('textbox', {name: 'Search donors'}), {target: {value: 'Jane Doe'}});
+        fireEvent.click(screen.getByRole('button', {name: 'New Donor'}));
+
+        assert.ok(screen.getByRole('heading', {name: 'Create New Donor'}));
+        assert.equal(screen.getByPlaceholderText('e.g. Ben Wood, Jane Doe').value, 'Jane Doe');
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Create Donor'}));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        assert.equal(mutationCalls.length, 1);
+        assert.equal(changes[0]?.id, 'donor-1');
+        assert.equal(changes[0]?.name, 'Jane Doe');
+        assert.equal(screen.queryByRole('heading', {name: 'Create New Donor'}), null);
+    });
+
+    it('cannot start a new donor while disabled', () => {
+        renderPicker({disabled: true});
+        assert.equal(screen.getByRole('button', {name: 'New Donor'}).disabled, true);
     });
 });

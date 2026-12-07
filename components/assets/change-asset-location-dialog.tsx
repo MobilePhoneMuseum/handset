@@ -1,14 +1,18 @@
 'use client';
 
 import {useApolloClient, useMutation} from '@apollo/client/react';
-import {ChangeItemLocationDialog, type LocationSubject} from '@/components/change-item-location-dialog';
+import {
+    ChangeItemLocationDialog,
+    type LocationSubject,
+    type LocationSummary
+} from '@/components/change-item-location-dialog';
 import {CHANGE_ASSET_LOCATION, CHANGE_ASSET_LOCATIONS} from '@/app/assets/change-asset-location';
 import {invalidateAssetCache} from '@/lib/apollo/asset-cache';
 
 type ChangeAssetLocationDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onLocationChanged?: (location: { id: string; name: string | null }) => void;
+    onLocationChanged?: (location: LocationSummary) => void;
 } & (
     | { assetId: string; currentLocation: { id: string; name: string | null } | null; assetIds?: never }
     | { assetIds: string[]; assetId?: never; currentLocation?: never }

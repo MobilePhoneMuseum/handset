@@ -33,6 +33,8 @@ const printCalls = [];
 const toastCalls = [];
 const autoprintSubscribers = new Set();
 let mutationHandler;
+let locationLookupHandler = async (id) => ({id});
+let changeLocationTo = null;
 let printHandler;
 let printerConnected;
 let printerPrinting;
@@ -41,6 +43,7 @@ const product = {
     imei: null,
     model_id: {id: 'model-1', name: 'Test Model', display_name: 'Test Model', brand_id: {name: 'Test Brand'}},
 };
+const shelf = {id: 'loc-9', name: 'Shelf 9', slug: 'shelf-9', type: 'shelf'};
 const client = {query: async () => ({data: {product: []}})};
 const componentModule = {exports: {}};
 
@@ -157,6 +160,8 @@ new Function('require', 'module', 'exports', compiled)(
         if (specifier === '@/hooks/use-local-configuration') {
             return {
                 getLabelAutoprint: () => dom.window.localStorage.getItem('LABEL_AUTOPRINT') === 'true',
+                getLastLocation: () => JSON.parse(dom.window.localStorage.getItem('LAST_LOCATION') ?? 'null'),
+                setLastLocation: (value) => dom.window.localStorage.setItem('LAST_LOCATION', JSON.stringify(value)),
                 useLabelAutoprintEnabled: () => React.useSyncExternalStore(
                     (subscriber) => {
                         autoprintSubscribers.add(subscriber);
@@ -176,7 +181,7 @@ new Function('require', 'module', 'exports', compiled)(
             return {
                 ModelSelectOrCreate: ({onChange}) => React.createElement('button', {
                     type: 'button',
-                    onClick: () => onChange('model-1', {id: 'model-1', slug: 'test-model', name: 'Test Model'}),
+                    onClick: () => onChange({id: 'model-1', slug: 'test-model', name: 'Test Model'}),
                 }, 'Select Test Model'),
             };
         }
@@ -198,7 +203,31 @@ new Function('require', 'module', 'exports', compiled)(
             };
         }
         if (specifier === '@/components/products/change-product-location-dialog') {
-            return {ChangeProductLocationDialog: () => null};
+            return {
+                ChangeProductLocationDialog: ({onLocationChanged}) => React.createElement('button', {
+                    type: 'button',
+                    onClick: () => onLocationChanged(changeLocationTo),
+                }, 'Mock scan location'),
+            };
+        }
+        if (specifier === '@/app/locations/location-queries') {
+            return {lookupLocationById: (_client, id) => locationLookupHandler(id)};
+        }
+        if (specifier === '@/components/locations/location-select') {
+            return {
+                getLocationTitle: (location) => location.name || `Location ${location.id}`,
+                LocationSelect: ({selectedLocation, onChange}) => React.createElement(React.Fragment, null,
+                    React.createElement('output', {'data-testid': 'selected-location'}, selectedLocation?.id ?? ''),
+                    React.createElement('button', {
+                        type: 'button',
+                        onClick: () => onChange(shelf),
+                    }, 'Pick Shelf'),
+                    React.createElement('button', {
+                        type: 'button',
+                        onClick: () => onChange(null),
+                    }, 'Remove location'),
+                ),
+            };
         }
         if (specifier === '../ui/button-group') return {ButtonGroup: wrapper('div'), ButtonGroupText: wrapper('span')};
         if (specifier === '@/components/ui/label') return {Label: wrapper('label')};
@@ -386,5 +415,142 @@ describe('ProductCreateForm submission guards', {concurrency: false}, () => {
         assert.equal(screen.getByLabelText('Publication Status').tagName, 'BUTTON');
         assert.equal(screen.getByLabelText('Physical Condition & Distinctive Traits').tagName, 'TEXTAREA');
         assert.equal(screen.getByLabelText('Internal Notes').tagName, 'TEXTAREA');
+    });
+});
+
+describe('ProductCreateForm location', {concurrency: false}, () => {
+    const remember = (location) => dom.window.localStorage.setItem('LAST_LOCATION', JSON.stringify(location));
+    const remembered = () => JSON.parse(dom.window.localStorage.getItem('LAST_LOCATION') ?? 'null');
+    const selected = () => screen.getByTestId('selected-location').textContent;
+
+    async function register() {
+        fireEvent.click(screen.getByRole('button', {name: 'Skip'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Select Test Model'}));
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Register Product'}));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
+    async function renderForm() {
+        await act(async () => {
+            render(React.createElement(ProductCreateForm));
+        });
+    }
+
+    beforeEach(() => {
+        dom.window.localStorage.clear();
+        mutationCalls.length = 0;
+        toastCalls.length = 0;
+        printerConnected = true;
+        printerPrinting = false;
+        printHandler = async () => true;
+        locationLookupHandler = async (id) => ({id});
+        changeLocationTo = null;
+        mutationHandler = async ({variables}) => ({
+            data: {
+                create_product_item: {
+                    ...product,
+                    location: variables.data.location ? {...shelf, id: variables.data.location.id} : null,
+                },
+            },
+        });
+    });
+
+    afterEach(() => {
+        cleanup();
+        dom.window.localStorage.clear();
+    });
+
+    it('starts without a location when none is remembered', async () => {
+        await renderForm();
+        assert.equal(selected(), '');
+        assert.equal(screen.queryByText(/Remembered from last time/), null);
+    });
+
+    it('suggests the remembered location without counting it as an unsaved change', async () => {
+        remember(shelf);
+        await renderForm();
+
+        assert.equal(selected(), 'loc-9');
+        assert.ok(screen.getByText(/Remembered from last time/));
+        assert.equal(screen.getByTestId('unsaved-guard').dataset.active, 'false');
+    });
+
+    it('drops a remembered location that no longer exists', async () => {
+        remember(shelf);
+        locationLookupHandler = async () => null;
+        await renderForm();
+
+        assert.equal(selected(), '');
+        assert.equal(remembered(), null);
+        assert.equal(screen.queryByText(/Remembered from last time/), null);
+    });
+
+    it('keeps the suggestion if the check fails', async () => {
+        remember(shelf);
+        locationLookupHandler = async () => {
+            throw new Error('offline');
+        };
+        await renderForm();
+
+        assert.equal(selected(), 'loc-9');
+        assert.deepEqual(remembered(), shelf);
+    });
+
+    it('registers the product at the suggested location and says so in the dialog', async () => {
+        remember(shelf);
+        await renderForm();
+        await register();
+
+        assert.deepEqual(mutationCalls[0].variables.data.location, {id: 'loc-9', slug: 'shelf-9'});
+        assert.match(screen.getByTestId('created-location').textContent, /Recorded to\s*Shelf 9/);
+        assert.ok(screen.getByRole('button', {name: 'Change Location'}));
+        assert.deepEqual(remembered(), shelf);
+    });
+
+    it('sends no location, and forgets the remembered one, when it is removed', async () => {
+        remember(shelf);
+        await renderForm();
+        fireEvent.click(screen.getByRole('button', {name: 'Remove location'}));
+        assert.equal(screen.queryByText(/Remembered from last time/), null);
+        await register();
+
+        assert.equal(mutationCalls[0].variables.data.location, undefined);
+        assert.match(screen.getByTestId('created-location').textContent, /No location recorded yet/);
+        assert.ok(screen.getByRole('button', {name: 'Set Location'}));
+        assert.equal(remembered(), null);
+    });
+
+    it('remembers a location chosen by hand for the next product', async () => {
+        await renderForm();
+        fireEvent.click(screen.getByRole('button', {name: 'Pick Shelf'}));
+        await register();
+        assert.deepEqual(remembered(), shelf);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Dismiss dialog'}));
+        assert.equal(selected(), 'loc-9');
+        assert.ok(screen.getByText(/Remembered from last time/));
+    });
+
+    it('starts the next product with no location after one registered without', async () => {
+        await renderForm();
+        await register();
+        fireEvent.click(screen.getByRole('button', {name: 'Dismiss dialog'}));
+
+        assert.equal(selected(), '');
+    });
+
+    it('suggests a location set from the success dialog for the next product', async () => {
+        await renderForm();
+        await register();
+        changeLocationTo = {id: 'loc-3', name: 'Drawer 3', slug: 'drawer-3', type: 'drawer'};
+        fireEvent.click(screen.getByRole('button', {name: 'Mock scan location'}));
+
+        assert.match(screen.getByTestId('created-location').textContent, /Recorded to\s*Drawer 3/);
+        assert.deepEqual(remembered(), changeLocationTo);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Dismiss dialog'}));
+        assert.equal(selected(), 'loc-3');
     });
 });

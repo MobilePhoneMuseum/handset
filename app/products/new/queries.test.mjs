@@ -28,6 +28,7 @@ const schema = buildSchema(`
         image_front: String
         model_id: Model
         donor_id: Donor
+        location: Location
     }
 
     type Model {
@@ -41,6 +42,13 @@ const schema = buildSchema(`
     type Brand {
         id: ID
         name: String
+    }
+
+    type Location {
+        id: ID
+        name: String
+        slug: String
+        type: String
     }
 
     type Donor {

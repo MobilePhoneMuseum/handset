@@ -1,14 +1,18 @@
 'use client';
 
 import {useApolloClient, useMutation} from '@apollo/client/react';
-import {ChangeItemLocationDialog, type LocationSubject} from '@/components/change-item-location-dialog';
+import {
+    ChangeItemLocationDialog,
+    type LocationSubject,
+    type LocationSummary
+} from '@/components/change-item-location-dialog';
 import {CHANGE_PRODUCT_LOCATION, CHANGE_PRODUCT_LOCATIONS} from '@/app/products/change-product-location';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
 
 type ChangeProductLocationDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onLocationChanged?: (location: { id: string; name: string | null }) => void;
+    onLocationChanged?: (location: LocationSummary) => void;
 } & (
     | { productId: string; currentLocation: { id: string; name: string | null } | null; productIds?: never }
     | { productIds: string[]; productId?: never; currentLocation?: never }

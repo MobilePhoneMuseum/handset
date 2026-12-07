@@ -4,11 +4,11 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {afterEach, beforeEach, describe, it} from 'node:test';
 import typescript from 'typescript';
+import {createFakeEntityCombobox} from '../entity-combobox-test-support.mjs';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
-const source = await readFile(new URL('./product-select.tsx', import.meta.url), 'utf8');
-const compiled = typescript.transpileModule(source, {
+const transpile = async (path) => typescript.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), {
     compilerOptions: {
         esModuleInterop: true,
         jsx: typescript.JsxEmit.ReactJSX,
@@ -16,6 +16,7 @@ const compiled = typescript.transpileModule(source, {
         target: typescript.ScriptTarget.ES2020,
     },
 }).outputText;
+const compiled = await transpile('./product-select.tsx');
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost'});
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -43,44 +44,42 @@ const MockInput = React.forwardRef(function MockInput(props, ref) {
 });
 
 const componentModule = {exports: {}};
-new Function('require', 'module', 'exports', compiled)(
-    (specifier) => {
-        if (specifier === 'react') return React;
-        if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
-        if (specifier === '@apollo/client/react') {
-            return {
-                useQuery: (query, options) => {
-                    queryCalls.push({query, options});
-                    return options.skip ? {data: undefined, loading: false} : response;
-                },
-            };
-        }
-        if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
-        if (specifier === '@hugeicons/core-free-icons') return new Proxy({}, {get: () => ({})});
-        if (specifier === '@/components/ui/button') {
-            return {Button: ({children, ...props}) => React.createElement('button', props, children)};
-        }
-        if (specifier === '@/components/ui/input') return {Input: MockInput};
-        if (specifier === '@/components/ui/field') {
-            return {FieldError: ({children}) => React.createElement('div', {role: 'alert'}, children)};
-        }
-        if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
-        if (specifier === '@/lib/location-slug') return {product_slug: 'i.mpm.ax/pr/', shortUrlHost: 'i.mpm.ax'};
-        if (specifier === '@/app/products/product-filter') {
-            return {buildProductFilter: (search, status, host) => ({search, status, host})};
-        }
-        if (specifier === '@/app/assets/queries') return {SEARCH_PRODUCTS_FOR_ASSET};
-        if (specifier === '@/components/products/product-summary-card') {
-            return {
-                getProductTitle: (product) => [product.model_id?.brand_id?.name, product.model_id?.display_name]
-                    .filter(Boolean).join(' ') || `Product ${product.id}`,
-            };
-        }
-        throw new Error(`Unexpected product select dependency: ${specifier}`);
-    },
-    componentModule,
-    componentModule.exports,
-);
+const mockRequire = (specifier) => {
+    if (specifier === 'react') return React;
+    if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+    if (specifier === '@apollo/client/react') {
+        return {
+            useQuery: (query, options) => {
+                queryCalls.push({query, options});
+                return options.skip ? {data: undefined, loading: false} : response;
+            },
+        };
+    }
+    if (specifier === '@hugeicons/react') return {HugeiconsIcon: () => null};
+    if (specifier === '@hugeicons/core-free-icons') return new Proxy({}, {get: () => ({})});
+    if (specifier === '@/components/ui/button') {
+        return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+    }
+    if (specifier === '@/components/ui/input') return {Input: MockInput};
+    if (specifier === '@/components/ui/field') {
+        return {FieldError: ({children}) => React.createElement('div', {role: 'alert'}, children)};
+    }
+    if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
+    if (specifier === '@/lib/location-slug') return {product_slug: 'i.mpm.ax/pr/', shortUrlHost: 'i.mpm.ax'};
+    if (specifier === '@/app/products/product-filter') {
+        return {buildProductFilter: (search, status, host) => ({search, status, host})};
+    }
+    if (specifier === '@/app/assets/queries') return {SEARCH_PRODUCTS_FOR_ASSET};
+    if (specifier === '@/components/entity-combobox') return {EntityCombobox: createFakeEntityCombobox(React)};
+    if (specifier === '@/components/products/product-summary-card') {
+        return {
+            getProductTitle: (product) => [product.model_id?.brand_id?.name, product.model_id?.display_name]
+                .filter(Boolean).join(' ') || `Product ${product.id}`,
+        };
+    }
+    throw new Error(`Unexpected product select dependency: ${specifier}`);
+};
+new Function('require', 'module', 'exports', compiled)(mockRequire, componentModule, componentModule.exports);
 const {ProductSelect} = componentModule.exports;
 
 function Harness({initialProduct = null, disabled, error}) {
@@ -124,8 +123,8 @@ describe('ProductSelect', {concurrency: false}, () => {
             filter: {search: '', status: 'all', host: 'i.mpm.ax'},
             limit: 20,
         });
-        assert.ok(screen.getByRole('button', {name: 'Nokia 3310 #12 · 356938035643809'}));
-        assert.ok(screen.getByRole('button', {name: 'Product 13 #13'}));
+        assert.ok(screen.getByRole('button', {name: /Nokia 3310\s*#12 · 356938035643809/}));
+        assert.ok(screen.getByRole('button', {name: /Product 13\s*#13/}));
 
         fireEvent.change(screen.getByRole('textbox', {name: 'Search products'}), {target: {value: 'nokia'}});
         await act(async () => {

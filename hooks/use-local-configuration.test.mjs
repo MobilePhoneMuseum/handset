@@ -37,6 +37,8 @@ new Function('require', 'module', 'exports', compiled)(
 const {
     getLabelAutoprint,
     getLabelSize,
+    getLastLocation,
+    setLastLocation,
     useCurrentLabelSize,
     useLabelAutoprint,
     useLabelAutoprintEnabled,
@@ -242,4 +244,24 @@ test('stores the Audit Mode IMEI marking option separately, defaulting to off', 
     assert.equal(window.localStorage.getItem('AUDIT_MARK_IMEI_SCANS'), 'true');
     assert.equal(enabled.current, true);
     assert.equal(window.localStorage.getItem(storageKey), null);
+});
+
+test('remembers the last location and rejects invalid stored values', () => {
+    const shelf = {id: '9', name: 'Shelf 9', slug: 'shelf-9', type: 'shelf'};
+    assert.equal(getLastLocation(), null);
+
+    setLastLocation(shelf);
+    assert.deepEqual(getLastLocation(), shelf);
+    assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('LAST_LOCATION')), shelf);
+
+    dom.window.localStorage.setItem('LAST_LOCATION', JSON.stringify({id: ''}));
+    assert.equal(getLastLocation(), null);
+    dom.window.localStorage.setItem('LAST_LOCATION', JSON.stringify({name: 'No ID'}));
+    assert.equal(getLastLocation(), null);
+    dom.window.localStorage.setItem('LAST_LOCATION', '{broken');
+    assert.equal(getLastLocation(), null);
+
+    setLastLocation(shelf);
+    setLastLocation(null);
+    assert.equal(getLastLocation(), null);
 });

@@ -55,7 +55,15 @@ import {ProductSelect} from '@/components/assets/product-select';
 import {AssetTypeCombobox} from '@/components/assets/asset-type-combobox';
 import {ChangeAssetLocationDialog} from '@/components/assets/change-asset-location-dialog';
 import {usePrinter} from '@/hooks/use-printer';
-import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
+import {
+    getLabelAutoprint,
+    getLastLocation,
+    type RememberedLocation,
+    setLastLocation,
+    useLabelAutoprintEnabled,
+} from '@/hooks/use-local-configuration';
+import {type LocationSelectItem, lookupLocationById} from '@/app/locations/location-queries';
+import {getLocationTitle, LocationSelect} from '@/components/locations/location-select';
 import {getAccessToken} from '@/lib/auth/access-token';
 import {invalidateAssetCache} from '@/lib/apollo/asset-cache';
 import {assetLabelTemplate} from '@/lib/printer/label-templates';
@@ -75,16 +83,19 @@ import {
     type ProductSelectItem,
 } from '@/app/assets/queries';
 
-const defaultValues: AssetFormValues = {
-    name: '',
-    type: '',
-    serial: '',
-    lifecycle: DEFAULT_ASSET_LIFECYCLE,
-    is_museum_article: false,
-    description: '',
-    product: null,
-    reference_photo: null,
-};
+function emptyFormValues(location: RememberedLocation | null): AssetFormValues {
+    return {
+        name: '',
+        type: '',
+        serial: '',
+        lifecycle: DEFAULT_ASSET_LIFECYCLE,
+        is_museum_article: false,
+        description: '',
+        product: null,
+        location,
+        reference_photo: null,
+    };
+}
 
 export function AssetCreateForm() {
     const router = useRouter();
@@ -110,12 +121,42 @@ export function AssetCreateForm() {
     const [isLocationDialogOpen, setIsLocationDialogOpen] = React.useState(false);
     const [isImageUploading, setIsImageUploading] = React.useState(false);
 
+    // True while the selected location is the one remembered from the last Product or Asset, not picked for this one.
+    const [isLocationSuggested, setIsLocationSuggested] = React.useState(false);
+
     const form = useForm<AssetFormValues>({
         resolver: zodResolver(assetFormSchema),
-        defaultValues,
+        defaultValues: emptyFormValues(null),
     });
     const {errors} = form.formState;
     const selectedProduct = form.watch('product') as ProductSelectItem | null;
+    const selectedLocation = form.watch('location') as LocationSelectItem | null;
+
+    // localStorage isn't readable while rendering on the server, so the suggestion is applied after mount. It goes in
+    // as the form's defaults, so a suggested location doesn't count as an unsaved change.
+    React.useEffect(() => {
+        const remembered = getLastLocation();
+        if (!remembered) return;
+
+        form.reset(emptyFormValues(remembered));
+        setIsLocationSuggested(true);
+
+        // The location may have been deleted or hidden since; drop the suggestion if so.
+        let active = true;
+        void lookupLocationById(apolloClient, remembered.id).then((location) => {
+            if (!active || location) return;
+            if (getLastLocation()?.id === remembered.id) setLastLocation(null);
+            if ((form.getValues('location') as LocationSelectItem | null)?.id === remembered.id) {
+                form.reset({...form.getValues(), location: null});
+                setIsLocationSuggested(false);
+            }
+        }).catch(() => {
+            // Offline or a server error says nothing about the location, so keep suggesting it.
+        });
+        return () => {
+            active = false;
+        };
+    }, [apolloClient, form]);
     const isLocked = checkedSerial === null || isSubmitting;
 
     const continueWithSerial = (serial: string) => {
@@ -176,6 +217,11 @@ export function AssetCreateForm() {
         window.scrollTo(0, 0);
     };
 
+    const handleLocationChange = (location: LocationSelectItem | null) => {
+        form.setValue('location', location, {shouldValidate: true, shouldDirty: true});
+        setIsLocationSuggested(false);
+    };
+
     const onSubmit = async (values: AssetFormValues) => {
         if (checkedSerial === null || values.serial !== checkedSerial) return;
         if (createdAsset || isImageUploading) return;
@@ -190,7 +236,15 @@ export function AssetCreateForm() {
             void invalidateAssetCache(apolloClient);
             toast.add({type: 'success', description: `Asset #${created.id} registered successfully`});
             setCreatedAsset(created);
-            setCreatedAssetLocation(null);
+            setCreatedAssetLocation(created.location ? {id: created.location.id, name: created.location.name} : null);
+            // The next asset starts where this one went, or with no suggestion if it had no location.
+            const chosen = values.location as LocationSelectItem | null | undefined;
+            setLastLocation(chosen ? {
+                id: chosen.id,
+                name: chosen.name ?? null,
+                slug: chosen.slug ?? null,
+                type: chosen.type ?? null,
+            } : null);
             setIsLocationDialogOpen(false);
             if (getLabelAutoprint()) {
                 void handlePrintCreatedLabel(2, created);
@@ -242,7 +296,9 @@ export function AssetCreateForm() {
         setSerialLookupError(null);
         setDuplicateAsset(null);
         isCheckingSerialRef.current = false;
-        form.reset(defaultValues);
+        const remembered = getLastLocation();
+        form.reset(emptyFormValues(remembered));
+        setIsLocationSuggested(remembered !== null);
         window.scrollTo(0, 0);
     };
 
@@ -344,7 +400,7 @@ export function AssetCreateForm() {
                         disabled={isLocked}
                         className={`min-w-0 border-0 p-0 transition-opacity xl:flex-1 ${checkedSerial === null ? 'opacity-50' : 'opacity-100'}`}
                     >
-                        <Card className="rounded-none border-border shadow-xs overflow-visible relative z-30 xl:h-full">
+                        <Card className="rounded-none border-border shadow-xs xl:h-full">
                             <CardHeader className="pb-3">
                                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                     <HugeiconsIcon icon={FlipPhoneIcon} className="size-4 text-primary"/>
@@ -378,7 +434,7 @@ export function AssetCreateForm() {
                                 Asset Details
                             </CardTitle>
                             <CardDescription>
-                                Describe the item so it can be recognised on the shelf.
+                                Describe the item so it can be recognised on the shelf, and record where it is stored.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -460,6 +516,35 @@ export function AssetCreateForm() {
                                     />
                                     {errors.description && <FieldError>{errors.description.message}</FieldError>}
                                 </Field>
+
+                                {/* Sub-card: Location */}
+                                <Card className="rounded-none border-border bg-muted/30 shadow-none">
+                                    <CardHeader className="pb-3">
+                                        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                                            <HugeiconsIcon icon={Location08Icon} className="size-4 text-primary"/>
+                                            Location
+                                        </CardTitle>
+                                        <CardDescription>
+                                            Where this asset will be stored. Optional - you can also set it after
+                                            registering.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <Field>
+                                            <LocationSelect
+                                                selectedLocation={selectedLocation}
+                                                onChange={handleLocationChange}
+                                                disabled={isLocked}
+                                                error={errors.location?.message as string | undefined}
+                                            />
+                                            {isLocationSuggested && selectedLocation && (
+                                                <FieldDescription>
+                                                    Remembered from last time - <b>you might want to change this!</b>
+                                                </FieldDescription>
+                                            )}
+                                        </Field>
+                                    </CardContent>
+                                </Card>
                             </FieldGroup>
                         </CardContent>
                     </Card>
@@ -585,6 +670,16 @@ export function AssetCreateForm() {
                         <DialogDescription>
                             What would you like to do next?
                         </DialogDescription>
+                        <p className="flex items-center gap-1.5 text-sm" data-testid="created-location">
+                            <HugeiconsIcon icon={Location08Icon} className="size-4 shrink-0 text-muted-foreground"/>
+                            {createdAssetLocation ? (
+                                <span>
+                                    Recorded to <strong>{getLocationTitle(createdAssetLocation)}</strong>
+                                </span>
+                            ) : (
+                                <span className="text-muted-foreground">No location recorded yet.</span>
+                            )}
+                        </p>
                     </DialogHeader>
                     <div className="flex flex-wrap items-center gap-2">
                         <ButtonGroup>
@@ -622,7 +717,7 @@ export function AssetCreateForm() {
                             disabled={!createdAsset}
                         >
                             <HugeiconsIcon icon={Location08Icon}/>
-                            Set Location
+                            {createdAssetLocation ? 'Change Location' : 'Set Location'}
                         </Button>
                         {createdAsset && (
                             <Button
@@ -650,7 +745,11 @@ export function AssetCreateForm() {
                         currentLocation={createdAssetLocation}
                         open={isLocationDialogOpen}
                         onOpenChange={setIsLocationDialogOpen}
-                        onLocationChanged={setCreatedAssetLocation}
+                        onLocationChanged={(location) => {
+                            setCreatedAssetLocation({id: location.id, name: location.name});
+                            // Where it was moved to is where the next one probably goes.
+                            setLastLocation(location);
+                        }}
                     />}
                 </DialogContent>
             </Dialog>

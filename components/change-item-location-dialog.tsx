@@ -43,7 +43,7 @@ export type ChangeItemLocationDialogProps = {
     subject: LocationSubject;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onLocationChanged?: (location: { id: string; name: string | null }) => void;
+    onLocationChanged?: (location: LocationSummary) => void;
     /** Changes one item, showing where it is now. */
     itemId?: string;
     currentLocation?: { id: string; name: string | null } | null;
@@ -141,7 +141,12 @@ export function ChangeItemLocationDialog({
                 return;
             }
 
-            onLocationChanged?.({id: location.id, name: location.name});
+            onLocationChanged?.({
+                id: location.id,
+                name: location.name,
+                slug: location.slug,
+                type: location.type,
+            });
             toast.add({
                 type: 'success',
                 description: `${isBatch ? `${itemIds.length} ${noun} locations` : `${Noun} location`} updated to ${location.name || 'the selected location'}.`,

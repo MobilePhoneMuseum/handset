@@ -10,6 +10,10 @@ export const assetProductFormSchema = z.looseObject({
     id: z.string(),
 });
 
+export const assetLocationFormSchema = z.looseObject({
+    id: z.string(),
+});
+
 export const assetSerialSchema = z.string()
     .trim()
     .min(1, 'Serial Number is required')
@@ -23,6 +27,7 @@ export const assetFormSchema = z.object({
     is_museum_article: z.boolean(),
     description: z.string().max(1000, 'Description must be 1000 characters or less'),
     product: assetProductFormSchema.nullable(),
+    location: assetLocationFormSchema.nullable().optional(),
     reference_photo: assetImageFormSchema.nullable(),
 });
 
@@ -39,6 +44,13 @@ export function buildAssetCreateInput(values: AssetFormValues): Create_Asset_Inp
         is_museum_article: values.is_museum_article,
         description: values.description.trim() || undefined,
         product: values.product ? {id: values.product.id} : undefined,
+        // Passing the slug as well, as the product form does, in case the GraphQL create input insists on it.
+        location: values.location
+            ? {
+                id: values.location.id,
+                slug: typeof values.location.slug === 'string' ? values.location.slug : undefined
+            }
+            : undefined,
         // The GraphQL create input insists on these file fields, even when linking an uploaded file.
         reference_photo: photo ? {
             id: photo.id,

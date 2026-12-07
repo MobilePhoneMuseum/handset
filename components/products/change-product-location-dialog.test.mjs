@@ -217,7 +217,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
             }
         }]);
         assert.deepEqual(invalidationCalls, [[productClient, ['product-1', 'product-2']]]);
-        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location', slug: undefined, type: undefined}]);
         assert.equal(screen.queryByRole('dialog'), null);
     });
 
@@ -402,7 +402,7 @@ describe('ChangeProductLocationDialog', {concurrency: false}, () => {
             data: {location: {id: 'loc-1'}},
         });
         assert.deepEqual(invalidationCalls, [[productClient, 'product-1']]);
-        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location'}]);
+        assert.deepEqual(locationChangedCalls, [{id: 'loc-1', name: 'New Location', slug: undefined, type: undefined}]);
         assert.equal(toastCalls[0].type, 'success');
         assert.match(toastCalls[0].description, /New Location/);
     });

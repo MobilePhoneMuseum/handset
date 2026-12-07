@@ -87,6 +87,12 @@ export const CREATE_PRODUCT = gql`
                 name
                 slug
             }
+            location {
+                id
+                name
+                slug
+                type
+            }
         }
     }
 `;
