@@ -60,10 +60,11 @@ export function CountCard({count, error, icon, label, loading, name, href, empha
                 <CardDescription className="flex items-center gap-1.5">
                     <HugeiconsIcon icon={icon} className="size-4"/>
                     {loading ? (
-                        <span role="status" aria-live="polite">
+                        // A div, as Skeleton is one (and so can't go in a span or p).
+                        <div role="status" aria-live="polite">
                             <Skeleton aria-hidden="true" className="h-4 w-8"/>
                             {loadingStatus}
-                        </span>
+                        </div>
                     ) : error || count == null ? (
                         <>
                             <span aria-hidden="true" title={unavailable}>–</span>
@@ -83,11 +84,12 @@ export function CountCard({count, error, icon, label, loading, name, href, empha
         <Card className={cn("w-fit min-w-36", linkClassName)} size="sm">
             <CardContent className="flex flex-col items-center gap-2 text-center">
                 {loading ? (
-                    // The size of a count, so the card doesn't change size when it arrives.
-                    <p role="status" aria-live="polite">
+                    // The size of a count, so the card doesn't change size when it arrives. A div, not a p, as
+                    // Skeleton is a div: the browser would close a p around it, and the page wouldn't hydrate.
+                    <div role="status" aria-live="polite">
                         <Skeleton aria-hidden="true" className="h-9 w-20"/>
                         {loadingStatus}
-                    </p>
+                    </div>
                 ) : error || count == null ? (
                     <p className="text-sm font-medium text-muted-foreground" role="status" aria-live="polite">
                         {unavailable}

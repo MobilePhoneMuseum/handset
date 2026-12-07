@@ -1,7 +1,6 @@
 "use client"
 
-import {galanoGrotesque, nokiaFC22} from "@/app/home-fonts";
-import {cn} from "@/lib/utils";
+import {galanoGrotesque} from "@/app/home-fonts";
 import {useSession} from "@/lib/auth/auth-client";
 import {Button} from "@/components/ui/button";
 import {ButtonGroup, ButtonGroupText} from "@/components/ui/button-group";
@@ -68,7 +67,7 @@ export default function HomeHero() {
 
     return (
         <div
-            className={cn("@container mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-8", nokiaFC22.variable)}>
+            className="@container mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-8">
             <div className="w-full text-center">
                 <h1 className="mx-5 flex items-center justify-center gap-[0.12em] whitespace-nowrap font-nokia-fc22 font-black uppercase text-[min(16cqw,6rem)] leading-none">
                     <SiteLogo className="size-[1em] -mr-2"/>

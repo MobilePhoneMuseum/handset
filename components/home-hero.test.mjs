@@ -125,11 +125,7 @@ new Function('require', 'module', 'exports', compiled)(
                 },
             };
         }
-        if (specifier === '@/app/home-fonts') return {
-            galanoGrotesque: {className: 'galano'},
-            nokiaFC22: {variable: 'nokia-fc22'}
-        };
-        if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
+        if (specifier === '@/app/home-fonts') return {galanoGrotesque: {className: 'galano'}};
         if (specifier === '@/lib/auth/auth-client') return {
             useSession: () => ({
                 data: currentSession,
@@ -274,6 +270,8 @@ test('shows count-sized placeholders while loading, and requests fresh, unfilter
         'Loading location count',
     ]);
     assert.equal(document.querySelectorAll('[data-slot="skeleton"]').length, 4);
+    // Skeletons are divs: inside a p (or span) the browser reshapes the markup and hydration fails.
+    assert.equal(document.querySelector('p [data-slot="skeleton"], span [data-slot="skeleton"]'), null);
     assert.deepEqual(
         labels.map((label) => cardOf(label).querySelector('[data-icon]')?.getAttribute('data-icon')),
         ['product-icon', 'model-icon', 'asset-icon', 'location-icon'],
