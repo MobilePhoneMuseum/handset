@@ -54,7 +54,8 @@ export function CountCard({count, error, icon, label, loading, name, href, empha
 
     const card = secondary ? (
         // One line: the count reads as part of its label, so it doesn't compete with the main counts.
-        <Card className={cn("w-fit [--card-spacing:--spacing(3)]", linkClassName)} size="sm">
+        // Card spacing sets the sides; the top and bottom are tighter still, as there's only one line.
+        <Card className={cn("w-fit py-1.5 data-[size=sm]:[--card-spacing:--spacing(3)]", linkClassName)} size="sm">
             <CardContent>
                 <CardDescription className="flex items-center gap-1.5">
                     <HugeiconsIcon icon={icon} className="size-4"/>
