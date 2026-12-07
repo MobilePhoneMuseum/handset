@@ -28,6 +28,7 @@ import {
     FieldTitle
 } from "@/components/ui/field";
 import {Switch} from "@/components/ui/switch";
+import {giveScanFeedback} from "@/lib/scan-feedback"
 import {LabelSizeField} from "@/components/printer/label-size-field";
 import {ThemeField} from "@/components/theme-field";
 
@@ -117,7 +118,14 @@ export function ConfigurationMenu() {
                                                 name="scan-vibration"
                                                 checked={isMounted && scanVibration}
                                                 disabled={!isMounted}
-                                                onCheckedChange={setScanVibration}
+                                                onCheckedChange={(checked) => {
+                                                    setScanVibration(checked)
+                                                    // Preview the vibration where the device supports it.
+                                                    if (checked) giveScanFeedback('success', {
+                                                        vibration: true,
+                                                        sound: false
+                                                    })
+                                                }}
                                             />
                                         </Field>
                                     </FieldLabel>
@@ -137,7 +145,14 @@ export function ConfigurationMenu() {
                                                 name="scan-sound"
                                                 checked={isMounted && scanSound}
                                                 disabled={!isMounted}
-                                                onCheckedChange={setScanSound}
+                                                onCheckedChange={(checked) => {
+                                                    setScanSound(checked)
+                                                    // Preview the beep; the toggle is a user gesture, so audio is allowed.
+                                                    if (checked) giveScanFeedback('success', {
+                                                        vibration: false,
+                                                        sound: true
+                                                    })
+                                                }}
                                             />
                                         </Field>
                                     </FieldLabel>

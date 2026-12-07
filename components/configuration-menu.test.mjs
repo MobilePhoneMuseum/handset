@@ -114,6 +114,7 @@ const localConfigurationHook = loadModule(compile(hookSource), (specifier) => {
     throw new Error(`Unexpected hook dependency: ${specifier}`);
 });
 
+const scanFeedbackCalls = [];
 const configurationSource = await readFile(new URL('./configuration-menu.tsx', import.meta.url), 'utf8');
 const configurationMenu = loadModule(compile(configurationSource), (specifier) => {
     if (specifier === 'react') return React;
@@ -134,6 +135,7 @@ const configurationMenu = loadModule(compile(configurationSource), (specifier) =
         return {ThemeField: () => React.createElement('div', null, 'Theme')};
     }
     if (specifier === '@/hooks/use-local-configuration') return localConfigurationHook;
+    if (specifier === '@/lib/scan-feedback') return {giveScanFeedback: (...args) => scanFeedbackCalls.push(args)};
     throw new Error(`Unexpected configuration menu dependency: ${specifier}`);
 });
 
@@ -221,11 +223,22 @@ test('vibrates by default and beeps only once turned on, storing both in this br
 
     assert.equal(getSwitch('Vibrate on Scan').getAttribute('aria-checked'), 'true');
     assert.equal(getSwitch('Beep on Scan').getAttribute('aria-checked'), 'false');
+    scanFeedbackCalls.length = 0;
     fireEvent.click(getSwitch('Vibrate on Scan'));
+    // Turning vibration off stays silent.
+    assert.equal(scanFeedbackCalls.length, 0);
+    fireEvent.click(getSwitch('Vibrate on Scan'));
+    assert.deepEqual(scanFeedbackCalls, [['success', {vibration: true, sound: false}]]);
+    fireEvent.click(getSwitch('Vibrate on Scan'));
+    scanFeedbackCalls.length = 0;
     fireEvent.click(getSwitch('Beep on Scan'));
 
     assert.equal(dom.window.localStorage.getItem('SCAN_VIBRATION'), 'false');
     assert.equal(dom.window.localStorage.getItem('SCAN_SOUND'), 'true');
+    // Turning the beep on plays an example; turning it off stays silent.
+    assert.deepEqual(scanFeedbackCalls, [['success', {vibration: false, sound: true}]]);
+    fireEvent.click(getSwitch('Beep on Scan'));
+    assert.equal(scanFeedbackCalls.length, 1);
 });
 
 test('hydrates without a mismatch when the stored values are true', async () => {
