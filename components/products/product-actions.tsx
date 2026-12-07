@@ -38,7 +38,7 @@ export function ProductActions({product, onLocationChanged}: ProductActionsProps
                 <Button type="button" variant="outline" onClick={() => setChangeLocationOpen(true)}>
                     <HugeiconsIcon icon={Location08Icon} data-icon="inline-start"/> Change Location
                 </Button>
-                <Button type="button" variant="outline" onClick={handleQuickPrint}>
+                <Button type="button" variant="outline" onClick={handleQuickPrint} disabled={printer.isPrinting}>
                     <HugeiconsIcon icon={PrinterIcon} data-icon="inline-start"/> Quick Tag (print 2 labels)
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>

@@ -117,6 +117,11 @@ async function clickAndFlush(name) {
     });
 }
 
+// Print jobs show progress first; these are the outcomes that replace it.
+const printOutcomes = (toasts) => toasts
+    .filter((toast) => toast.type !== 'loading')
+    .map(({type, description}) => ({type, description}));
+
 describe('LocationActions', {concurrency: false}, () => {
     beforeEach(() => {
         clipboardWrites = [];
@@ -143,7 +148,7 @@ describe('LocationActions', {concurrency: false}, () => {
         render(React.createElement(LocationActions, {location}));
         await clickAndFlush('Quick Tag (print 1 label)');
         assert.deepEqual(printCalls, [[location, locationLabelTemplate, {copies: 1}]]);
-        assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed label for Shelf B'}]);
+        assert.deepEqual(printOutcomes(toastCalls), [{type: 'success', description: 'Printed label for Shelf B'}]);
     });
 
     it('does not print when the printer is disconnected', async () => {

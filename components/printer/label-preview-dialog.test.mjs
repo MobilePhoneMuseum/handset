@@ -44,6 +44,7 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         if (specifier === '@/hooks/use-printer') return {usePrinter: () => printer};
         if (specifier === '@/hooks/use-local-configuration') return {useCurrentLabelSize: () => configuredLabelSize};
         if (specifier === '@/lib/printer/types') return {};

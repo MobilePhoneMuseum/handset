@@ -12,7 +12,7 @@ import {Loading03Icon, Location08Icon, PackageIcon, PrinterIcon, WandSparkles,} 
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import type {Notify} from '@/lib/notify';
-import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
+import {batchPrintLabels} from '@/lib/printer/quick-print';
 import {type Asset, columns} from '@/app/assets/columns';
 import {ASSETS_QUERY} from '@/app/assets/queries';
 import {buildAssetFilter} from '@/app/assets/asset-filter';
@@ -128,6 +128,7 @@ export default function Page() {
                                 statusValue={lifecycleFilter}
                                 onStatusChange={setLifecycleFilter}
                                 statusOptions={lifecycleOptions}
+                                statusLabel="Filter by lifecycle"
                                 onReset={reset}
                             />
                         </>

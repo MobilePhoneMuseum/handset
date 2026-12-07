@@ -128,7 +128,7 @@ export default function LocationPage() {
                 {location && <LocationPageActions key={location.id} location={location}/>}
             </PageHeadbar>
 
-            <main className="space-y-6 p-4">
+            <div className="space-y-6 p-4">
                 <LocationBreadcrumb
                     locationId={locationId}
                     location={location}
@@ -212,7 +212,7 @@ export default function LocationPage() {
                         <LocationAssetsSection key={location.id} locationId={location.id}/>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

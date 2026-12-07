@@ -31,6 +31,7 @@ import {quickPrintLabel} from '@/lib/printer/quick-print';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {Checkbox} from '@/components/ui/checkbox';
 import {linkClassName} from '@/lib/link-style';
+import {getLocationTitle} from '@/components/locations/location-summary-card';
 
 export type Location = LocationRow;
 
@@ -38,7 +39,6 @@ const columnHelper = createColumnHelper<DataTableFeatures, LocationRow>();
 
 const notify: Notify = (notification) => toast.add(notification);
 
-// Underlined at rest as well as on hover, so links read as links on touch screens.
 
 export function LocationRowActions({location}: { location: Location }) {
     const printer = usePrinter();
@@ -54,7 +54,7 @@ export function LocationRowActions({location}: { location: Location }) {
                 <DropdownMenuTrigger
                     render={
                         <Button variant="ghost" className="h-8 w-8 p-0 pointer-coarse:h-10 pointer-coarse:w-10">
-                            <span className="sr-only">Open menu</span>
+                            <span className="sr-only">Actions for {getLocationTitle(location)}</span>
                             <HugeiconsIcon icon={MoreHorizontalIcon} className="h-4 w-4"/>
                         </Button>
                     }
@@ -76,7 +76,7 @@ export function LocationRowActions({location}: { location: Location }) {
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Print</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={handleQuickPrint}>
+                        <DropdownMenuItem onClick={handleQuickPrint} disabled={printer.isPrinting}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 1 label)
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
@@ -112,14 +112,14 @@ export function createLocationColumns(onNavigate: () => void) {
                     checked={table.getIsAllPageRowsSelected()}
                     indeterminate={table.getIsSomePageRowsSelected()}
                     onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
-                    aria-label="Select all"
+                    aria-label="Select all on this page"
                 />
             ),
             cell: ({row}) => (
                 <Checkbox
                     checked={row.getIsSelected()}
                     onCheckedChange={(checked) => row.toggleSelected(checked)}
-                    aria-label="Select row"
+                    aria-label={`Select ${getLocationTitle(row.original)}`}
                 />
             ),
             enableSorting: false,

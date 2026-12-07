@@ -94,6 +94,15 @@ const MockTextarea = React.forwardRef(function MockTextarea(props, ref) {
 const {AssetCreateForm} = loadModule(compiled, (specifier) => {
     if (specifier === 'react') return React;
     if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+    if (specifier === '@/components/unsaved-changes-guard') {
+        return {
+            UnsavedChangesGuard: ({active}) => React.createElement('output', {
+                'data-testid': 'unsaved-guard',
+                'data-active': String(active)
+            })
+        };
+    }
+    if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
     if (specifier === 'next/link') return MockLink;
     if (specifier === 'next/navigation') return {useRouter: () => ({push: (path) => routerPushes.push(path)})};
     if (specifier === '@apollo/client/react') {

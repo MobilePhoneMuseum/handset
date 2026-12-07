@@ -54,6 +54,8 @@ import {useWidthBelow} from '@/hooks/use-width-below';
 import {usePrinter} from '@/hooks/use-printer';
 import {useAuditMarkImeiScansEnabled} from '@/hooks/use-local-configuration';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {batchPrintLabels} from '@/lib/printer/quick-print';
+import type {Notify} from '@/lib/notify';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {
     AddCircleIcon,
@@ -66,6 +68,8 @@ import {
     TaskDone01Icon,
     Undo02Icon,
 } from '@hugeicons/core-free-icons';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 const scanActions: ScanAction[] = [
     {code: 'Product ID or IMEI', action: 'Mark as present, or add as new', available: true},
@@ -137,7 +141,7 @@ export function LocationAudit({locationId}: { locationId: string }) {
     return (
         <>
             <PageHeadbar title="Audit Location" icon={<HugeiconsIcon icon={TaskDone01Icon}/>}/>
-            <main className="space-y-2 p-4">
+            <div className="space-y-2 p-4">
                 {loading && <p role="status">Loading location...</p>}
                 {!loading && error && (
                     <QueryError subject="this location" error={error} onRetry={() => Promise.all([
@@ -151,7 +155,7 @@ export function LocationAudit({locationId}: { locationId: string }) {
                         <Link href="/locations" className="text-primary underline">Return to locations</Link>
                     </div>
                 )}
-            </main>
+            </div>
         </>
     );
 }
@@ -206,31 +210,13 @@ function AuditSession({location, products}: { location: LocationDetails; product
 
     const printLabels = async () => {
         if (printDisabled || printRows.length === 0) return;
-        if (!printer.isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect via printer settings in the sidebar.',
-            });
-            return;
-        }
-
+        const printed = printRows.map((row) => row.product);
         setPrinting(true);
         try {
-            const result = await printer.printBatchLabels(printRows.map((row) => row.product), productLabelTemplate);
-            if (result.success === 0) {
-                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
-                return;
-            }
-            toast.add({
-                type: result.failed > 0 ? 'warning' : 'success',
-                description: `Printed ${result.success} label${result.success === 1 ? '' : 's'}`
-                    + (result.failed > 0 ? ` (${result.failed} failed)` : '') + '.',
-            });
+            if (!await batchPrintLabels(printer, printed, productLabelTemplate, notify)) return;
             // Only clear what was printed: an IMEI scan may have marked another product meanwhile.
-            const printedIds = new Set(printRows.map((row) => String(row.product.id)));
+            const printedIds = new Set(printed.map((product) => String(product.id)));
             setPrintIds((current) => new Set([...current].filter((id) => !printedIds.has(id))));
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
         } finally {
             setPrinting(false);
         }
@@ -403,7 +389,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                 </div>
             </PageHeadbar>
 
-            <main className="space-y-4 p-4">
+            <div className="space-y-4 p-4">
                 <p role="status" className="text-sm text-muted-foreground">
                     {summary.present.length} of {expectedCount} confirmed present · {summary.new.length} new
                 </p>
@@ -549,7 +535,7 @@ function AuditSession({location, products}: { location: LocationDetails; product
                         </div>
                     )}
                 </div>
-            </main>
+            </div>
 
             <ScanActionBar
                 inputId="audit-scan-input"
@@ -596,7 +582,9 @@ function AuditSession({location, products}: { location: LocationDetails; product
 
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={completing}>Keep scanning</AlertDialogCancel>
-                        <Button type="button" onClick={completeAudit} disabled={completing} autoFocus>
+                        {/* Destructive when it removes products, as those are then recorded nowhere. */}
+                        <Button type="button" onClick={completeAudit} disabled={completing} autoFocus
+                                variant={summary.missing.length > 0 ? 'destructive' : 'default'}>
                             {completing &&
                                 <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
                             {completing ? 'Saving...' : getConfirmLabel(summary.missing.length, summary.new.length)}

@@ -13,7 +13,7 @@ import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import type {Notify} from '@/lib/notify';
-import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
+import {batchPrintLabels} from '@/lib/printer/quick-print';
 import {columns, type Product} from '@/app/products/columns';
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';

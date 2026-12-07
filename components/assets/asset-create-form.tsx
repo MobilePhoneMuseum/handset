@@ -49,6 +49,7 @@ import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {ButtonGroup, ButtonGroupText} from '@/components/ui/button-group';
 import {Label} from '@/components/ui/label';
 import {toast} from '@/components/ui/toast';
+import {printerNotConnected} from '@/lib/printer/quick-print';
 import {ProductImageCapture} from '@/components/products/product-image-capture';
 import {ProductSelect} from '@/components/assets/product-select';
 import {AssetTypeCombobox} from '@/components/assets/asset-type-combobox';
@@ -59,6 +60,7 @@ import {getAccessToken} from '@/lib/auth/access-token';
 import {invalidateAssetCache} from '@/lib/apollo/asset-cache';
 import {assetLabelTemplate} from '@/lib/printer/label-templates';
 import {ASSET_LIFECYCLE_LABELS, ASSET_LIFECYCLES, DEFAULT_ASSET_LIFECYCLE} from '@/lib/asset-lifecycle';
+import {UnsavedChangesGuard} from '@/components/unsaved-changes-guard';
 import {
     assetFormSchema,
     type AssetFormValues,
@@ -209,10 +211,7 @@ export function AssetCreateForm() {
     const handlePrintCreatedLabel = async (copies: number, assetToPrint = createdAsset) => {
         if (!assetToPrint) return;
         if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect your USB label printer through the sidebar.',
-            });
+            toast.add(printerNotConnected());
             return;
         }
         if (isPrinting) {
@@ -247,8 +246,12 @@ export function AssetCreateForm() {
         window.scrollTo(0, 0);
     };
 
+    // Ask before leaving once anything is entered, until it is saved.
+    const hasUnsavedChanges = (form.formState.isDirty || checkedSerial !== null) && !createdAsset && !isSubmitting;
+
     return (
         <div className="w-full max-w-6xl space-y-6">
+            <UnsavedChangesGuard active={hasUnsavedChanges} subject="asset"/>
             {!isConnected && <Alert
                 className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 after:bg-amber-500">
                 <HugeiconsIcon icon={PrinterXIcon} strokeWidth={2}/>

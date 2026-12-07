@@ -94,6 +94,9 @@ new Function('require', 'module', 'exports', compiledColumns)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/components/locations/location-summary-card') {
+            return {getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`};
+        }
         if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === 'next/link') return MockLink;
         if (specifier === '@tanstack/react-table') {
@@ -164,6 +167,9 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/components/locations/location-summary-card') {
+            return {getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`};
+        }
         if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === '@apollo/client/react') return {useApolloClient: () => currentClient};
         if (specifier === './location-queries') {
@@ -433,7 +439,7 @@ describe('location tree branch loading', () => {
         assert.deepEqual(clipboardWrites, ['short.example/loc/action-location']);
 
         fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
-        assert.equal(actionToasts.at(-1)?.description, 'Printer is not connected. Please connect via printer settings.');
+        assert.equal(actionToasts.at(-1)?.description, 'Printer is not connected. Connect one in printer settings.');
         assert.equal(screen.getByText('Active').dataset.status, 'published', 'the status badge, with the location label, is rendered beside the row actions');
     });
 

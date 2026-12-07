@@ -34,12 +34,14 @@ import {Textarea} from '@/components/ui/textarea';
 import {CREATE_LOCATION} from '@/app/locations/new/queries';
 import {ChangeLocationParentDialog} from '@/components/locations/change-location-parent-dialog';
 import {toast} from '@/components/ui/toast';
+import {printerNotConnected} from '@/lib/printer/quick-print';
 import {usePrinter} from '@/hooks/use-printer';
 import {invalidateLocationLists} from '@/lib/apollo/location-cache';
 import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {LOCATION_TYPE_OPTIONS} from '@/lib/location-type';
 import {buildLocationCreateInput, locationFormSchema, type LocationFormValues} from '@/lib/validations/location';
+import {UnsavedChangesGuard} from '@/components/unsaved-changes-guard';
 
 type CreatedLocation = {
     id: string;
@@ -108,10 +110,7 @@ export function LocationCreateForm() {
     const handlePrintCreatedLabel = async (copies: number, locationToPrint = createdLocation) => {
         if (!locationToPrint) return;
         if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect your USB label printer through the sidebar.',
-            });
+            toast.add(printerNotConnected());
             return;
         }
         if (isPrinting) {
@@ -143,8 +142,12 @@ export function LocationCreateForm() {
 
     const errors = form.formState.errors;
 
+    // Ask before leaving once anything is entered, until it is saved.
+    const hasUnsavedChanges = form.formState.isDirty && !createdLocation && !isSubmitting;
+
     return (
         <div className="mx-auto w-full max-w-3xl">
+            <UnsavedChangesGuard active={hasUnsavedChanges} subject="location"/>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
                 {submitError && (
                     <Alert variant="destructive">

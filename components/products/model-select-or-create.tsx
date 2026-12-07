@@ -551,6 +551,7 @@ export function CreateModelDialog({
                                                         variant="ghost"
                                                         size="icon-xs"
                                                         onClick={() => setBrandSearch('')}
+                                                        aria-label="Clear brand search"
                                                     >
                                                         <HugeiconsIcon icon={Cancel01Icon} className="size-3.5"/>
                                                     </Button>

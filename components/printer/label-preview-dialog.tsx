@@ -17,6 +17,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {toast} from '@/components/ui/toast';
+import {printerNotConnected} from '@/lib/printer/quick-print';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {Alert02Icon, Loading03Icon, PrinterIcon,} from '@hugeicons/core-free-icons';
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
@@ -96,7 +97,7 @@ export function LabelPreviewDialog<T, Content>({
     const handlePrint = async () => {
         if (previewIsLoading || previewError || !selectedLabelSize) return;
         if (!isConnected) {
-            toast.add({type: 'error', description: 'Printer is not connected. Please connect via printer settings.'});
+            toast.add(printerNotConnected());
             return;
         }
 

@@ -164,8 +164,8 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         if (specifier === '@/lib/sort-fields') return require('../../lib/sort-fields.ts');
-        if (specifier === '@/lib/printer/batch-print-labels') return require('../../lib/printer/batch-print-labels.ts');
         if (specifier === 'next/navigation') return {useSearchParams: listUrlState.useSearchParams};
         if (specifier === '@/hooks/use-list-url-state') return {useListUrlState: listUrlState.useListUrlState};
         if (specifier === '@/lib/list-url-state') return {};
@@ -285,10 +285,10 @@ describe('Locations list and tree modes', () => {
         assert.deepEqual(printerCalls[0][0], locationRows);
         assert.equal(printerCalls[0][1], locationLabelTemplate);
         assert.equal(screen.getByTestId('selected-location-count').textContent, '0');
-        assert.deepEqual(toastMessages.at(-1), {
-            type: 'success',
-            description: 'Printed 1 label (1 failed)',
-        });
+        assert.deepEqual(toastMessages.map(({type, description}) => ({type, description})), [
+            {type: 'loading', description: 'Printing 2 labels...'},
+            {type: 'warning', description: 'Printed 1 label (1 failed).'},
+        ]);
     });
 
     it('keeps selection and reports disconnected, failed, and thrown print jobs', async () => {

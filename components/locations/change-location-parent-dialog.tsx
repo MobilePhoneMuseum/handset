@@ -56,6 +56,9 @@ export function ChangeLocationParentDialog({
     const [parentLink, setParentLink] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
+    // Unsetting takes a second click to confirm, as it moves the location out of its parent with no new one.
+    const [confirmingUnset, setConfirmingUnset] = useState(false);
+    const [unsetting, setUnsetting] = useState(false);
     const submissionInProgress = useRef(false);
     const inputId = `location-parent-${locationId}`;
     const descriptionId = `${inputId}-description`;
@@ -64,6 +67,7 @@ export function ChangeLocationParentDialog({
     const resetForm = () => {
         setParentLink('');
         setError(null);
+        setConfirmingUnset(false);
     };
 
     const handleOpenChange = (nextOpen: boolean) => {
@@ -136,15 +140,22 @@ export function ChangeLocationParentDialog({
 
     const handleUnsetParent = async () => {
         if (!canRemoveParent || submissionInProgress.current) return;
+        if (!confirmingUnset) {
+            setConfirmingUnset(true);
+            return;
+        }
 
         submissionInProgress.current = true;
         setPending(true);
+        setUnsetting(true);
         setError(null);
         try {
             await submitParentUpdate(null);
         } finally {
             submissionInProgress.current = false;
             setPending(false);
+            setUnsetting(false);
+            setConfirmingUnset(false);
         }
     };
 
@@ -170,6 +181,7 @@ export function ChangeLocationParentDialog({
                                 onChange={(event) => {
                                     setParentLink(event.target.value);
                                     setError(null);
+                                    setConfirmingUnset(false);
                                 }}
                                 placeholder="/loc/ URI or Location ID"
                                 disabled={pending}
@@ -189,15 +201,27 @@ export function ChangeLocationParentDialog({
                             Cancel
                         </Button>
                         {canRemoveParent && (
-                            <Button type="button" variant="outline" onClick={handleUnsetParent} disabled={pending}>
-                                {pending ? 'Removing...' : 'Unset Parent'}
+                            <Button type="button" variant={confirmingUnset ? 'destructive' : 'outline'}
+                                    onClick={handleUnsetParent} disabled={pending}
+                                    aria-describedby={confirmingUnset ? `${inputId}-unset-warning` : undefined}>
+                                {unsetting &&
+                                    <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start"
+                                                   className="animate-spin"/>}
+                                {unsetting ? 'Removing...' : confirmingUnset ? 'Confirm Unset Parent' : 'Unset Parent'}
                             </Button>
                         )}
                         <Button type="submit" disabled={pending}>
-                            {pending &&
+                            {pending && !unsetting &&
                                 <HugeiconsIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin"/>}
-                            {pending ? 'Saving...' : 'Set Parent'}
+                            {pending && !unsetting ? 'Saving...' : 'Set Parent'}
                         </Button>
+                        {confirmingUnset && !unsetting && (
+                            <p id={`${inputId}-unset-warning`} role="alert"
+                               className="basis-full text-sm text-destructive sm:order-first">
+                                {locationName} will no longer be inside any location. Click Confirm Unset Parent to
+                                go ahead.
+                            </p>
+                        )}
                     </DialogFooter>
                 </form>
             </DialogContent>

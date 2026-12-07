@@ -47,7 +47,7 @@ export default function ProductPage() {
                 {product && <ProductPageActions key={product.id} product={product}/>}
             </PageHeadbar>
 
-            <main className="space-y-6 p-4">
+            <div className="space-y-6 p-4">
                 <Breadcrumb>
                     <BreadcrumbList>
                         <BreadcrumbItem>
@@ -76,7 +76,7 @@ export default function ProductPage() {
 
                 {product && <ProductSummaryCard product={product}/>}
                 {product && <ProductAssetsSection key={product.id} productId={product.id}/>}
-            </main>
+            </div>
         </>
     );
 }

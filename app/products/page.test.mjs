@@ -105,9 +105,9 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         if (specifier === '@/lib/sort-fields') return require('../../lib/sort-fields.ts');
         if (specifier === '@/components/data-table-selection-reset') return selectionResetModule.exports;
-        if (specifier === '@/lib/printer/batch-print-labels') return require('../../lib/printer/batch-print-labels.ts');
         if (specifier === 'next/navigation') return {useSearchParams: listUrlState.useSearchParams};
         if (specifier === '@/hooks/use-list-url-state') return {useListUrlState: listUrlState.useListUrlState};
         if (specifier === '@/lib/list-url-state') return {};

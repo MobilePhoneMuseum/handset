@@ -37,7 +37,11 @@ const columnHelper = createColumnHelper<DataTableFeatures, Asset>();
 
 const notify: Notify = (notification) => toast.add(notification);
 
-// Underlined at rest as well as on hover, so links read as links on touch screens.
+/** Names a row for screen readers: what it is, with its ID, as the model or name can repeat. */
+function getRowLabel(asset: Asset): string {
+    return asset.name ? `${asset.name} (${asset.id})` : `Asset ${asset.id}`;
+}
+
 
 function AssetRowActions({asset}: { asset: Asset }) {
     const printer = usePrinter();
@@ -53,7 +57,7 @@ function AssetRowActions({asset}: { asset: Asset }) {
                 <DropdownMenuTrigger
                     render={
                         <Button variant="ghost" className="h-8 w-8 p-0 pointer-coarse:h-10 pointer-coarse:w-10">
-                            <span className="sr-only">Open menu</span>
+                            <span className="sr-only">Actions for {getRowLabel(asset)}</span>
                             <HugeiconsIcon icon={MoreHorizontalIcon} className="h-4 w-4"/>
                         </Button>
                     }
@@ -73,7 +77,7 @@ function AssetRowActions({asset}: { asset: Asset }) {
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Print</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={handleQuickPrint}>
+                        <DropdownMenuItem onClick={handleQuickPrint} disabled={printer.isPrinting}>
                             <HugeiconsIcon icon={PrinterIcon}/> Quick Tag (print 2 labels)
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setPreviewOpen(true)}>
@@ -107,14 +111,14 @@ export const columns = columnHelper.columns([
                 checked={table.getIsAllPageRowsSelected()}
                 indeterminate={table.getIsSomePageRowsSelected()}
                 onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
-                aria-label="Select all"
+                aria-label="Select all on this page"
             />
         ),
         cell: ({row}) => (
             <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(checked) => row.toggleSelected(checked)}
-                aria-label="Select row"
+                aria-label={`Select ${getRowLabel(row.original)}`}
             />
         ),
         enableSorting: false,

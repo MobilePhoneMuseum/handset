@@ -62,6 +62,11 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
         >
         <body
             className="min-h-full flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {/* Lets keyboard users jump past the header and sidebar; hidden until focused. */}
+        <a href="#main-content"
+           className="sr-only z-[100] bg-background text-sm font-medium text-primary ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2">
+            Skip to content
+        </a>
         <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -85,7 +90,7 @@ export default async function RootLayout({children}: LayoutProps<"/">) {
                             <div className="flex flex-1">
                                 <AppSidebar/>
                                 {/* min-w-0 lets a wide table scroll inside itself instead of widening the page. */}
-                                <SidebarInset className="min-w-0">
+                                <SidebarInset id="main-content" tabIndex={-1} className="min-w-0 outline-none">
                                     <div className="flex flex-1 flex-col">
                                         <div className="@container/main flex flex-1 flex-col gap-2">
                                             <div className="flex flex-1 flex-col gap-4 py-4 px-2 md:gap-6 md:py-6">

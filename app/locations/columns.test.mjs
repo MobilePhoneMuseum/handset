@@ -37,6 +37,9 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/components/locations/location-summary-card') {
+            return {getLocationTitle: (item) => item.name?.trim() || `Unnamed location (${item.id})`};
+        }
         if (specifier === '@/lib/link-style') return require('../../lib/link-style.ts');
         if (specifier === 'next/link') return () => null;
         if (specifier === '@tanstack/react-table') return {createColumnHelper: () => columnHelper};
@@ -139,7 +142,7 @@ test('location selection checkboxes toggle all page rows and individual rows', (
     };
     render(selectColumn.header({table}));
 
-    const selectAll = screen.getByRole('checkbox', {name: 'Select all'});
+    const selectAll = screen.getByRole('checkbox', {name: 'Select all on this page'});
     assert.equal(selectAll.getAttribute('data-indeterminate'), 'true');
     fireEvent.click(selectAll);
     assert.equal(selectedAll, true);
@@ -148,6 +151,7 @@ test('location selection checkboxes toggle all page rows and individual rows', (
     let selectedRow;
     render(selectColumn.cell({
         row: {
+            original: {id: '7', name: 'Shelf B'},
             getIsSelected: () => false,
             toggleSelected: (checked) => {
                 selectedRow = checked;
@@ -155,7 +159,7 @@ test('location selection checkboxes toggle all page rows and individual rows', (
         }
     }));
 
-    fireEvent.click(screen.getByRole('checkbox', {name: 'Select row'}));
+    fireEvent.click(screen.getByRole('checkbox', {name: 'Select Shelf B'}));
     assert.equal(selectedRow, true);
 });
 

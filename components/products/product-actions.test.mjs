@@ -117,6 +117,11 @@ async function clickAndFlush(name) {
     });
 }
 
+// Print jobs show progress first; these are the outcomes that replace it.
+const printOutcomes = (toasts) => toasts
+    .filter((toast) => toast.type !== 'loading')
+    .map(({type, description}) => ({type, description}));
+
 describe('ProductActions', {concurrency: false}, () => {
     beforeEach(() => {
         clipboardWrites = [];
@@ -151,7 +156,7 @@ describe('ProductActions', {concurrency: false}, () => {
         render(React.createElement(ProductActions, {product}));
         await clickAndFlush('Quick Tag (print 2 labels)');
         assert.deepEqual(printCalls, [[product, productLabelTemplate, {copies: 2}]]);
-        assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed labels for Nokia 3310'}]);
+        assert.deepEqual(printOutcomes(toastCalls), [{type: 'success', description: 'Printed labels for Nokia 3310'}]);
     });
 
     it('does not print when the printer is disconnected', async () => {
@@ -166,7 +171,7 @@ describe('ProductActions', {concurrency: false}, () => {
         printHandler = async () => false;
         render(React.createElement(ProductActions, {product}));
         await clickAndFlush('Quick Tag (print 2 labels)');
-        assert.deepEqual(toastCalls, [{type: 'error', description: 'Print job failed.'}]);
+        assert.deepEqual(printOutcomes(toastCalls), [{type: 'error', description: 'Print job failed.'}]);
     });
 
     it('opens the label preview for the product', async () => {

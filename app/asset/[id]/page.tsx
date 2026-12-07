@@ -46,7 +46,7 @@ export default function AssetPage() {
                 {asset && <AssetPageActions key={asset.id} asset={asset}/>}
             </PageHeadbar>
 
-            <main className="space-y-6 p-4">
+            <div className="space-y-6 p-4">
                 <Breadcrumb>
                     <BreadcrumbList>
                         <BreadcrumbItem>
@@ -73,7 +73,7 @@ export default function AssetPage() {
                 )}
 
                 {asset && <AssetSummaryCard asset={asset}/>}
-            </main>
+            </div>
         </>
     );
 }

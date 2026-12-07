@@ -396,7 +396,7 @@ export function ProductImageCapture({
 
                             <Button
                                 type="button"
-                                variant="destructive"
+                                variant="outline"
                                 size="sm"
                                 onClick={() => setIsCameraActive(false)}
                                 className="text-xs h-8 pointer-coarse:h-10"

@@ -69,7 +69,8 @@ export function RecordActionsMenu<T, Content>({
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Print</DropdownMenuLabel>
                         <DropdownMenuItem
-                            onClick={() => quickPrintLabel(printer, item, template, quickTagCount, notify)}>
+                            onClick={() => quickPrintLabel(printer, item, template, quickTagCount, notify)}
+                            disabled={printer.isPrinting}>
                             <HugeiconsIcon
                                 icon={PrinterIcon}/> {`Quick Tag (print ${quickTagCount} label${quickTagCount === 1 ? '' : 's'})`}
                         </DropdownMenuItem>

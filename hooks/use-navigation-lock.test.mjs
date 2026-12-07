@@ -25,6 +25,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const {act, cleanup, fireEvent, render, screen} = await import('@testing-library/react');
 let replaceCalls;
+let pushCalls;
 let linkClicks;
 
 // Counts clicks that got past the lock, and stops jsdom trying to follow them.
@@ -37,7 +38,14 @@ const hookModule = {exports: {}};
 new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
-        if (specifier === 'next/navigation') return {useRouter: () => ({replace: (href) => replaceCalls.push(href)})};
+        if (specifier === 'next/navigation') {
+            return {
+                useRouter: () => ({
+                    replace: (href) => replaceCalls.push(href),
+                    push: (href) => pushCalls.push(href),
+                }),
+            };
+        }
         throw new Error(`Unexpected dependency: ${specifier}`);
     },
     hookModule,
@@ -47,8 +55,8 @@ new Function('require', 'module', 'exports', compiled)(
 const {useNavigationLock} = hookModule.exports;
 let lock;
 
-function Harness({active = true}) {
-    lock = useNavigationLock(active, '/location/20');
+function Harness({active = true, guardBack}) {
+    lock = useNavigationLock(active, '/location/20', {guardBack});
     return React.createElement('div', null,
         React.createElement('a', {href: '/products'}, 'Products'),
         React.createElement('a', {href: '/products', target: '_blank'}, 'New tab'),
@@ -65,6 +73,7 @@ function click(name, init) {
 describe('useNavigationLock', {concurrency: false}, () => {
     beforeEach(() => {
         replaceCalls = [];
+        pushCalls = [];
         linkClicks = [];
         window.history.replaceState(null, '', '/location/20/audit');
     });
@@ -144,5 +153,18 @@ describe('useNavigationLock', {concurrency: false}, () => {
         const after = new window.Event('beforeunload', {cancelable: true});
         window.dispatchEvent(after);
         assert.equal(after.defaultPrevented, false);
+    });
+
+    it('can leave Back alone, adding no history entry and leaving by push', () => {
+        const length = window.history.length;
+        render(React.createElement(Harness, {guardBack: false}));
+        assert.equal(window.history.length, length);
+        assert.equal(window.history.state?.__navigationLock, undefined);
+
+        click('Products');
+        assert.equal(screen.getByText('Asking').textContent, 'Asking');
+        act(() => lock.leave());
+        assert.deepEqual(pushCalls, ['/products']);
+        assert.deepEqual(replaceCalls, []);
     });
 });

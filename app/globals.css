@@ -184,3 +184,22 @@
 [data-slot=toast-viewport] {
     bottom: calc(1rem + var(--scan-bar-height, env(safe-area-inset-bottom)));
 }
+
+/*
+ * When the device asks for less motion: no movement or fades, and no looping pulses. Durations are shortened rather
+ * than removed, so components that wait for an animation or transition to end (toasts, dialogs) still close.
+ * Spinners keep turning, as they are the only sign that something is still loading.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .animate-spin {
+        animation-duration: 1s !important;
+        animation-iteration-count: infinite !important;
+    }
+}

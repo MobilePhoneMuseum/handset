@@ -42,7 +42,7 @@ export function LocationActions({location, onParentChanged}: LocationActionsProp
                 <Button type="button" variant="outline" onClick={() => setParentDialogOpen(true)}>
                     <HugeiconsIcon icon={Location02Icon} data-icon="inline-start"/> Parent Location
                 </Button>
-                <Button type="button" variant="outline" onClick={handleQuickPrint}>
+                <Button type="button" variant="outline" onClick={handleQuickPrint} disabled={printer.isPrinting}>
                     <HugeiconsIcon icon={PrinterIcon} data-icon="inline-start"/> Quick Tag (print 1 label)
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>

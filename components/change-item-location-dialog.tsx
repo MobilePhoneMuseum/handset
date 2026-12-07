@@ -3,7 +3,14 @@
 import React, {useRef, useState} from 'react';
 import {useApolloClient} from '@apollo/client/react';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,} from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {toast} from '@/components/ui/toast';
@@ -156,6 +163,11 @@ export function ChangeItemLocationDialog({
                                        className="size-5"/>
                         {isBatch ? `Set ${Noun} Locations` : `Change ${Noun} Location`}
                     </DialogTitle>
+                    <DialogDescription>
+                        {isBatch
+                            ? `Moves the ${itemIds.length} selected ${noun}${itemIds.length === 1 ? '' : 's'} to the location you scan or enter.`
+                            : `Moves this ${noun} to the location you scan or enter.`}
+                    </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit}>
                     <FieldGroup className="gap-2">

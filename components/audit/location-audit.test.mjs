@@ -86,6 +86,7 @@ const requireMock = (specifier) => {
             }],
         };
     }
+    if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
     if (specifier === '@/hooks/use-scan-feedback') return {useScanFeedback: () => (kind) => feedbackCalls.push(kind)};
     if (specifier === '@/components/query-error') {
         return {
@@ -487,7 +488,10 @@ describe('LocationAudit', {concurrency: false}, () => {
         await clickAndFlush('Print 2 Labels');
 
         assert.deepEqual(printCalls, [[[expected[0], elsewhere], productLabelTemplate]]);
-        assert.deepEqual(toastCalls, [{type: 'success', description: 'Printed 2 labels.'}]);
+        assert.deepEqual(toastCalls.map(({type, description}) => ({type, description})), [
+            {type: 'loading', description: 'Printing 2 labels...'},
+            {type: 'success', description: 'Printed 2 labels.'},
+        ]);
         assert.deepEqual(screen.getAllByRole('switch').map((toggle) => toggle.getAttribute('aria-checked')),
             ['false', 'false', 'false']);
         assert.equal(screen.queryByRole('button', {name: /^Print \d+ Label/}), null);
@@ -507,7 +511,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         render(React.createElement(LocationAudit, {locationId: '20'}));
         await togglePrint('1');
         await clickAndFlush('Print 1 Label');
-        assert.equal(toastCalls[1].description, 'Batch printing failed. Please check printer connection.');
+        assert.equal(toastCalls.at(-1).description, 'Batch printing failed. Please check printer connection.');
         assert.equal(screen.getByRole('switch', {name: 'Print label for 1'}).getAttribute('aria-checked'), 'true');
     });
 
@@ -655,6 +659,7 @@ describe('LocationAudit', {concurrency: false}, () => {
         assert.match(dialog.getByText(/from Shelf C/).textContent, /from Shelf C/);
         assert.equal(mutationCalls.length, 0);
 
+        assert.equal(screen.getByRole('button', {name: 'Remove 1, move 1'}).dataset.variant, 'destructive');
         await clickAndFlush('Remove 1, move 1');
         assert.deepEqual(mutationCalls, [
             {ids: ['1'], data: {location: null}},

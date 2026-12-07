@@ -40,8 +40,15 @@ export function getLockedLinkHref(event: MouseEvent, currentHref: string): strin
 /**
  * Stops the user leaving the page while `active`: in-app links and Back ask first, and reloading or closing the tab
  * shows the browser's own prompt. `fallbackHref` is where a confirmed Back goes when there is no earlier page.
+ *
+ * Catching Back adds a history entry, which stays behind if the lock is lifted without leaving (e.g. a form is saved).
+ * Pages that lock and unlock in place pass `guardBack: false`, so only links, reloads and closing the tab ask.
  */
-export function useNavigationLock(active: boolean, fallbackHref: string): NavigationLock {
+export function useNavigationLock(
+    active: boolean,
+    fallbackHref: string,
+    {guardBack = true}: { guardBack?: boolean } = {},
+): NavigationLock {
     const router = useRouter();
     const [leaveTarget, setLeaveTarget] = useState<LeaveTarget | null>(null);
     const unlock = useRef<() => void>(() => undefined);
@@ -69,9 +76,9 @@ export function useNavigationLock(active: boolean, fallbackHref: string): Naviga
         };
 
         // Strict Mode runs this twice, so only add the lock entry once.
-        if (!window.history.state?.[LOCK_STATE_KEY]) window.history.pushState({[LOCK_STATE_KEY]: true}, '');
+        if (guardBack && !window.history.state?.[LOCK_STATE_KEY]) window.history.pushState({[LOCK_STATE_KEY]: true}, '');
         window.addEventListener('click', handleClick, true);
-        window.addEventListener('popstate', handlePopState);
+        if (guardBack) window.addEventListener('popstate', handlePopState);
         window.addEventListener('beforeunload', handleBeforeUnload);
 
         let locked = true;
@@ -83,13 +90,14 @@ export function useNavigationLock(active: boolean, fallbackHref: string): Naviga
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
         return () => unlock.current();
-    }, [active]);
+    }, [active, guardBack]);
 
     const release = useCallback((href: string) => {
         unlock.current();
-        // Replace, so the lock entry does not stay behind in history.
-        router.replace(href);
-    }, [router]);
+        // Replace, so the lock entry does not stay behind in history; without one, leave as a link would.
+        if (guardBack) router.replace(href);
+        else router.push(href);
+    }, [guardBack, router]);
 
     const leave = useCallback(() => {
         const target = leaveTarget;

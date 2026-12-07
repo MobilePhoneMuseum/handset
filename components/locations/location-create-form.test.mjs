@@ -65,6 +65,15 @@ new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
+        if (specifier === '@/components/unsaved-changes-guard') {
+            return {
+                UnsavedChangesGuard: ({active}) => React.createElement('output', {
+                    'data-testid': 'unsaved-guard',
+                    'data-active': String(active)
+                })
+            };
+        }
+        if (specifier === '@/lib/printer/quick-print') return require('../../lib/printer/quick-print.ts');
         if (specifier === 'next/link') {
             function MockNextLink({href, children}) {
                 return React.createElement('a', {href}, children);
@@ -244,6 +253,23 @@ describe('LocationCreateForm success dialog', {concurrency: false}, () => {
         cleanup();
         autoprintSubscribers.clear();
         dom.window.localStorage.clear();
+    });
+
+    it('asks before leaving once something is entered, until the location is created', async () => {
+        render(React.createElement(LocationCreateForm));
+        const guard = () => screen.getByTestId('unsaved-guard').dataset.active;
+        assert.equal(guard(), 'false');
+
+        fireEvent.change(screen.getByLabelText(/Name/), {target: {value: 'Storage Room'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Physical Location'}));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+        assert.equal(guard(), 'true');
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Create Location'}));
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        assert.equal(guard(), 'false');
     });
 
     it('opens the created dialog with a separate Set Parent action and supports creating another', async () => {

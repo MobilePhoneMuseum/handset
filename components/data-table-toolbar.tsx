@@ -19,6 +19,8 @@ interface DataTableToolbarProps<TData extends RowData> {
     statusValue?: string;
     onStatusChange?: (value: string) => void;
     statusOptions?: { label: string; value: string }[];
+    /** Names the filter for screen readers, as its trigger only shows the chosen option. */
+    statusLabel?: string;
     onReset?: () => void;
 }
 
@@ -35,6 +37,7 @@ export function DataTableToolbar<TData extends RowData>({
                                                                 {label: 'Draft', value: 'draft'},
                                                                 {label: 'Deleted', value: 'deleted'},
                                                             ],
+                                                            statusLabel = 'Filter by status',
                                                             onReset,
                                                         }: DataTableToolbarProps<TData>) {
     const isFiltered = Boolean(
@@ -51,6 +54,7 @@ export function DataTableToolbar<TData extends RowData>({
                             className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none"
                         />
                         <Input
+                            aria-label={searchPlaceholder?.replace(/\.{3}$/, '') || 'Search'}
                             placeholder={searchPlaceholder}
                             value={searchValue}
                             onChange={(e) => onSearchChange(e.target.value)}
@@ -79,7 +83,7 @@ export function DataTableToolbar<TData extends RowData>({
                             }
                         }}
                     >
-                        <SelectTrigger className="h-8 min-w-[140px] text-xs">
+                        <SelectTrigger className="h-8 min-w-[140px] text-xs" aria-label={statusLabel}>
                             <HugeiconsIcon icon={FilterIcon} className="mr-1 size-3.5"/>
                             <SelectValue placeholder="Status"/>
                         </SelectTrigger>

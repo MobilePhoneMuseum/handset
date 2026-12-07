@@ -341,6 +341,11 @@ afterEach(() => {
 
 setLoadedResponses();
 
+// Print jobs show progress first; these are the outcomes that replace it.
+const printOutcomes = (toasts) => toasts
+    .filter((toast) => toast.type !== 'loading')
+    .map(({type, description}) => ({type, description}));
+
 describe('Location detail contained products', () => {
     it('opens the parent dialog for a root location from the Actions menu', () => {
         render(React.createElement(LocationPage));
@@ -409,7 +414,10 @@ describe('Location detail contained products', () => {
         });
 
         assert.deepEqual(printLabelCalls, [[location, locationLabelTemplate, {copies: 1}]]);
-        assert.deepEqual(toastMessages, [{type: 'success', description: 'Printed label for Storage Room'}]);
+        assert.deepEqual(printOutcomes(toastMessages), [{
+            type: 'success',
+            description: 'Printed label for Storage Room'
+        }]);
     });
 
     it('passes saved nullable label fields through unchanged when printing', async () => {
@@ -440,10 +448,11 @@ describe('Location detail contained products', () => {
         });
 
         assert.deepEqual(printLabelCalls, []);
-        assert.deepEqual(toastMessages, [{
+        assert.deepEqual(printOutcomes(toastMessages), [{
             type: 'error',
-            description: 'Printer is not connected. Please connect via printer settings.',
+            description: 'Printer is not connected. Connect one in printer settings.',
         }]);
+        assert.equal(toastMessages[0].actionProps.children, 'Printer Settings');
     });
 
     it('shows an error when Quick Tag printing fails or rejects', async () => {
@@ -454,7 +463,7 @@ describe('Location detail contained products', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
             await Promise.resolve();
         });
-        assert.deepEqual(toastMessages, [{type: 'error', description: 'Print job failed.'}]);
+        assert.deepEqual(printOutcomes(toastMessages), [{type: 'error', description: 'Print job failed.'}]);
 
         toastMessages.length = 0;
         printLabelBehavior = async () => {
@@ -464,7 +473,10 @@ describe('Location detail contained products', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Quick Tag (print 1 label)'}));
             await Promise.resolve();
         });
-        assert.deepEqual(toastMessages, [{type: 'error', description: 'An error occurred while printing.'}]);
+        assert.deepEqual(printOutcomes(toastMessages), [{
+            type: 'error',
+            description: 'An error occurred while printing.'
+        }]);
     });
 
     it('opens the label preview with the loaded location and template', () => {

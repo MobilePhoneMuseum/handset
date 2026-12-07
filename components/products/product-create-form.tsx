@@ -38,6 +38,7 @@ import {
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
 import {Field, FieldDescription, FieldError, FieldGroup, FieldLabel} from '@/components/ui/field';
 import {toast} from '@/components/ui/toast';
+import {printerNotConnected} from '@/lib/printer/quick-print';
 import {usePrinter} from '@/hooks/use-printer';
 import {getLabelAutoprint, useLabelAutoprintEnabled} from '@/hooks/use-local-configuration';
 import {CREATE_PRODUCT, LOOKUP_PRODUCT_BY_IMEI} from '@/app/products/new/queries';
@@ -51,6 +52,7 @@ import {Label} from "@/components/ui/label";
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
 import {productLabelTemplate} from '@/lib/printer/label-templates';
 import {invalidateProductCache} from '@/lib/apollo/product-cache';
+import {UnsavedChangesGuard} from '@/components/unsaved-changes-guard';
 
 export interface CreatedProductItem {
     id: string;
@@ -268,10 +270,7 @@ export function ProductCreateForm() {
     const handlePrintCreatedLabel = async (copies: number, productToPrint = createdProduct) => {
         if (!productToPrint) return;
         if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect your USB label printer through the sidebar.',
-            });
+            toast.add(printerNotConnected());
             return;
         }
         if (isPrinting) {
@@ -328,8 +327,12 @@ export function ProductCreateForm() {
         window.scrollTo(0, 0);
     };
 
+    // Ask before leaving once anything is entered, until it is saved.
+    const hasUnsavedChanges = (form.formState.isDirty || checkedImei !== null) && !createdProduct && !isSubmitting;
+
     return (
         <div className="w-full max-w-6xl space-y-6">
+            <UnsavedChangesGuard active={hasUnsavedChanges} subject="product"/>
             {!isConnected && <Alert
                 className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 after:bg-amber-500">
                 <HugeiconsIcon icon={PrinterXIcon} strokeWidth={2}/>
@@ -565,7 +568,10 @@ export function ProductCreateForm() {
                             <ProductImageCapture
                                 getAccessToken={getAccessToken}
                                 value={form.watch('image_reference')}
-                                onChange={(file) => form.setValue('image_reference', file || null, {shouldValidate: true})}
+                                onChange={(file) => form.setValue('image_reference', file || null, {
+                                    shouldValidate: true,
+                                    shouldDirty: true
+                                })}
                                 onUploadingChange={setIsImageUploading}
                                 disabled={checkedImei === null || isSubmitting}
                             />

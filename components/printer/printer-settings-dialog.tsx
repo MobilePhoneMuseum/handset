@@ -81,7 +81,7 @@ export function PrinterSettingsDialog({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <HugeiconsIcon icon={PrinterIcon} className="size-5"/>
-                        Printer Diagnostics
+                        Printer Configuration
                     </DialogTitle>
                 </DialogHeader>
 

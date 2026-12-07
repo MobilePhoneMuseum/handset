@@ -58,7 +58,12 @@ new Function('require', 'module', 'exports', compiled)(
             };
         }
         if (specifier === '@/components/ui/button') {
-            return {Button: ({children, ...props}) => React.createElement('button', props, children)};
+            return {
+                Button: ({children, variant, ...props}) => React.createElement('button', {
+                    ...props,
+                    'data-variant': variant
+                }, children),
+            };
         }
         if (specifier === '@/components/ui/dialog') {
             return {
@@ -140,9 +145,11 @@ async function submitAndFlush() {
     });
 }
 
+// Unsetting asks for a second click to confirm.
 async function removeParentAndFlush() {
+    fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
     await act(async () => {
-        fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Confirm Unset Parent'}));
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
 }
@@ -281,6 +288,18 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
         assert.equal(screen.queryByRole('dialog'), null);
     });
 
+    it('asks for confirmation before unsetting the parent, and typing cancels it', async () => {
+        render(React.createElement(DialogHarness));
+        fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
+        assert.equal(mutationCalls.length, 0);
+        assert.equal(screen.getByRole('button', {name: 'Confirm Unset Parent'}).getAttribute('data-variant'), 'destructive');
+        assert.match(screen.getByRole('alert').textContent, /will no longer be inside any location/);
+
+        fireEvent.change(screen.getByRole('textbox'), {target: {value: '4'}});
+        assert.ok(screen.getByRole('button', {name: 'Unset Parent'}));
+        assert.equal(mutationCalls.length, 0);
+    });
+
     it('blocks duplicate parent removals and closing while the removal is pending', async () => {
         let resolveMutation;
         mutationHandler = () => new Promise((resolve) => {
@@ -288,13 +307,16 @@ describe('ChangeLocationParentDialog', {concurrency: false}, () => {
         });
         render(React.createElement(DialogHarness));
 
+        fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
+        const confirm = screen.getByRole('button', {name: 'Confirm Unset Parent'});
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
-            fireEvent.click(screen.getByRole('button', {name: 'Unset Parent'}));
+            fireEvent.click(confirm);
+            fireEvent.click(confirm);
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         assert.equal(mutationCalls.length, 1);
         assert.equal(screen.getByRole('button', {name: 'Removing...'}).disabled, true);
+        assert.equal(screen.getByRole('button', {name: 'Set Parent'}).disabled, true, 'only the unset button shows progress');
         fireEvent.click(screen.getByRole('button', {name: 'Request close'}));
         assert.ok(screen.getByRole('dialog'));
 

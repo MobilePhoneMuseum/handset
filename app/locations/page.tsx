@@ -17,7 +17,7 @@ import {LocationTree} from './location-tree';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
 import type {Notify} from '@/lib/notify';
-import {batchPrintLabels} from '@/lib/printer/batch-print-labels';
+import {batchPrintLabels} from '@/lib/printer/quick-print';
 import {locationLabelTemplate} from '@/lib/printer/label-templates';
 import {QueryError} from '@/components/query-error';
 import {useListUrlState} from '@/hooks/use-list-url-state';
