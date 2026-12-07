@@ -1,0 +1,72 @@
+services:
+  app:
+    image: node:22-bookworm
+    working_dir: /app
+    command: [ "sh", "-c", "npm ci && npm run dev -- --hostname 0.0.0.0" ]
+    depends_on:
+      directus:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_DIRECTUS_API: http://localhost:8055
+      DIRECTUS_INTERNAL_API: http://directus:8055
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env.docker}
+    volumes:
+      - .:/app
+      - app_node_modules:/app/node_modules
+      - app_next:/app/.next
+
+  mariadb:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: directus
+      MARIADB_USER: directus
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD in .env.docker}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env.docker}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  directus:
+    image: directus/directus:10.13.4
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8055:8055"
+    environment:
+      KEY: ${DIRECTUS_KEY:?Set DIRECTUS_KEY in .env.docker}
+      SECRET: ${DIRECTUS_SECRET:?Set DIRECTUS_SECRET in .env.docker}
+      ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL:?Set DIRECTUS_ADMIN_EMAIL in .env.docker}
+      ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD:?Set DIRECTUS_ADMIN_PASSWORD in .env.docker}
+      DB_CLIENT: mysql
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD in .env.docker}
+      PUBLIC_URL: http://localhost:8055
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: ${DIRECTUS_CORS_ORIGIN:-http://localhost:3000}
+      CORS_CREDENTIALS: "true"
+    volumes:
+      - directus_uploads:/directus/uploads
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8055/server/ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  app_node_modules:
+  app_next:
+  mariadb_data:
+  directus_uploads:

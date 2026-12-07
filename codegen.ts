@@ -4,7 +4,7 @@ const config: CodegenConfig = {
     overwrite: true,
     schema: [
         {
-            'https://cms.mobilephonemuseum.com/graphql': {
+            'http://localhost:8055/graphql': {
                 headers: {
                     Authorization: `Bearer ${process.env.DEV_MPM_DIRECTUS_TOKEN}`,
                 },
@@ -24,7 +24,7 @@ const config: CodegenConfig = {
                 fragmentMasking: false,
                 gqlTagName: 'gql',
             },
-            hooks: {afterOneFileWrite: ['tslint --fix']},
+            hooks: {afterOneFileWrite: ['eslint --fix']},
             config: {
                 useTypeImports: true,
                 // Apollo Client always includes `__typename` fields
@@ -37,7 +37,7 @@ const config: CodegenConfig = {
         // Schema types (Product, Donor, Model, ...) and resolvers, kept apart to avoid duplicate declarations.
         './types/gql/schema.ts': {
             plugins: ['typescript', 'typescript-resolvers'],
-            hooks: {afterOneFileWrite: ['tslint --fix']},
+            hooks: {afterOneFileWrite: ['eslint --fix']},
             config: {
                 useTypeImports: true,
             },

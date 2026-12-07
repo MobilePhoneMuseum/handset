@@ -19,19 +19,20 @@ export function DataTablePagination<TData extends RowData>({
 
     return (
         <div className="flex flex-col items-center justify-between gap-4 px-2 sm:flex-row">
-            <div className="flex-1 text-sm text-muted-foreground">
+            {/* Phones already see the count in the batch action bar, so it only takes up room here. */}
+            <div className="hidden flex-1 text-sm text-muted-foreground sm:block">
                 {selectedCount} of {totalCount} row(s) selected.
             </div>
-            <div className="flex flex-wrap items-center gap-4 lg:gap-8">
+            <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-8">
                 <div className="flex items-center space-x-2">
-                    <p className="text-sm font-medium">Rows per page</p>
+                    <p className="hidden text-sm font-medium sm:block">Rows per page</p>
                     <Select
                         value={`${table.state.pagination.pageSize}`}
                         onValueChange={(value) => {
                             table.setPageSize(Number(value))
                         }}
                     >
-                        <SelectTrigger className="h-8 w-[70px]">
+                        <SelectTrigger aria-label="Rows per page" className="h-8 w-[70px]">
                             <SelectValue placeholder={table.state.pagination.pageSize}/>
                         </SelectTrigger>
                         <SelectContent side="top">
@@ -50,7 +51,7 @@ export function DataTablePagination<TData extends RowData>({
                     <Button
                         variant="outline"
                         size="icon"
-                        className="hidden size-8 lg:flex"
+                        className="hidden size-8 pointer-coarse:size-10 lg:flex"
                         onClick={() => table.setPageIndex(0)}
                         disabled={!table.getCanPreviousPage()}
                     >
@@ -60,7 +61,7 @@ export function DataTablePagination<TData extends RowData>({
                     <Button
                         variant="outline"
                         size="icon"
-                        className="size-8"
+                        className="size-8 pointer-coarse:size-10"
                         onClick={() => table.previousPage()}
                         disabled={!table.getCanPreviousPage()}
                     >
@@ -70,7 +71,7 @@ export function DataTablePagination<TData extends RowData>({
                     <Button
                         variant="outline"
                         size="icon"
-                        className="size-8"
+                        className="size-8 pointer-coarse:size-10"
                         onClick={() => table.nextPage()}
                         disabled={!table.getCanNextPage()}
                     >
@@ -80,7 +81,7 @@ export function DataTablePagination<TData extends RowData>({
                     <Button
                         variant="outline"
                         size="icon"
-                        className="hidden size-8 lg:flex"
+                        className="hidden size-8 pointer-coarse:size-10 lg:flex"
                         onClick={() => table.setPageIndex(pageCount - 1)}
                         disabled={!table.getCanNextPage()}
                     >

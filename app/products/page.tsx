@@ -5,28 +5,38 @@ import Link from 'next/link';
 import {DataTable} from '@/components/data-table';
 import {DataTableToolbar} from '@/components/data-table-toolbar';
 import {useQuery} from '@apollo/client/react';
-import type {PaginationState, SortingState} from '@tanstack/react-table';
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {BoxIcon, Loading03Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
+import {FlipPhoneIcon, Loading03Icon, Location08Icon, PrinterIcon, WandSparkles,} from '@hugeicons/core-free-icons';
 import {gql} from '@/types/gql';
 import {usePrinter} from '@/hooks/use-printer';
 import {toast} from '@/components/ui/toast';
+import type {Notify} from '@/lib/notify';
+import {batchPrintLabels} from '@/lib/printer/quick-print';
 import {columns, type Product} from '@/app/products/columns';
+import {productLabelTemplate} from '@/lib/printer/label-templates';
+import {ChangeProductLocationDialog} from '@/components/products/change-product-location-dialog';
+import {buildProductFilter} from '@/app/products/product-filter';
+import {shortUrlHost} from '@/lib/location-slug';
+import {DataTableSelectionReset} from '@/components/data-table-selection-reset';
+import {QueryError} from '@/components/query-error';
+import {useListUrlState} from '@/hooks/use-list-url-state';
+import type {ListStateDefaults} from '@/lib/list-url-state';
+import {toSortFields} from '@/lib/sort-fields';
+
+const notify: Notify = (notification) => toast.add(notification);
 
 const GET_PRODUCTS = gql(`
     query QueryProducts(
         $limit: Int
         $page: Int
-        $search: String
         $filter: product_filter
         $sort: [String]
     ) {
         product(
             limit: $limit
             page: $page
-            search: $search
             filter: $filter
             sort: $sort
         ) {
@@ -34,6 +44,12 @@ const GET_PRODUCTS = gql(`
             status
             imei
             description
+            location {
+                id
+                slug
+                name
+                type
+            }
             model_id {
                 id
                 name
@@ -45,7 +61,7 @@ const GET_PRODUCTS = gql(`
                 slug
             }
         }
-        product_aggregated(search: $search, filter: $filter) {
+        product_aggregated(filter: $filter) {
             count {
                 id
             }
@@ -53,136 +69,116 @@ const GET_PRODUCTS = gql(`
     }
 `);
 
+const getProductRowId = (product: Product) => product.id;
+
+const listDefaults: ListStateDefaults = {filterParam: 'status', filter: 'all', pageSize: 20, sorting: []};
+
 export default function Page() {
-    const [pagination, setPagination] = React.useState<PaginationState>({
-        pageIndex: 0,
-        pageSize: 20,
-    });
-    const [sorting, setSorting] = React.useState<SortingState>([]);
-    const [searchInput, setSearchInput] = React.useState<string>('');
-    const [debouncedSearch, setDebouncedSearch] = React.useState<string>('');
-    const [statusFilter, setStatusFilter] = React.useState<string>('all');
+    const {
+        search,
+        searchInput,
+        setSearchInput,
+        filter: statusFilter,
+        setFilter: setStatusFilter,
+        pagination,
+        onPaginationChange,
+        sorting,
+        onSortingChange,
+        reset,
+    } = useListUrlState(listDefaults);
+    const [locationBatch, setLocationBatch] = React.useState<{
+        productIds: string[];
+        clearSelection: () => void;
+    } | null>(null);
 
-    const {isConnected, isPrinting, printBatchLabels} = usePrinter();
+    const printer = usePrinter();
+    const {isPrinting} = printer;
 
-    React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchInput);
-        }, 350);
-        return () => clearTimeout(timer);
-    }, [searchInput]);
+    const sortVariables = React.useMemo(
+        () => (sorting.length === 0 ? undefined : toSortFields(sorting)),
+        [sorting],
+    );
 
-    const handleSearchChange = (value: string) => {
-        setSearchInput(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
+    const filterVariables = React.useMemo(
+        () => buildProductFilter(search, statusFilter, shortUrlHost),
+        [search, statusFilter]
+    );
 
-    const handleStatusChange = (value: string) => {
-        setStatusFilter(value);
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const handleReset = () => {
-        setSearchInput('');
-        setDebouncedSearch('');
-        setStatusFilter('all');
-        setPagination((prev) => ({...prev, pageIndex: 0}));
-    };
-
-    const sortVariables = React.useMemo(() => {
-        if (!sorting || !Array.isArray(sorting) || sorting.length === 0) return undefined;
-        return sorting.map((s) => (s.desc ? `-${s.id}` : s.id));
-    }, [sorting]);
-
-    const filterVariables = React.useMemo(() => {
-        if (!statusFilter || statusFilter === 'all') return undefined;
-        return {
-            status: {
-                _eq: statusFilter,
-            },
-        };
-    }, [statusFilter]);
-
-    const {data, loading} = useQuery(GET_PRODUCTS, {
+    const {data, loading, error, refetch} = useQuery(GET_PRODUCTS, {
         variables: {
             limit: pagination.pageSize,
             page: pagination.pageIndex + 1,
-            search: debouncedSearch.trim() || undefined,
             filter: filterVariables,
             sort: sortVariables,
         },
         notifyOnNetworkStatusChange: true,
     });
 
+    // Batch actions only see rows on the current page, so any change to the visible set clears the selection.
+    const selectionResetKey = JSON.stringify([
+        pagination.pageIndex,
+        pagination.pageSize,
+        search,
+        statusFilter,
+        sortVariables,
+    ]);
+
     const totalCount = data?.product_aggregated?.[0]?.count?.id ?? 0;
     const products = (data?.product ?? []) as Product[];
 
-    const handleBatchPrint = async (
-        selectedProducts: Product[],
-        clearSelection: () => void
-    ) => {
-        if (!isConnected) {
-            toast.add({
-                type: 'error',
-                description: 'Printer is not connected. Please connect via printer settings in the sidebar.'
-            });
-            return;
-        }
-
-        try {
-            const res = await printBatchLabels(selectedProducts);
-            if (res.success > 0) {
-                toast.add({
-                    type: 'success', description: `Printed ${res.success} label${res.success > 1 ? 's' : ''}${
-                        res.failed > 0 ? ` (${res.failed} failed)` : ''
-                    }`
-                })
-                clearSelection();
-            } else {
-                toast.add({type: 'error', description: 'Batch printing failed. Please check printer connection.'});
-            }
-        } catch {
-            toast.add({type: 'error', description: 'An error occurred during batch printing.'});
-        }
+    const handleBatchPrint = async (selectedProducts: Product[], clearSelection: () => void) => {
+        if (await batchPrintLabels(printer, selectedProducts, productLabelTemplate, notify)) clearSelection();
     };
 
     return (
         <>
-            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={BoxIcon}/>}>
-                <span className="ml-3">
-                  <Link href="/products/new">
-                    <Button>
-                      <HugeiconsIcon icon={WandSparkles}/>
-                      Create New
-                    </Button>
-                  </Link>
-                </span>
+            <PageHeadbar title="Library Products" icon={<HugeiconsIcon icon={FlipPhoneIcon}/>}>
+                <Button nativeButton={false} render={<Link href="/products/new"/>}>
+                    <HugeiconsIcon icon={WandSparkles} data-icon="inline-start"/>
+                    Create New
+                </Button>
             </PageHeadbar>
 
-            <div>
+            <div className="flex flex-col gap-4">
+                {error && <QueryError subject="products" error={error} onRetry={() => refetch()}/>}
                 <DataTable
                     columns={columns}
                     data={products}
+                    getRowId={getProductRowId}
                     isLoading={loading}
                     pagination={pagination}
-                    onPaginationChange={setPagination}
+                    onPaginationChange={onPaginationChange}
                     rowCount={totalCount}
                     manualPagination
                     sorting={sorting}
-                    onSortingChange={setSorting}
+                    onSortingChange={onSortingChange}
                     manualSorting
                     toolbar={(table) => (
-                        <DataTableToolbar
-                            table={table}
-                            searchValue={searchInput}
-                            onSearchChange={handleSearchChange}
-                            statusValue={statusFilter}
-                            onStatusChange={handleStatusChange}
-                            onReset={handleReset}
-                        />
+                        <>
+                            <DataTableSelectionReset table={table} resetKey={selectionResetKey}/>
+                            <DataTableToolbar
+                                table={table}
+                                searchPlaceholder="Search by ID, URI, IMEI, model or brand..."
+                                searchValue={searchInput}
+                                onSearchChange={setSearchInput}
+                                statusValue={statusFilter}
+                                onStatusChange={setStatusFilter}
+                                onReset={reset}
+                            />
+                        </>
                     )}
                     renderBatchActions={(selectedProducts, clearSelection) => (
                         <>
+                            <Button
+                                size="sm"
+                                onClick={() => setLocationBatch({
+                                    productIds: selectedProducts.map((product) => product.id),
+                                    clearSelection,
+                                })}
+                            >
+                                <HugeiconsIcon icon={Location08Icon}/>
+                                Set Location
+                            </Button>
                             <Button
                                 size="sm"
                                 onClick={() => handleBatchPrint(selectedProducts, clearSelection)}
@@ -212,6 +208,16 @@ export default function Page() {
                     )}
                 />
             </div>
+            {locationBatch && (
+                <ChangeProductLocationDialog
+                    productIds={locationBatch.productIds}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setLocationBatch(null);
+                    }}
+                    onLocationChanged={() => locationBatch.clearSelection()}
+                />
+            )}
         </>
     );
 }

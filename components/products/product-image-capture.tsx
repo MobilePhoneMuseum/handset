@@ -25,6 +25,7 @@ export interface ProductImageCaptureProps {
     getAccessToken: () => Promise<string | null>;
     value?: DirectusUploadedFile | { id?: string } | string | null;
     onChange: (file?: DirectusUploadedFile | null) => void;
+    onUploadingChange?: (isUploading: boolean) => void;
     disabled?: boolean;
 }
 
@@ -32,6 +33,7 @@ export function ProductImageCapture({
                                         getAccessToken,
                                         value,
                                         onChange,
+                                        onUploadingChange,
                                         disabled = false,
                                     }: ProductImageCaptureProps) {
     const webcamRef = React.useRef<Webcam>(null);
@@ -59,6 +61,10 @@ export function ProductImageCapture({
             setLastUploadPayload(null);
         }
     }
+
+    React.useEffect(() => {
+        onUploadingChange?.(isUploading);
+    }, [isUploading, onUploadingChange]);
 
     const handleDevices = React.useCallback(
         (mediaDevices: MediaDeviceInfo[]) => {
@@ -245,7 +251,7 @@ export function ProductImageCapture({
                             variant="outline"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={disabled || isUploading}
-                            className="h-7 px-2 text-xs gap-1.5 self-start sm:self-auto bg-background/80 hover:bg-background"
+                            className="h-7 px-2 text-xs gap-1.5 self-start sm:self-auto bg-background/80 hover:bg-background pointer-coarse:h-10"
                         >
                             <HugeiconsIcon icon={ImageUpload01Icon} className="size-3.5"/>
                             Upload Image Instead
@@ -259,7 +265,7 @@ export function ProductImageCapture({
                 <Alert variant="destructive" className="py-2.5">
                     <HugeiconsIcon icon={Alert02Icon} className="size-4"/>
                     <AlertTitle className="text-sm font-semibold">Upload Failed</AlertTitle>
-                    <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span>{uploadError}</span>
                         {(lastUploadPayload || capturedDataUrl) && (
                             <Button
@@ -268,7 +274,7 @@ export function ProductImageCapture({
                                 variant="outline"
                                 onClick={handleRetry}
                                 disabled={isUploading || disabled}
-                                className="h-7 px-2 text-xs"
+                                className="h-7 px-2 text-xs pointer-coarse:h-10"
                             >
                                 Retry Upload
                             </Button>
@@ -325,10 +331,10 @@ export function ProductImageCapture({
             {isCameraActive && !capturedDataUrl && (
                 <div className="space-y-3">
                     <Label>
-                        {devices[devices.findIndex((d) => d.deviceId === selectedDeviceId)].label}
+                        {devices.find((d) => d.deviceId === selectedDeviceId)?.label || 'Camera'}
                     </Label>
                     <div
-                        className="relative overflow-hidden rounded-lg border border-border bg-black aspect-video flex items-center justify-center max-h-80">
+                        className="relative overflow-hidden rounded-lg border border-border bg-black aspect-3/4 sm:aspect-video flex items-center justify-center max-h-[60dvh] sm:max-h-80">
                         <Webcam
                             audio={false}
                             ref={webcamRef}
@@ -346,7 +352,7 @@ export function ProductImageCapture({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             {devices.length > 1 ? (
                                 <Button
                                     type="button"
@@ -357,7 +363,7 @@ export function ProductImageCapture({
                                         const nextIndex = (currentIndex + 1) % devices.length;
                                         setSelectedDeviceId(devices[nextIndex].deviceId);
                                     }}
-                                    className="gap-1.5 text-xs h-8"
+                                    className="gap-1.5 text-xs h-8 pointer-coarse:h-10"
                                 >
                                     <HugeiconsIcon icon={SwitchCameraIcon} className="size-3.5"/>
                                     Switch
@@ -369,7 +375,7 @@ export function ProductImageCapture({
                                     variant="outline"
                                     size="sm"
                                     onClick={toggleFacingMode}
-                                    className="gap-1.5 text-xs h-8"
+                                    className="gap-1.5 text-xs h-8 pointer-coarse:h-10"
                                 >
                                     <HugeiconsIcon icon={SwitchCameraIcon} className="size-3.5"/>
                                     Facing {facingMode === 'environment' ? 'Back' : 'Front'}
@@ -382,7 +388,7 @@ export function ProductImageCapture({
                                 size="sm"
                                 onClick={enumerateDevices}
                                 disabled={disabled || isUploading}
-                                className="gap-1.5 text-xs h-8"
+                                className="gap-1.5 text-xs h-8 pointer-coarse:h-10"
                             >
                                 <HugeiconsIcon icon={RefreshIcon} className="size-3.5"/>
                                 Refresh Cameras
@@ -390,10 +396,10 @@ export function ProductImageCapture({
 
                             <Button
                                 type="button"
-                                variant="destructive"
+                                variant="outline"
                                 size="sm"
                                 onClick={() => setIsCameraActive(false)}
-                                className="text-xs h-8"
+                                className="text-xs h-8 pointer-coarse:h-10"
                             >
                                 Cancel
                             </Button>
@@ -403,13 +409,14 @@ export function ProductImageCapture({
                             type="button"
                             onClick={handleCapture}
                             disabled={disabled || isUploading}
-                            className="gap-2 h-8 font-medium"
+                            className="gap-2 h-8 font-medium w-full sm:w-auto pointer-coarse:h-10"
                         >
                             <HugeiconsIcon icon={Camera01Icon} className="size-4"/>
                             Capture Photo
                         </Button>
                     </div>
-                    <Accordion>
+                    {/* Continuity Camera only applies to Macs, so skip it on small screens. */}
+                    <Accordion className="max-md:hidden">
                         <AccordionItem>
                             <AccordionTrigger> My iPhone Camera
                                 isn&#39;t showing
@@ -431,7 +438,7 @@ export function ProductImageCapture({
             {capturedDataUrl && (
                 <div className="space-y-3">
                     <div
-                        className="relative overflow-hidden rounded-lg border border-border bg-muted/40 aspect-video flex items-center justify-center max-h-80">
+                        className="relative overflow-hidden rounded-lg border border-border bg-muted/40 aspect-3/4 sm:aspect-video flex items-center justify-center max-h-[60dvh] sm:max-h-80">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={capturedDataUrl}
@@ -440,7 +447,7 @@ export function ProductImageCapture({
                         />
                     </div>
 
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <span className="text-xs text-muted-foreground">
                                 {value ? null : isUploading ? 'Uploading file...' : 'Image captured'}
@@ -454,7 +461,7 @@ export function ProductImageCapture({
                                 size="sm"
                                 onClick={handleRetake}
                                 disabled={isUploading || disabled}
-                                className="gap-1.5 text-xs h-8"
+                                className="gap-1.5 text-xs h-8 pointer-coarse:h-10"
                             >
                                 <HugeiconsIcon icon={RefreshIcon} className="size-3.5"/>
                                 Retake
@@ -465,7 +472,7 @@ export function ProductImageCapture({
                                 size="sm"
                                 onClick={handleRemove}
                                 disabled={isUploading || disabled}
-                                className="gap-1.5 text-xs h-8"
+                                className="gap-1.5 text-xs h-8 pointer-coarse:h-10"
                             >
                                 <HugeiconsIcon icon={Delete02Icon} className="size-3.5"/>
                                 Remove

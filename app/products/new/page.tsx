@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import {HugeiconsIcon} from '@hugeicons/react';
-import {ArrowLeft01Icon, BoxIcon,} from '@hugeicons/core-free-icons';
+import {ArrowLeft01Icon, HoldPhoneIcon,} from '@hugeicons/core-free-icons';
 
 import PageHeadbar from '@/components/page-headbar';
 import {Button} from '@/components/ui/button';
@@ -15,15 +15,19 @@ export default function NewProductPage() {
         <div className="space-y-6 pb-12">
             <PageHeadbar
                 title="New Product"
-                icon={<HugeiconsIcon icon={BoxIcon}/>}
+                icon={<HugeiconsIcon icon={HoldPhoneIcon}/>}
             >
                 <div className="flex items-center gap-2">
-                    <Link href="/products">
-                        <Button variant="outline" size="sm" className="gap-1.5">
-                            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
-                            Back to Products
-                        </Button>
-                    </Link>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        nativeButton={false}
+                        render={<Link href="/products"/>}
+                    >
+                        <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4"/>
+                        Back to Products
+                    </Button>
                 </div>
             </PageHeadbar>
 

@@ -22,6 +22,10 @@ export const productDonorFormSchema = z.looseObject({
     id: z.string(),
 });
 
+export const productLocationFormSchema = z.looseObject({
+    id: z.string(),
+});
+
 export const productImageFormSchema = z.looseObject({
     id: z.string(),
 });
@@ -36,6 +40,7 @@ export const productFormSchema = z.object({
         message: 'Model is required',
     }),
     donor_id: productDonorFormSchema.nullable().optional(),
+    location: productLocationFormSchema.nullable().optional(),
     imei: z.string().trim().max(64, 'IMEI/Serial must be 64 characters or less'),
     description: z.string().max(500, 'Description must be 500 characters or less').optional(),
     note: z.string().max(1000, 'Note must be 1000 characters or less').optional(),

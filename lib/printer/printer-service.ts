@@ -1,64 +1,46 @@
-import type {LabelPrinterUsb} from 'webzlp';
-import {LabelPrinter} from 'webzlp';
+import type {PrinterConnection, PrinterConnectionType, PrinterDevice, PrinterTransport} from '@/lib/printer/types';
+import {webUsbTransport} from '@/lib/printer/transports/webusb';
+import {browserPrintTransport} from '@/lib/printer/transports/browser-print';
 
 export class PrinterService {
-    private printer: LabelPrinterUsb | null = null;
-    private device: USBDevice | null = null;
+    private connection: PrinterConnection | null = null;
+    private readonly transports: Record<PrinterConnectionType, PrinterTransport>;
 
-    public static isWebUsbSupported(): boolean {
-        return typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'usb' in navigator;
+    constructor(transports: Record<PrinterConnectionType, PrinterTransport>) {
+        this.transports = transports;
     }
 
-    public async getPairedDevices(): Promise<USBDevice[]> {
-        if (!PrinterService.isWebUsbSupported()) return [];
-        try {
-            return await navigator.usb.getDevices();
-        } catch {
-            return [];
-        }
+    public isAvailable(type: PrinterConnectionType): Promise<boolean> {
+        return this.transports[type].isAvailable();
     }
 
-    public async requestDevice(): Promise<USBDevice | null> {
-        if (!PrinterService.isWebUsbSupported()) {
-            throw new Error('WebUSB is not supported in this browser environment.');
-        }
-        const device = await navigator.usb.requestDevice({filters: []});
-        return device;
+    public listDevices(type: PrinterConnectionType): Promise<PrinterDevice[]> {
+        return this.transports[type].listDevices();
     }
 
-    public async connect(device: USBDevice): Promise<LabelPrinterUsb> {
-        if (this.printer) {
-            await this.disconnect();
-        }
-        this.device = device;
-        const printerInstance = await LabelPrinter.fromUSBDevice(
-            device as unknown as Parameters<typeof LabelPrinter.fromUSBDevice>[0],
-            {} as Parameters<typeof LabelPrinter.fromUSBDevice>[1]
-        );
-        this.printer = printerInstance;
-        return printerInstance;
+    /** Asks the user to pick a printer if the transport needs a permission prompt, otherwise returns null. */
+    public async requestDevice(type: PrinterConnectionType): Promise<PrinterDevice | null> {
+        return (await this.transports[type].requestDevice?.()) ?? null;
+    }
+
+    public async connect(type: PrinterConnectionType, device: Pick<PrinterDevice, 'id' | 'name'>): Promise<PrinterConnection> {
+        await this.disconnect();
+        this.connection = await this.transports[type].connect(device);
+        return this.connection;
     }
 
     public async disconnect(): Promise<void> {
-        if (this.printer) {
-            try {
-                await this.printer.dispose();
-            } catch (err) {
-                console.warn('Error during printer disposal:', err);
-            } finally {
-                this.printer = null;
-                this.device = null;
-            }
-        }
+        const connection = this.connection;
+        this.connection = null;
+        await connection?.dispose();
     }
 
-    public getActivePrinter(): LabelPrinterUsb | null {
-        return this.printer;
-    }
-
-    public getActiveDevice(): USBDevice | null {
-        return this.device;
+    public getActiveConnection(): PrinterConnection | null {
+        return this.connection;
     }
 }
 
-export const printerService = new PrinterService();
+export const printerService = new PrinterService({
+    webusb: webUsbTransport,
+    browserprint: browserPrintTransport,
+});

@@ -17,6 +17,7 @@ import {Logout01Icon, MoreVerticalCircle01Icon, UserIcon} from "@hugeicons/core-
 import {authClient, useSession} from "@/lib/auth/auth-client";
 import {useRouter} from "next/navigation";
 import {clearAccessToken} from "@/lib/auth/access-token";
+import {useApolloClient} from "@apollo/client/react";
 
 export function NavUserSkeleton() {
     return (
@@ -37,6 +38,7 @@ export function NavUser() {
     const {data: session, isPending} = useSession()
     const {isMobile} = useSidebar()
     const router = useRouter()
+    const apolloClient = useApolloClient()
 
     if (isPending) {
         return <NavUserSkeleton/>
@@ -48,13 +50,15 @@ export function NavUser() {
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         size="lg"
+                        tooltip="Log In"
                         className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         onClick={() => {
                             router.push('/login')
                         }}
                     >
                         <HugeiconsIcon icon={UserIcon} className="h-8 w-8"/>
-                        <div className="grid flex-1 text-left text-sm leading-tight">
+                        <div
+                            className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                             <span className="truncate font-medium">Log In</span>
                         </div>
                     </SidebarMenuButton>
@@ -118,8 +122,10 @@ export function NavUser() {
                         <DropdownMenuItem onClick={async () => {
                             await authClient.signOut({
                                 fetchOptions: {
-                                    onSuccess: () => {
+                                    onSuccess: async () => {
+                                        // Soft navigation keeps the Apollo cache; drop the previous user's data.
                                         clearAccessToken();
+                                        await apolloClient.clearStore();
                                         router.push('/login');
                                         router.refresh();
                                     }

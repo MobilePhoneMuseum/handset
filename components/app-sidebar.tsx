@@ -4,70 +4,42 @@ import * as React from "react"
 import {Suspense} from "react"
 import {NavMain} from "@/components/nav-main"
 import {NavUser, NavUserSkeleton} from "@/components/nav-user"
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from "@/components/ui/sidebar"
-import {HugeiconsIcon} from "@hugeicons/react"
-import {BoxIcon, FlipPhoneIcon} from "@hugeicons/core-free-icons"
+import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader, useSidebar,} from "@/components/ui/sidebar"
 import {NavSecondary} from "@/components/nav-secondary";
-import Link from "next/link";
-import {AppEnvBadge} from "@/components/app-env-badge";
-
-const data = {
-    user: {
-        name: "Andi Leach",
-        email: "andi@mobilephonemuseum.com",
-        avatar: "/avatars/andi.jpg",
-    },
-    navMain: [
-        {
-            title: "Products",
-            url: "/products/",
-            icon: (
-                <HugeiconsIcon icon={BoxIcon} strokeWidth={2}/>
-            ),
-        },
-        // {
-        //     title: "Scanify",
-        //     url: "/scan/",
-        //     icon: (
-        //         <HugeiconsIcon icon={BarcodeScanIcon} strokeWidth={2}/>
-        //     ),
-        // }
-    ],
-    navSecondary: [],
-    documents: [],
-}
+import {NavArchive} from "@/components/nav-archive";
+import {NavUsefulLinks} from "@/components/nav-useful-links";
+import {SiteBrand} from "@/components/site-brand";
+import {useIsTablet} from "@/hooks/use-mobile";
 
 export function AppSidebar({...props}: React.ComponentProps<typeof Sidebar>) {
+    const {isMobile, setOpen, setOpenMobile} = useSidebar()
+    const isTablet = useIsTablet()
+
+    // On mobile the sidebar is a sheet, and on tablets an expanded sidebar squeezes the page; close it (or
+    // collapse it back to icons) once a link inside is followed. Handled here, as clicks bubble up, so every
+    // nav group gets it (even links to the current page, which don't change the pathname).
+    const closeOnLinkClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
+        if (!(event.target instanceof Element && event.target.closest("a[href]"))) return
+        if (isMobile) setOpenMobile(false)
+        else if (isTablet) setOpen(false)
+    }, [isMobile, isTablet, setOpen, setOpenMobile])
+
     return (
-        <Sidebar collapsible="offcanvas" {...props}>
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            className="data-[slot=sidebar-menu-button]:p-1.5!"
-                            render={<Link href="/"/>}
-                        >
-                            <HugeiconsIcon icon={FlipPhoneIcon} strokeWidth={2} className="size-5!"/>
-                            <span className="text-base font-nokia-fc22 font-black font-heading uppercase">Handset</span>
-                            <AppEnvBadge size="sm" className="ml-auto"/>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+        <Sidebar className="top-(--header-height) h-[calc(100svh-var(--header-height))]"
+                 collapsible={isTablet ? "icon" : "offcanvas"} {...props}>
+            <SidebarHeader onClick={closeOnLinkClick}>
+                {/* Below md the site header has no room for the brand, so it lives here instead. */}
+                <SiteBrand className="h-8 px-2 md:hidden"/>
             </SidebarHeader>
-            <SidebarContent>
-                <NavMain items={data.navMain}/>
+            <SidebarContent onClick={closeOnLinkClick}>
+                <NavMain/>
+                <NavArchive/>
+                <NavUsefulLinks/>
                 {/*<NavDocuments items={data.documents} />*/}
                 {/*<NavSecondary items={data.navSecondary} className="mt-auto" />*/}
             </SidebarContent>
-            <SidebarFooter>
+            {/* Clear of the home indicator when the sidebar is a full-height sheet in the installed app. */}
+            <SidebarFooter className="pb-[calc(var(--spacing)*2+env(safe-area-inset-bottom))]">
                 <NavSecondary/>
                 <Suspense fallback={<NavUserSkeleton/>}>
                     <NavUser/>

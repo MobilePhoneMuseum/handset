@@ -1,4 +1,5 @@
 import {symmetricDecrypt, symmetricEncrypt} from "better-auth/crypto";
+import {getDirectusApiUrl} from "@/lib/directus-url";
 
 /**
  * Directus tokens live in their own encrypted, httpOnly cookie so the refresh token never reaches
@@ -59,7 +60,7 @@ export function needsRefresh(tokens: DirectusTokens): boolean {
 /** Exchange a refresh token for new tokens. Returns null if Directus rejects it. */
 export async function refreshDirectusTokens(tokens: DirectusTokens): Promise<DirectusTokens | null> {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_DIRECTUS_API}/auth/refresh`, {
+        const res = await fetch(getDirectusApiUrl("/auth/refresh"), {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({refresh_token: tokens.refreshToken, mode: "json"}),
@@ -75,5 +76,23 @@ export async function refreshDirectusTokens(tokens: DirectusTokens): Promise<Dir
         };
     } catch {
         return null;
+    }
+}
+
+/** Don't hold up sign-out waiting on a slow Directus. */
+const REVOKE_TIMEOUT_MS = 5000;
+
+/** Invalidate a refresh token in Directus on sign-out. Best effort: never throws. */
+export async function revokeDirectusRefreshToken(tokens: DirectusTokens): Promise<void> {
+    try {
+        await fetch(getDirectusApiUrl("/auth/logout"), {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({refresh_token: tokens.refreshToken, mode: "json"}),
+            cache: "no-store",
+            signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
+        });
+    } catch {
+        // Directus unreachable: the local cookie is cleared regardless and the token expires on its own.
     }
 }
