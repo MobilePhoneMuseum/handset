@@ -253,7 +253,7 @@ export function AssetCreateForm() {
         <div className="w-full max-w-6xl space-y-6">
             <UnsavedChangesGuard active={hasUnsavedChanges} subject="asset"/>
             {!isConnected && <Alert
-                className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50 after:bg-amber-500">
+                className="border-warning/30 bg-warning/10 after:bg-warning">
                 <HugeiconsIcon icon={PrinterXIcon} strokeWidth={2}/>
                 <AlertTitle>Printer Missing in Action</AlertTitle>
                 <AlertDescription>You don&#39;t seem to have a label printer connected. While you can still create new

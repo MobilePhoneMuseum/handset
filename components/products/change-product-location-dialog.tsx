@@ -21,8 +21,16 @@ export function ChangeProductLocationDialog({productId, productIds, ...props}: C
     const subject: LocationSubject = {
         noun: 'product',
         listName: 'Products',
-        updateOne: async (id, locationId) => Boolean((await changeOne({
-            variables: {id, data: {location: {id: locationId}}},
+        updateOne: async (id, location) => Boolean((await changeOne({
+            variables: {id, data: {location: {id: location.id}}},
+            // Shows the new location on the cached product at once; Apollo rolls it back if the save fails.
+            optimisticResponse: {
+                update_product_item: {
+                    __typename: 'product',
+                    id,
+                    location: {__typename: 'archive_location', ...location},
+                },
+            },
         })).data?.update_product_item),
         updateMany: async (ids, locationId) => (await changeMany({
             variables: {ids, data: {location: {id: locationId}}},

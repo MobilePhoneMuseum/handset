@@ -190,7 +190,7 @@ export function LabelPreviewDialog<T, Content>({
                     </div>
 
                     {selectedLabelSize && selectedLabelSize !== configuredLabelSize && (
-                        <Alert className="bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-400">
+                        <Alert className="bg-warning/10 p-2.5 text-xs text-warning">
                             <HugeiconsIcon icon={Alert02Icon} className="size-4 shrink-0"/>
                             <AlertTitle>Label Size Override</AlertTitle>
                             <AlertDescription>
@@ -201,7 +201,7 @@ export function LabelPreviewDialog<T, Content>({
                     )}
 
                     {!isConnected && (
-                        <Alert className="bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-400">
+                        <Alert className="bg-destructive/10 p-2.5 text-xs text-destructive">
                             <HugeiconsIcon icon={Alert02Icon} className="size-4 shrink-0"/>
                             <AlertTitle>Printer Not Available</AlertTitle>
                             <AlertDescription>

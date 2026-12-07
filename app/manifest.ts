@@ -1,6 +1,7 @@
 import type {MetadataRoute} from "next";
 
-// Served at /manifest.webmanifest. Colours are the hex equivalents of the oklch theme tokens in globals.css.
+// Served at /manifest.webmanifest. A manifest can't vary its colours by colour scheme, so they match the light theme
+// (the viewport themeColor in app/layout.tsx covers dark mode where the browser supports it).
 export default function manifest(): MetadataRoute.Manifest {
     return {
         id: "/",
@@ -12,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
         display: "standalone",
         orientation: "any",
         background_color: "#ffffff",
-        theme_color: "#0069a8",
+        theme_color: "#ffffff",
         icons: [
             {src: "/web-app-manifest-192x192.png", sizes: "192x192", type: "image/png", purpose: "any"},
             {src: "/web-app-manifest-512x512.png", sizes: "512x512", type: "image/png", purpose: "any"},

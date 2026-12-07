@@ -79,8 +79,8 @@ const scanActions: ScanAction[] = [
 
 const presentStates: Record<AuditStatus, { label: string; icon: typeof CheckmarkCircle02Icon; className: string }> = {
     missing: {label: 'Not Scanned', icon: DashedLineCircleIcon, className: 'text-muted-foreground'},
-    present: {label: 'Scanned', icon: CheckmarkCircle02Icon, className: 'text-emerald-600 dark:text-emerald-400'},
-    new: {label: 'New', icon: AddCircleIcon, className: 'text-amber-600 dark:text-amber-400'},
+    present: {label: 'Scanned', icon: CheckmarkCircle02Icon, className: 'text-success'},
+    new: {label: 'New', icon: AddCircleIcon, className: 'text-warning'},
 };
 
 function getPresentExplanation({product, status}: AuditRow) {

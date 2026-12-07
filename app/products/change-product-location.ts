@@ -4,10 +4,12 @@ import type {Update_Product_Input} from '@/types/gql/schema';
 
 type ChangeProductLocationMutation = {
     update_product_item: {
+        __typename?: 'product';
         id: string;
         location: {
+            __typename?: 'archive_location';
             id: string;
-            name: string;
+            name: string | null;
             slug: string | null;
             type: string | null;
         } | null;

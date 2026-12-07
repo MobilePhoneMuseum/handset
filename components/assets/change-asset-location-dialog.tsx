@@ -21,8 +21,16 @@ export function ChangeAssetLocationDialog({assetId, assetIds, ...props}: ChangeA
     const subject: LocationSubject = {
         noun: 'asset',
         listName: 'Assets',
-        updateOne: async (id, locationId) => Boolean((await changeOne({
-            variables: {id, data: {location: {id: locationId}}},
+        updateOne: async (id, location) => Boolean((await changeOne({
+            variables: {id, data: {location: {id: location.id}}},
+            // Shows the new location on the cached asset at once; Apollo rolls it back if the save fails.
+            optimisticResponse: {
+                update_asset_item: {
+                    __typename: 'asset',
+                    id,
+                    location: {__typename: 'archive_location', ...location},
+                },
+            },
         })).data?.update_asset_item),
         updateMany: async (ids, locationId) => (await changeMany({
             variables: {ids, data: {location: {id: locationId}}},

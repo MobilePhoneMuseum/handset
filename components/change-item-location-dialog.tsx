@@ -21,13 +21,18 @@ import {getActionableError} from '@/lib/product-location-errors';
 import {HugeiconsIcon} from '@hugeicons/react';
 import {ArrowDown02Icon, Loading03Icon, Location08Icon} from '@hugeicons/core-free-icons';
 
+export type LocationSummary = { id: string; name: string | null; slug: string | null; type: string | null };
+
 /** What is being moved, and how to save and refresh it; see ChangeProductLocationDialog and ChangeAssetLocationDialog. */
 export type LocationSubject = {
     noun: 'product' | 'asset';
     /** The list page whose rows show the location, e.g. "Products". */
     listName: string;
-    /** Saves one item's location, returning false if nothing was updated. */
-    updateOne: (id: string, locationId: string) => Promise<boolean>;
+    /**
+     * Saves one item's location, returning false if nothing was updated. Given the whole location, so the cached item
+     * can show it straight away while the save is in flight.
+     */
+    updateOne: (id: string, location: LocationSummary) => Promise<boolean>;
     /** Saves several items' locations, returning the IDs confirmed updated. */
     updateMany: (ids: string[], locationId: string) => Promise<string[]>;
     /** Refreshes cached lists after a change, returning false if that failed. */
@@ -126,24 +131,29 @@ export function ChangeItemLocationDialog({
                     setError(`${updatedCount} of ${itemIds.length} ${noun}s were confirmed updated. Check your access and try again.${refreshed ? '' : ` Reload the ${listName} list to see the latest locations.`}`);
                     return;
                 }
-            } else if (!itemId || !await subject.updateOne(itemId, location.id)) {
+            } else if (!itemId || !await subject.updateOne(itemId, {
+                id: location.id,
+                name: location.name,
+                slug: location.slug,
+                type: location.type,
+            })) {
                 setError(`The ${noun} was not updated. Check your access and try again.`);
                 return;
             }
 
             onLocationChanged?.({id: location.id, name: location.name});
-            const refreshed = await subject.refresh(itemIds ?? itemId ?? []);
-            if (refreshed) {
-                toast.add({
-                    type: 'success',
-                    description: `${isBatch ? `${itemIds.length} ${noun} locations` : `${Noun} location`} updated to ${location.name || 'the selected location'}.`,
-                });
-            } else {
+            toast.add({
+                type: 'success',
+                description: `${isBatch ? `${itemIds.length} ${noun} locations` : `${Noun} location`} updated to ${location.name || 'the selected location'}.`,
+            });
+            // The save is confirmed, so close now; lists showing the old location refresh behind the scenes.
+            void subject.refresh(itemIds ?? itemId ?? []).then((refreshed) => {
+                if (refreshed) return;
                 toast.add({
                     type: 'warning',
-                    description: `${Noun} location was updated, but the ${listName} list could not be refreshed. Reload the page to see the latest location.`,
+                    description: `The ${listName} list could not be refreshed. Reload the page to see the latest location.`,
                 });
-            }
+            });
             resetForm();
             onOpenChange(false);
         } catch (submitError: unknown) {

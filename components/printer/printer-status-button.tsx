@@ -14,10 +14,10 @@ export function getPrinterStatus({isSupported, isConnected, isPrinting}: {
     isConnected: boolean;
     isPrinting: boolean;
 }): { label: string; dotClassName: string } {
-    if (!isSupported) return {label: 'Not supported', dotClassName: 'bg-amber-500'};
+    if (!isSupported) return {label: 'Not supported', dotClassName: 'bg-warning'};
     if (!isConnected) return {label: 'Not connected', dotClassName: 'bg-muted-foreground/40'};
-    if (isPrinting) return {label: 'Printing', dotClassName: 'bg-blue-500 animate-pulse motion-reduce:animate-none'};
-    return {label: 'Connected', dotClassName: 'bg-emerald-500'};
+    if (isPrinting) return {label: 'Printing', dotClassName: 'bg-primary animate-pulse motion-reduce:animate-none'};
+    return {label: 'Connected', dotClassName: 'bg-success'};
 }
 
 export function PrinterStatusButton() {

@@ -26,7 +26,7 @@ export function AppDbBadge({size = "default", className}: { size?: keyof typeof 
     return (
         <Badge
             className={cn(
-                "h-auto rounded-sm bg-red-800 [&>svg]:size-[1em]! font-semibold uppercase tracking-wide text-yellow-600 dark:text-orange-200",
+                "h-auto rounded-sm bg-red-800 [&>svg]:size-[1em]! font-semibold uppercase tracking-wide text-yellow-300 dark:text-orange-200",
                 sizes[size],
                 className,
             )}>

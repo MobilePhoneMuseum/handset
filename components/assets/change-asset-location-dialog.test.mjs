@@ -447,15 +447,36 @@ describe('ChangeAssetLocationDialog', {concurrency: false}, () => {
         assert.equal(toastCalls.length, 0);
     });
 
+    it('shows the new location on the cached asset while the save is in flight', async () => {
+        render(React.createElement(DialogHarness));
+        fillLocationLink();
+        await submitAndFlush();
+
+        assert.deepEqual(mutationCalls[0].optimisticResponse, {
+            update_asset_item: {
+                __typename: 'asset',
+                id: mutationCalls[0].variables.id,
+                location: {
+                    __typename: 'archive_location',
+                    id: 'loc-1',
+                    name: 'New Location',
+                    slug: undefined,
+                    type: undefined
+                },
+            },
+        });
+    });
+
     it('distinguishes a saved update from a failed list refresh', async () => {
         invalidationHandler = async () => false;
         render(React.createElement(DialogHarness));
         fillLocationLink();
         await submitAndFlush();
 
+        // The save is confirmed, so the dialog closes and says so; the failed refresh follows as a warning.
         assert.equal(screen.queryByRole('dialog'), null);
-        assert.equal(toastCalls[0].type, 'warning');
-        assert.match(toastCalls[0].description, /was updated, but the Assets list could not be refreshed/i);
+        assert.deepEqual(toastCalls.map((toast) => toast.type), ['success', 'warning']);
+        assert.match(toastCalls[1].description, /Assets list could not be refreshed/i);
     });
 
     it('prevents duplicate submissions while a lookup is pending', async () => {

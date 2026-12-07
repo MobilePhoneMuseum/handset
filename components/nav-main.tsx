@@ -14,6 +14,10 @@ import {usePathname} from "next/navigation"
 import {useSession} from "@/lib/auth/auth-client"
 import {NavMenuSkeleton} from "@/components/nav-menu-skeleton"
 import * as React from "react";
+import {Kbd, KbdGroup} from "@/components/ui/kbd"
+
+// The "g" then "s" shortcut (see KeyboardShortcuts).
+const quickScanKeys = <KbdGroup><Kbd>G</Kbd><Kbd>S</Kbd></KbdGroup>
 
 export function NavMain({...props}) {
     const {data: session, isPending} = useSession()
@@ -44,9 +48,15 @@ export function NavMain({...props}) {
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton render={<Link href="/quick-scan"/>} isActive={pathname === "/quick-scan"}
-                                           tooltip="Scan a label or IMEI">
+                                           tooltip={{children: <>Scan a label or IMEI {quickScanKeys}</>}}>
                             <HugeiconsIcon icon={QrCodeScanIcon} strokeWidth={2}/>
                             <span>Quick Scan</span>
+                            {/* Visual only: a key sequence can't be expressed in aria-keyshortcuts, and reading it
+                                would muddle the link's name. */}
+                            <span aria-hidden="true"
+                                  className="ml-auto group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
+                                {quickScanKeys}
+                            </span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

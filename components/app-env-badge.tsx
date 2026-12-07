@@ -16,7 +16,7 @@ export function AppEnvBadge({size = "default", className}: { size?: keyof typeof
         <span className={cn("inline-flex", className)}>
             <Badge
                 className={cn(
-                    "h-auto rounded-sm bg-amber-500/15 [&>svg]:size-[1em]! font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400",
+                    "h-auto rounded-sm bg-warning/15 [&>svg]:size-[1em]! font-semibold uppercase tracking-wide text-warning",
                     sizes[size],
                     className,
                 )}>

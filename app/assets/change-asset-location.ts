@@ -4,8 +4,10 @@ import type {Update_Asset_Input} from '@/types/gql/schema';
 
 type ChangeAssetLocationMutation = {
     update_asset_item: {
+        __typename?: 'asset';
         id: string;
         location: {
+            __typename?: 'archive_location';
             id: string;
             name: string | null;
             slug: string | null;

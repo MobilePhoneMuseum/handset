@@ -6,6 +6,7 @@ import {HugeiconsIcon} from '@hugeicons/react';
 import {Cancel01Icon, FilterIcon, Search01Icon,} from '@hugeicons/core-free-icons';
 
 import {Input} from '@/components/ui/input';
+import {Kbd} from '@/components/ui/kbd';
 import {Button} from '@/components/ui/button';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from '@/components/ui/select';
 import {DataTableViewOptions} from './data-table-view-options';
@@ -54,12 +55,19 @@ export function DataTableToolbar<TData extends RowData>({
                             className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none"
                         />
                         <Input
+                            data-search-shortcut=""
+                            aria-keyshortcuts="/"
                             aria-label={searchPlaceholder?.replace(/\.{3}$/, '') || 'Search'}
                             placeholder={searchPlaceholder}
                             value={searchValue}
                             onChange={(e) => onSearchChange(e.target.value)}
                             className="h-8 pl-8 pr-8 pointer-coarse:h-10 pointer-coarse:pr-10"
                         />
+                        {!searchValue && (
+                            // The "/" shortcut (see KeyboardShortcuts); aria-keyshortcuts announces it, so this is visual only.
+                            <Kbd aria-hidden="true"
+                                 className="absolute top-1/2 right-1.5 -translate-y-1/2 pointer-coarse:hidden">/</Kbd>
+                        )}
                         {searchValue && (
                             // Fills the input's height so the tap target is bigger than the icon.
                             <button

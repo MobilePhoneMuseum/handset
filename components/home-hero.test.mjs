@@ -126,7 +126,11 @@ new Function('require', 'module', 'exports', compiled)(
                 },
             };
         }
-        if (specifier === '@/app/fonts') return {galanoGrotesque: {className: 'galano'}};
+        if (specifier === '@/app/home-fonts') return {
+            galanoGrotesque: {className: 'galano'},
+            nokiaFC22: {variable: 'nokia-fc22'}
+        };
+        if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
         if (specifier === '@/lib/auth/auth-client') return {
             useSession: () => ({
                 data: currentSession,
