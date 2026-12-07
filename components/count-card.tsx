@@ -1,8 +1,10 @@
 import {type ComponentProps, useCallback, useState, useSyncExternalStore} from "react";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {Card, CardContent, CardDescription} from "@/components/ui/card";
-import {Spinner} from "./ui/spinner";
+import Link from "next/link";
+import {Skeleton} from "./ui/skeleton";
 import CountUp from "react-countup";
+import {cn} from "@/lib/utils";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -23,9 +25,14 @@ type CountCardProps = {
     label: string;
     loading: boolean;
     name: string;
+    /** The list the count is of; the card links to it. */
+    href?: string;
+    /** Secondary counts sit in line with their label, so the main ones stand out. */
+    emphasis?: "primary" | "secondary";
 };
 
-export function CountCard({count, error, icon, label, loading, name}: CountCardProps) {
+export function CountCard({count, error, icon, label, loading, name, href, emphasis = "primary"}: CountCardProps) {
+    const secondary = emphasis === "secondary";
     const formatCount = useCallback((value: number) => value.toLocaleString(), []);
     const prefersReducedMotion = useSyncExternalStore(subscribeToReducedMotion, getReducedMotionPreference, () => false);
     const [announcedCount, setAnnouncedCount] = useState<number | null>(null);
@@ -34,28 +41,60 @@ export function CountCard({count, error, icon, label, loading, name}: CountCardP
         if (count != null) setAnnouncedCount(count);
     }, [count]);
 
-    return (
-        <Card className="w-fit min-w-36" size="sm">
+    const unavailable = `${name[0].toUpperCase() + name.slice(1)} count unavailable`;
+    const loadingStatus = <span className="sr-only">Loading {name} count</span>;
+    const number = count != null && (shouldAnimate ? (
+        <CountUp start={0} end={count} duration={1} formattingFn={formatCount} onEnd={announceCount} preserveValue/>
+    ) : formatCount(count));
+    // Announced once the count settles, as the animated number is hidden from screen readers.
+    const countStatus = count != null && (!shouldAnimate || announcedCount === count) && (
+        <span className="sr-only" role="status" aria-live="polite">{formatCount(count)}</span>
+    );
+    const linkClassName = href && "transition-shadow group-hover/count:ring-primary/40";
+
+    const card = secondary ? (
+        // One line: the count reads as part of its label, so it doesn't compete with the main counts.
+        <Card className={cn("w-fit [--card-spacing:--spacing(3)]", linkClassName)} size="sm">
+            <CardContent>
+                <CardDescription className="flex items-center gap-1.5">
+                    <HugeiconsIcon icon={icon} className="size-4"/>
+                    {loading ? (
+                        <span role="status" aria-live="polite">
+                            <Skeleton aria-hidden="true" className="h-4 w-8"/>
+                            {loadingStatus}
+                        </span>
+                    ) : error || count == null ? (
+                        <>
+                            <span aria-hidden="true" title={unavailable}>–</span>
+                            <span className="sr-only" role="status" aria-live="polite">{unavailable}</span>
+                        </>
+                    ) : (
+                        <span className="font-nokia-fc22 text-foreground">
+                            <span aria-hidden="true">{number}</span>
+                            {countStatus}
+                        </span>
+                    )}
+                    {label}
+                </CardDescription>
+            </CardContent>
+        </Card>
+    ) : (
+        <Card className={cn("w-fit min-w-36", linkClassName)} size="sm">
             <CardContent className="flex flex-col items-center gap-2 text-center">
                 {loading ? (
-                    <p className="text-sm font-medium text-muted-foreground" role="status" aria-live="polite">
-                        <Spinner className="size-8"/>
+                    // The size of a count, so the card doesn't change size when it arrives.
+                    <p role="status" aria-live="polite">
+                        <Skeleton aria-hidden="true" className="h-9 w-20"/>
+                        {loadingStatus}
                     </p>
                 ) : error || count == null ? (
                     <p className="text-sm font-medium text-muted-foreground" role="status" aria-live="polite">
-                        {name[0].toUpperCase() + name.slice(1)} count unavailable
+                        {unavailable}
                     </p>
                 ) : (
                     <>
-                        <p aria-hidden="true" className="font-nokia-fc22 text-4xl leading-none">
-                            {shouldAnimate ? (
-                                <CountUp start={0} end={count} duration={1} formattingFn={formatCount}
-                                         onEnd={announceCount} preserveValue/>
-                            ) : formatCount(count)}
-                        </p>
-                        {(!shouldAnimate || announcedCount === count) && (
-                            <p className="sr-only" role="status" aria-live="polite">{formatCount(count)}</p>
-                        )}
+                        <p aria-hidden="true" className="font-nokia-fc22 text-4xl leading-none">{number}</p>
+                        {countStatus}
                     </>
                 )}
                 <CardDescription className="flex items-center gap-1">
@@ -63,5 +102,12 @@ export function CountCard({count, error, icon, label, loading, name}: CountCardP
                 </CardDescription>
             </CardContent>
         </Card>
+    );
+
+    if (!href) return card;
+    return (
+        <Link href={href} className="group/count block outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {card}
+        </Link>
     );
 }

@@ -63,7 +63,7 @@ dom.window.matchMedia = (media) => ({
     },
 });
 
-const {act, cleanup, render, screen} = await import('@testing-library/react');
+const {act, cleanup, render, screen, within} = await import('@testing-library/react');
 const Card = ({children, ...props}) => React.createElement('div', {'data-slot': 'card', ...props}, children);
 const CardContent = ({
                          children,
@@ -75,11 +75,15 @@ const CardDescription = ({
                          }) => React.createElement('div', {'data-slot': 'card-description', ...props}, children);
 const FlipPhoneIcon = {name: 'product-icon'};
 const Contact02Icon = {name: 'model-icon'};
+const PackageIcon = {name: 'asset-icon'};
+const LandPlotIcon = {name: 'location-icon'};
 const HugeiconsIcon = ({icon, className, ...props}) => React.createElement('span', {
     'data-icon': icon.name,
     className,
     ...props,
 });
+const MockLink = ({children, ...props}) => React.createElement('a', props, children);
+MockLink.displayName = 'MockLink';
 const countCardModule = {exports: {}};
 
 new Function('require', 'module', 'exports', compiledCountCard)(
@@ -87,19 +91,13 @@ new Function('require', 'module', 'exports', compiledCountCard)(
         if (specifier === 'react') return React;
         if (specifier === 'react/jsx-runtime') return require('react/jsx-runtime');
         if (specifier === 'react-countup') return CountUp;
+        if (specifier === 'next/link') return MockLink;
         if (specifier === '@hugeicons/react') return {HugeiconsIcon};
         if (specifier === '@/components/ui/card') return {Card, CardContent, CardDescription};
-        if (specifier === './ui/spinner') {
-            return {
-                Spinner: ({className, ...props}) => React.createElement('span', {
-                    'data-slot': 'spinner',
-                    className,
-                    role: 'status',
-                    'aria-label': 'Loading',
-                    ...props,
-                }),
-            };
+        if (specifier === './ui/skeleton') {
+            return {Skeleton: (props) => React.createElement('div', {'data-slot': 'skeleton', ...props})};
         }
+        if (specifier === '@/lib/utils') return {cn: (...classes) => classes.filter(Boolean).join(' ')};
         throw new Error(`Unexpected CountCard dependency: ${specifier}`);
     },
     countCardModule,
@@ -111,6 +109,7 @@ let currentSession;
 let queryResults;
 let queryCalls;
 const componentModule = {exports: {}};
+const operationCounts = {ProductCount: 'product', ModelCount: 'model', AssetCount: 'asset', LocationCount: 'location'};
 
 new Function('require', 'module', 'exports', compiled)(
     (specifier) => {
@@ -122,7 +121,7 @@ new Function('require', 'module', 'exports', compiled)(
                 useQuery: (...args) => {
                     queryCalls.push(args);
                     const operation = args[0].definitions.find((definition) => definition.kind === 'OperationDefinition');
-                    return queryResults[operation.name.value === 'ProductCount' ? 0 : 1];
+                    return queryResults[operationCounts[operation.name.value]];
                 },
             };
         }
@@ -138,6 +137,12 @@ new Function('require', 'module', 'exports', compiled)(
             })
         };
         if (specifier === '@/components/count-card') return {CountCard};
+        if (specifier === '@/components/ui/kbd') {
+            return {
+                Kbd: ({children}) => React.createElement('kbd', null, children),
+                KbdGroup: ({children, ...props}) => React.createElement('kbd', props, children),
+            };
+        }
         if (specifier === '@/components/ui/button') {
             // Mirrors Base UI: a render element replaces the <button>, keeping the button's props and children.
             const MockButton = ({children, render, nativeButton, ...props}) => render
@@ -146,16 +151,22 @@ new Function('require', 'module', 'exports', compiled)(
             MockButton.displayName = 'MockButton';
             return {Button: MockButton};
         }
-        if (specifier === 'next/link') {
-            const MockLink = ({children, ...props}) => React.createElement('a', props, children);
-            MockLink.displayName = 'MockLink';
-            return MockLink;
+        if (specifier === '@/components/ui/button-group') {
+            return {
+                ButtonGroup: ({children, ...props}) => React.createElement('div', {role: 'group', ...props}, children),
+                ButtonGroupText: ({children, ...props}) => React.createElement('div', props, children),
+            };
         }
+        if (specifier === 'next/link') return MockLink;
         if (specifier === '@hugeicons/react') return {HugeiconsIcon};
         if (specifier === '@hugeicons/core-free-icons') return {
             UserIcon: {},
+            QrCodeScanIcon: {},
+            PlusSignCircleIcon: {},
             Contact02Icon,
             FlipPhoneIcon,
+            PackageIcon,
+            LandPlotIcon,
         };
         if (specifier === '@/components/app-env-badge') return {AppEnvBadge: () => null};
         if (specifier === '@/components/site-brand') return {
@@ -173,19 +184,40 @@ new Function('require', 'module', 'exports', compiled)(
 );
 
 const {default: HomeHero} = componentModule.exports;
+const librarian = {user: {id: 'librarian'}};
+const labels = ['Products', 'Models', 'Assets', 'Locations'];
+const fields = {
+    product: 'product_aggregated',
+    model: 'model_aggregated',
+    asset: 'asset_aggregated',
+    location: 'archive_location_aggregated'
+};
 
-function renderHomeHero(session, productResult, modelResult = productResult, pending = false) {
+const loaded = (name, id) => ({data: {[fields[name]]: [{count: {id}}]}, loading: false});
+const loading = {data: undefined, loading: true};
+
+// Each count's result; any not given are still loading.
+function renderHomeHero(session, results = {}, pending = false) {
     currentSession = session;
     sessionPending = pending;
-    queryResults = [productResult, modelResult];
+    queryResults = {product: loading, model: loading, asset: loading, location: loading, ...results};
     queryCalls = [];
     return render(React.createElement(HomeHero));
 }
 
-function rerenderHomeHero(view, session, productResult, modelResult) {
-    currentSession = session;
-    queryResults = [productResult, modelResult];
+function rerenderHomeHero(view, results) {
+    queryResults = {...queryResults, ...results};
     view.rerender(React.createElement(HomeHero));
+}
+
+function cardOf(label) {
+    return [...document.querySelectorAll('[data-slot="card"]')]
+        .find((card) => card.querySelector('[data-slot="card-description"]').textContent.endsWith(label));
+}
+
+/** What a count card announces: its count, loading or unavailable message, or null while it animates. */
+function statusOf(label) {
+    return cardOf(label).querySelector('[role="status"]')?.textContent ?? null;
 }
 
 function advanceAnimations(timestamp) {
@@ -209,7 +241,7 @@ function setReducedMotion(value) {
 }
 
 test('shows the site logo alongside the hero heading', () => {
-    renderHomeHero(null, {data: undefined, loading: false});
+    renderHomeHero(null);
 
     const heading = screen.getByRole('heading', {name: 'Handset'});
     const icon = heading.querySelector('[data-slot="site-logo"]');
@@ -218,166 +250,181 @@ test('shows the site logo alongside the hero heading', () => {
     assert.equal(icon.getAttribute('aria-hidden'), 'true');
     assert.ok(icon.classList.contains('size-[1em]'));
     assert.ok(heading.classList.contains('flex'));
-    assert.ok(heading.classList.contains('items-center'));
-    assert.ok(heading.classList.contains('justify-center'));
     assert.ok(heading.classList.contains('whitespace-nowrap'));
     assert.ok(heading.classList.contains('text-[min(16cqw,6rem)]'));
     cleanup();
 });
 
-test('skips the product count query for signed-out visitors', () => {
-    renderHomeHero(null, {data: undefined, loading: false});
+test('shows no counts or quick actions to signed-out visitors', () => {
+    renderHomeHero(null);
 
-    assert.equal(queryCalls.length, 2);
-    assert.equal(queryCalls[0][1].skip, true);
-    assert.equal(queryCalls[1][1].skip, true);
+    assert.equal(queryCalls.length, 0);
     assert.equal(screen.queryByRole('status'), null);
+    assert.equal(screen.queryByRole('link', {name: /Quick Scan/}), null);
     cleanup();
 });
 
-test('shows loading states and requests fresh, unfiltered aggregate counts', () => {
-    renderHomeHero({user: {id: 'librarian'}}, {data: undefined, loading: true});
+test('shows count-sized placeholders while loading, and requests fresh, unfiltered aggregate counts', () => {
+    renderHomeHero(librarian);
 
-    assert.equal(screen.getAllByLabelText('Loading').length, 2);
-    assert.ok(document.querySelector('[data-slot="card"]'));
-    assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
-    assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');
-    assert.equal(screen.getByText('Products').querySelector('[data-icon]')?.getAttribute('data-icon'), 'product-icon');
-    assert.equal(screen.getByText('Models').querySelector('[data-icon]')?.getAttribute('data-icon'), 'model-icon');
-    for (const [index, collection] of ['product', 'model'].entries()) {
-        assert.equal(queryCalls[index][1].skip, false);
-        assert.equal(queryCalls[index][1].fetchPolicy, 'network-only');
-        const operation = parse(print(queryCalls[index][0])).definitions[0];
-        assert.equal(operation.name.value, `${collection === 'product' ? 'Product' : 'Model'}Count`);
-        assert.equal(operation.selectionSet.selections[0].name.value, `${collection}_aggregated`);
-        assert.deepEqual(operation.selectionSet.selections[0].arguments, []);
+    assert.deepEqual(labels.map(statusOf), [
+        'Loading product count',
+        'Loading model count',
+        'Loading asset count',
+        'Loading location count',
+    ]);
+    assert.equal(document.querySelectorAll('[data-slot="skeleton"]').length, 4);
+    assert.deepEqual(
+        labels.map((label) => cardOf(label).querySelector('[data-icon]')?.getAttribute('data-icon')),
+        ['product-icon', 'model-icon', 'asset-icon', 'location-icon'],
+    );
+    assert.equal(queryCalls.length, 4);
+    for (const [query, options] of queryCalls) {
+        assert.equal(options.fetchPolicy, 'network-only');
+        const selection = parse(print(query)).definitions[0].selectionSet.selections[0];
+        assert.deepEqual(selection.arguments, []);
     }
+    assert.deepEqual(queryCalls.map(([query]) => parse(print(query)).definitions[0].name.value),
+        ['ProductCount', 'ModelCount', 'AssetCount', 'LocationCount']);
     cleanup();
 });
 
-test('displays both returned counts, including zero', () => {
-    renderHomeHero({user: {id: 'librarian'}}, {
-        data: {product_aggregated: [{count: {id: 1234}}]},
-        loading: false,
-    }, {
-        data: {model_aggregated: [{count: {id: 56}}]},
-        loading: false,
+test('displays every returned count, including zero', () => {
+    renderHomeHero(librarian, {
+        product: loaded('product', 1234),
+        asset: loaded('asset', 7),
+        location: loaded('location', 3),
+        model: loaded('model', 56),
     });
 
-    const visualCounts = [...document.querySelectorAll('p.font-nokia-fc22')];
-    assert.deepEqual(visualCounts.map((count) => count.textContent), ['0', '0']);
+    const visualCount = (label) => cardOf(label).querySelector('.font-nokia-fc22 [aria-hidden="true"], p.font-nokia-fc22');
+    assert.deepEqual(labels.map((label) => visualCount(label).textContent), ['0', '0', '0', '0']);
     completeAnimations();
-    assert.deepEqual(screen.getAllByRole('status').map((count) => count.textContent), ['1,234', '56']);
-    assert.deepEqual(visualCounts.map((count) => count.textContent), ['1,234', '56']);
-    assert.ok(visualCounts.every((count) => count.classList.contains('font-nokia-fc22')));
-    assert.ok(visualCounts.every((count) => count.getAttribute('aria-hidden') === 'true'));
-    assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
-    assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');
-    assert.ok(visualCounts.every((count) => count.closest('[data-slot="card"]')));
-    assert.equal(screen.getByText('Products').querySelector('[data-icon]')?.classList.contains('size-4'), true);
-    assert.equal(screen.getByText('Models').querySelector('[data-icon]')?.classList.contains('size-4'), true);
+    assert.deepEqual(labels.map(statusOf), ['1,234', '56', '7', '3']);
+    assert.deepEqual(labels.map((label) => visualCount(label).textContent), ['1,234', '56', '7', '3']);
+    assert.ok(labels.every((label) => visualCount(label).getAttribute('aria-hidden') === 'true'));
     cleanup();
-    renderHomeHero({user: {id: 'librarian'}}, {
-        data: {product_aggregated: [{count: {id: 0}}]},
-        loading: false,
-    }, {
-        data: {model_aggregated: [{count: {id: 0}}]},
-        loading: false,
+
+    renderHomeHero(librarian, {
+        product: loaded('product', 0),
+        asset: loaded('asset', 0),
+        location: loaded('location', 0),
+        model: loaded('model', 0),
     });
-    assert.deepEqual(screen.getAllByRole('status').map((count) => count.textContent), ['0', '0']);
-    assert.ok([...document.querySelectorAll('p.font-nokia-fc22')].every((count) => count.getAttribute('aria-hidden') === 'true'));
-    assert.equal(screen.getByText('Products').getAttribute('data-slot'), 'card-description');
-    assert.equal(screen.getByText('Models').getAttribute('data-slot'), 'card-description');
+    assert.deepEqual(labels.map(statusOf), ['0', '0', '0', '0']);
+    cleanup();
+});
+
+test('leads with Products and Models, with Assets and Locations as one-line counts in the row below', () => {
+    renderHomeHero(librarian, {
+        product: loaded('product', 1),
+        model: loaded('model', 2),
+        asset: loaded('asset', 3),
+        location: loaded('location', 4),
+    });
+    completeAnimations();
+
+    const row = (label) => cardOf(label).closest('.flex-wrap');
+    assert.equal(row('Products'), row('Models'));
+    assert.equal(row('Assets'), row('Locations'));
+    assert.notEqual(row('Products'), row('Assets'));
+    assert.equal(row('Products').compareDocumentPosition(row('Assets')) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING,
+        dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+
+    // The rows share one column, so they are spaced by its gap rather than by margins of their own.
+    assert.equal(row('Products').parentElement, row('Assets').parentElement);
+    assert.match(row('Products').parentElement.className, /flex-col/);
+    assert.doesNotMatch(row('Assets').className, /\bmt-/);
+
+    assert.match(cardOf('Products').querySelector('p.font-nokia-fc22').className, /text-4xl/);
+    for (const label of ['Assets', 'Locations']) {
+        const description = cardOf(label).querySelector('[data-slot="card-description"]');
+        assert.ok(description.querySelector('.font-nokia-fc22'), `${label}: the count is in line with its label`);
+        assert.equal(cardOf(label).querySelector('p.font-nokia-fc22'), null);
+    }
+    const assets = cardOf('Assets').querySelector('[data-slot="card-description"]');
+    assert.equal(assets.querySelector('.font-nokia-fc22 [aria-hidden="true"]').textContent, '3');
+    assert.equal(assets.querySelector('[role="status"]').textContent, '3');
+    cleanup();
+});
+
+test('links each count with a list to that list', () => {
+    renderHomeHero(librarian, {product: loaded('product', 1), model: loaded('model', 2)});
+
+    for (const [label, href] of [['Products', '/products'], ['Assets', '/assets'], ['Locations', '/locations']]) {
+        assert.equal(cardOf(label).closest('a')?.getAttribute('href'), href, label);
+    }
+    assert.equal(cardOf('Models').closest('a'), null, 'models have no list page');
+    cleanup();
+});
+
+test('offers Quick Scan, with its shortcut, and New Product to librarians', () => {
+    renderHomeHero(librarian);
+
+    const quickScan = screen.getByRole('link', {name: /Quick Scan/});
+    assert.equal(quickScan.getAttribute('href'), '/quick-scan');
+    assert.equal(quickScan.querySelector('kbd[aria-hidden="true"]').textContent, 'GS');
+    const group = screen.getByRole('group', {name: 'Create new'});
+    assert.equal(within(group).getByRole('link', {name: 'Product'}).getAttribute('href'), '/products/new');
+    assert.equal(within(group).getByRole('link', {name: 'Asset'}).getAttribute('href'), '/assets/new');
     cleanup();
 });
 
 test('animates each count when its query resolves independently', () => {
-    const session = {user: {id: 'librarian'}};
-    const modelResult = {data: {model_aggregated: [{count: {id: 56}}]}, loading: false};
-    const view = renderHomeHero(session, {data: undefined, loading: true}, modelResult);
+    const view = renderHomeHero(librarian, {model: loaded('model', 56)});
 
     completeAnimations();
-    assert.equal(screen.getAllByLabelText('Loading').length, 1);
-    assert.deepEqual([...document.querySelectorAll('p.sr-only[role="status"]')].map((status) => status.textContent), ['56']);
+    assert.equal(statusOf('Products'), 'Loading product count');
+    assert.equal(statusOf('Models'), '56');
 
-    rerenderHomeHero(view, session, {
-        data: {product_aggregated: [{count: {id: 1234}}]},
-        loading: false,
-    }, modelResult);
-    assert.equal(screen.getByText('0').textContent, '0');
+    rerenderHomeHero(view, {product: loaded('product', 1234)});
+    assert.equal(statusOf('Products'), null, 'nothing is announced while it counts up');
     completeAnimations();
-    assert.deepEqual([...document.querySelectorAll('p.sr-only[role="status"]')].map((status) => status.textContent), [
-        '1,234',
-        '56',
-    ]);
+    assert.equal(statusOf('Products'), '1,234');
     cleanup();
 });
 
 test('skips animation and displays final values when reduced motion is preferred', () => {
     setReducedMotion(true);
-    renderHomeHero({user: {id: 'librarian'}}, {
-        data: {product_aggregated: [{count: {id: 1234}}]},
-        loading: false,
-    }, {
-        data: {model_aggregated: [{count: {id: 0}}]},
-        loading: false,
-    });
+    renderHomeHero(librarian, {product: loaded('product', 1234), model: loaded('model', 0)});
 
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['1,234', '0']);
-    assert.deepEqual([...document.querySelectorAll('p.font-nokia-fc22')].map((count) => count.textContent), ['1,234', '0']);
+    assert.equal(statusOf('Products'), '1,234');
+    assert.equal(statusOf('Models'), '0');
     assert.equal(animationFrames.size, 0);
     cleanup();
     setReducedMotion(false);
 });
 
 test('announces final counts only after animations finish', () => {
-    renderHomeHero({user: {id: 'librarian'}}, {
-        data: {product_aggregated: [{count: {id: 1234}}]},
-        loading: false,
-    }, {
-        data: {model_aggregated: [{count: {id: 56}}]},
-        loading: false,
-    });
+    renderHomeHero(librarian, {product: loaded('product', 1234), model: loaded('model', 56)});
 
-    assert.deepEqual(screen.queryAllByRole('status'), []);
+    assert.equal(statusOf('Products'), null);
+    assert.equal(statusOf('Models'), null);
     advanceAnimations(1);
-    assert.deepEqual(screen.queryAllByRole('status'), []);
     advanceAnimations(1001);
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['56']);
-    assert.deepEqual([...document.querySelectorAll('p.font-nokia-fc22')].map((count) => count.getAttribute('aria-hidden')), ['true', 'true']);
+    assert.equal(statusOf('Models'), '56');
+    assert.equal(statusOf('Products'), null);
     advanceAnimations(2001);
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['56']);
     advanceAnimations(3001);
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['1,234', '56']);
+    assert.equal(statusOf('Products'), '1,234');
     cleanup();
 });
 
 test('shows unavailable states independently for query errors or missing aggregate counts', () => {
-    renderHomeHero({user: {id: 'librarian'}},
-        {data: undefined, loading: false, error: new Error('Forbidden')},
-        {data: {model_aggregated: [{count: {id: 42}}]}, loading: false});
+    renderHomeHero(librarian, {
+        product: {data: undefined, loading: false, error: new Error('Forbidden')},
+        asset: {data: {asset_aggregated: [{count: {id: null}}]}, loading: false},
+        model: loaded('model', 42),
+    });
     completeAnimations();
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['Product count unavailable', '42']);
-
-    cleanup();
-    renderHomeHero({user: {id: 'librarian'}},
-        {data: {product_aggregated: [{count: {id: 7}}]}, loading: false},
-        {data: undefined, loading: false, error: new Error('Forbidden')});
-    completeAnimations();
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['7', 'Model count unavailable']);
-
-    cleanup();
-    renderHomeHero({user: {id: 'librarian'}},
-        {data: {product_aggregated: [{count: {id: null}}]}, loading: false},
-        {data: {model_aggregated: [{count: {id: null}}]}, loading: false});
-    assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), [
-        'Product count unavailable',
-        'Model count unavailable',
-    ]);
+    assert.equal(statusOf('Products'), 'Product count unavailable');
+    assert.equal(statusOf('Assets'), 'Asset count unavailable');
+    assert.equal(statusOf('Models'), '42');
     cleanup();
 });
+
 test('renders a single h1, with the tagline as a paragraph', () => {
-    renderHomeHero(null, {data: undefined, loading: false});
+    renderHomeHero(null);
 
     const headings = document.querySelectorAll('h1');
     assert.equal(headings.length, 1);
@@ -387,7 +434,7 @@ test('renders a single h1, with the tagline as a paragraph', () => {
 });
 
 test('renders the log in call to action as one link, not a button nested in a link', () => {
-    renderHomeHero(null, {data: undefined, loading: false});
+    renderHomeHero(null);
 
     const link = screen.getByRole('link', {name: 'Librarian Log In'});
     assert.equal(link.getAttribute('href'), '/login');
@@ -398,7 +445,7 @@ test('renders the log in call to action as one link, not a button nested in a li
 });
 
 test('offers no log in until the session is known', () => {
-    renderHomeHero(null, {data: undefined, loading: false}, undefined, true);
+    renderHomeHero(null, {}, true);
 
     assert.equal(screen.queryByRole('link', {name: 'Librarian Log In'}), null);
     cleanup();

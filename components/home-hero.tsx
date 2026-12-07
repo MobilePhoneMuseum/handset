@@ -4,9 +4,19 @@ import {galanoGrotesque, nokiaFC22} from "@/app/home-fonts";
 import {cn} from "@/lib/utils";
 import {useSession} from "@/lib/auth/auth-client";
 import {Button} from "@/components/ui/button";
+import {ButtonGroup, ButtonGroupText} from "@/components/ui/button-group";
 import Link from "next/link";
 import {HugeiconsIcon} from "@hugeicons/react";
-import {Contact02Icon, FlipPhoneIcon, UserIcon} from "@hugeicons/core-free-icons";
+import {
+    Contact02Icon,
+    FlipPhoneIcon,
+    LandPlotIcon,
+    PackageIcon,
+    PlusSignCircleIcon,
+    QrCodeScanIcon,
+    UserIcon,
+} from "@hugeicons/core-free-icons";
+import {Kbd, KbdGroup} from "@/components/ui/kbd";
 import {AppEnvBadge} from "@/components/app-env-badge";
 import {SiteLogo} from "@/components/site-brand";
 import {AppDbBadge} from "@/components/app-db-badge";
@@ -16,54 +26,45 @@ import {parse} from "graphql";
 import type {TypedDocumentNode} from "@graphql-typed-document-node/core";
 import * as React from "react";
 
-type ProductCountQueryResult = {
-    product_aggregated: Array<{
-        count: {
-            id: number | null;
-        } | null;
-    } | null> | null;
-};
+// Each count is its own query, so one failing (e.g. no permission on a collection) leaves the others showing.
+type CountQueryResult = Record<string, Array<{ count: { id: number | null } | null } | null> | null>;
 
-type ModelCountQueryResult = {
-    model_aggregated: Array<{
-        count: {
-            id: number | null;
-        } | null;
-    } | null> | null;
-};
+function countQuery(operation: string, field: string) {
+    return parse(`query ${operation} { ${field} { count { id } } }`) as TypedDocumentNode<CountQueryResult, Record<string, never>>;
+}
 
-const PRODUCT_COUNT_QUERY = parse(/* GraphQL */ `
-    query ProductCount {
-        product_aggregated {
-            count {
-                id
-            }
-        }
-    }
-`) as TypedDocumentNode<ProductCountQueryResult, Record<string, never>>;
+// Products and Models lead; Assets and Locations follow, as smaller one-line counts.
+const homeCounts = [
+    {
+        name: 'product', label: 'Products', icon: FlipPhoneIcon, href: '/products', emphasis: 'primary',
+        field: 'product_aggregated', query: countQuery('ProductCount', 'product_aggregated'),
+    },
+    // Models have no list page here, so their card isn't a link.
+    {
+        name: 'model', label: 'Models', icon: Contact02Icon, href: undefined, emphasis: 'primary',
+        field: 'model_aggregated', query: countQuery('ModelCount', 'model_aggregated'),
+    },
+    {
+        name: 'asset', label: 'Assets', icon: PackageIcon, href: '/assets', emphasis: 'secondary',
+        field: 'asset_aggregated', query: countQuery('AssetCount', 'asset_aggregated'),
+    },
+    {
+        name: 'location', label: 'Locations', icon: LandPlotIcon, href: '/locations', emphasis: 'secondary',
+        field: 'archive_location_aggregated', query: countQuery('LocationCount', 'archive_location_aggregated'),
+    },
+] as const;
 
-const MODEL_COUNT_QUERY = parse(/* GraphQL */ `
-    query ModelCount {
-        model_aggregated {
-            count {
-                id
-            }
-        }
-    }
-`) as TypedDocumentNode<ModelCountQueryResult, Record<string, never>>;
+function HomeCount({count: {name, label, icon, href, emphasis, field, query}}: { count: (typeof homeCounts)[number] }) {
+    const {data, loading, error} = useQuery(query, {fetchPolicy: "network-only"});
+    const count = data?.[field]?.[0]?.count?.id;
+    return (
+        <CountCard count={count} error={Boolean(error)} icon={icon} label={label} loading={loading} name={name}
+                   href={href} emphasis={emphasis}/>
+    );
+}
 
 export default function HomeHero() {
     const {data: session, isPending} = useSession();
-    const {data, loading, error} = useQuery(PRODUCT_COUNT_QUERY, {
-        skip: !session?.user,
-        fetchPolicy: "network-only",
-    });
-    const {data: modelData, loading: modelLoading, error: modelError} = useQuery(MODEL_COUNT_QUERY, {
-        skip: !session?.user,
-        fetchPolicy: "network-only",
-    });
-    const productCount = data?.product_aggregated?.[0]?.count?.id;
-    const modelCount = modelData?.model_aggregated?.[0]?.count?.id;
 
     return (
         <div
@@ -82,12 +83,44 @@ export default function HomeHero() {
                     <AppDbBadge/>
                 </div>
                 {session?.user && (
-                    <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
-                        <CountCard count={productCount} error={Boolean(error)} icon={FlipPhoneIcon} label="Products"
-                                   loading={loading} name="product"/>
-                        <CountCard count={modelCount} error={Boolean(modelError)} icon={Contact02Icon} label="Models"
-                                   loading={modelLoading} name="model"/>
-                    </div>
+                    <>
+                        {/* The rows sit in one column, so the space between them matches the space between cards. */}
+                        <div className="mt-6 flex flex-col items-center gap-3">
+                            <div className="flex flex-wrap items-start justify-center gap-3">
+                                {homeCounts.filter((count) => count.emphasis === 'primary')
+                                    .map((count) => <HomeCount key={count.name} count={count}/>)}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-3">
+                                {homeCounts.filter((count) => count.emphasis === 'secondary')
+                                    .map((count) => <HomeCount key={count.name} count={count}/>)}
+                            </div>
+                        </div>
+                        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                            <Button size="lg" nativeButton={false} render={<Link href="/quick-scan"/>}>
+                                <HugeiconsIcon icon={QrCodeScanIcon} data-icon="inline-start"/>
+                                Quick Scan
+                                <KbdGroup aria-hidden="true" className="pointer-coarse:hidden">
+                                    <Kbd>G</Kbd><Kbd>S</Kbd>
+                                </KbdGroup>
+                            </Button>
+                            <ButtonGroup aria-label="Create new">
+                                <ButtonGroupText className="gap-1.5 border-border bg-primary">
+                                    <HugeiconsIcon icon={PlusSignCircleIcon}/>
+                                    New
+                                </ButtonGroupText>
+                                <Button size="lg" variant="outline" nativeButton={false}
+                                        render={<Link href="/products/new"/>}>
+                                    <HugeiconsIcon icon={FlipPhoneIcon} data-icon="inline-start"/>
+                                    Product
+                                </Button>
+                                <Button size="lg" variant="outline" nativeButton={false}
+                                        render={<Link href="/assets/new"/>}>
+                                    <HugeiconsIcon icon={PackageIcon} data-icon="inline-start"/>
+                                    Asset
+                                </Button>
+                            </ButtonGroup>
+                        </div>
+                    </>
                 )}
                 {/* Holds the button's space until the session is known, rather than offering a log in to librarians already logged in. */}
                 {isPending && <div aria-hidden="true" className="mt-10 h-10"/>}
